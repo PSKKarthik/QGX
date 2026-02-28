@@ -3,7 +3,7 @@
    API calls, auth helpers, navigation
    ======================================== */
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = '/api';
 
 // ==================== API Helper ====================
 
@@ -13,7 +13,6 @@ async function apiCall(endpoint, method = 'GET', body = null) {
     headers: { 'Content-Type': 'application/json' },
   };
 
-  // Attach JWT token if exists
   const token = localStorage.getItem('qgx_token');
   if (token) {
     options.headers['Authorization'] = `Bearer ${token}`;
@@ -56,7 +55,7 @@ function isLoggedIn() {
 function logout() {
   localStorage.removeItem('qgx_token');
   localStorage.removeItem('qgx_user');
-  window.location.href = '/frontend/index.html';
+  window.location.href = '/';
 }
 
 // ==================== UI Helpers ====================
@@ -66,6 +65,7 @@ function showAlert(elementId, message, type = 'error') {
   if (!el) return;
   el.className = `alert alert-${type} show`;
   el.textContent = message;
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function hideAlert(elementId) {
@@ -91,23 +91,22 @@ function navigateTo(path) {
   window.location.href = path;
 }
 
-// Redirect to dashboard based on role
 function goToDashboard() {
   const user = getUser();
-  if (!user) return navigateTo('/frontend/index.html');
+  if (!user) return navigateTo('/');
 
   switch (user.role) {
     case 'student':
-      navigateTo('/frontend/pages/dashboard/student.html');
+      navigateTo('/pages/dashboard/student.html');
       break;
     case 'teacher':
-      navigateTo('/frontend/pages/dashboard/teacher.html');
+      navigateTo('/pages/dashboard/teacher.html');
       break;
     case 'admin':
-      navigateTo('/frontend/pages/dashboard/admin.html');
+      navigateTo('/pages/dashboard/admin.html');
       break;
     default:
-      navigateTo('/frontend/index.html');
+      navigateTo('/');
   }
 }
 
@@ -115,24 +114,35 @@ function goToDashboard() {
 
 function requireAuth(allowedRoles = []) {
   if (!isLoggedIn()) {
-    navigateTo('/frontend/index.html');
+    navigateTo('/');
     return false;
   }
 
   const user = getUser();
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    navigateTo('/frontend/index.html');
+    navigateTo('/');
     return false;
   }
 
   return true;
 }
 
-// If already logged in and on login/landing page, redirect to dashboard
 function redirectIfLoggedIn() {
   if (isLoggedIn()) {
     goToDashboard();
     return true;
   }
   return false;
+}
+
+// ==================== Phone Formatter ====================
+
+// Accepts: "9398654789" or "+91 9398654789" or "+919398654789"
+// Returns: "+919398654789"
+function formatPhone(input) {
+  let phone = input.replace(/[\s\-]/g, '');
+  if (/^\d{10}$/.test(phone)) {
+    phone = '+91' + phone;
+  }
+  return phone;
 }

@@ -5,11 +5,90 @@ const { generateQGXId } = require('../utils/idGenerator');
 const { generateOTP, getOTPExpiry } = require('../utils/otp');
 const { sendEmail } = require('../config/mailer');
 
+// ===================== SEND PHONE OTP (via Email) =====================
+
+exports.sendPhoneOtp = async (req, res) => {
+  try {
+    const { email, phone } = req.body;
+
+    if (!email || !phone) {
+      return res.status(400).json({ message: 'Email and phone are required.' });
+    }
+
+    const otp = generateOTP();
+
+    // Store OTP in a short-lived JWT (10 min expiry)
+    const otpToken = jwt.sign(
+      { phone, otp },
+      process.env.JWT_SECRET,
+      { expiresIn: '10m' }
+    );
+
+    // Send OTP to email
+    await sendEmail(
+      email,
+      'QGX Portal - Phone Verification Code',
+      `<h2>Phone Verification</h2>
+       <p>Your phone verification code for <strong>${phone}</strong>:</p>
+       <p style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #7c3aed;">${otp}</p>
+       <p>This code expires in 10 minutes.</p>`
+    );
+
+    res.json({ message: 'Phone OTP sent to your email.', otpToken });
+  } catch (error) {
+    console.error('Send Phone OTP Error:', error);
+    res.status(500).json({ message: 'Server error sending OTP.' });
+  }
+};
+
+// ===================== VERIFY PHONE OTP =====================
+
+exports.verifyPhoneOtp = async (req, res) => {
+  try {
+    const { otpToken, otp } = req.body;
+
+    const decoded = jwt.verify(otpToken, process.env.JWT_SECRET);
+
+    if (decoded.otp !== otp) {
+      return res.status(400).json({ message: 'Invalid OTP.' });
+    }
+
+    // Generate a phoneVerified token the registration can use
+    const phoneVerifiedToken = jwt.sign(
+      { phone: decoded.phone, verified: true },
+      process.env.JWT_SECRET,
+      { expiresIn: '30m' }
+    );
+
+    res.json({ message: 'Phone verified!', phoneVerifiedToken });
+  } catch (error) {
+    if (error.name === 'TokenExpiredError') {
+      return res.status(400).json({ message: 'OTP expired. Request a new one.' });
+    }
+    console.error('Verify Phone OTP Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
 // ===================== REGISTER =====================
 
 exports.register = async (req, res) => {
   try {
-    const { fullName, email, phone, password, role, institution } = req.body;
+    const { fullName, email, phone, password, role, institution, phoneVerifiedToken } = req.body;
+
+    // Verify phone was verified
+    if (!phoneVerifiedToken) {
+      return res.status(400).json({ message: 'Phone verification is required.' });
+    }
+
+    try {
+      const phoneData = jwt.verify(phoneVerifiedToken, process.env.JWT_SECRET);
+      if (!phoneData.verified || phoneData.phone !== phone) {
+        return res.status(400).json({ message: 'Phone verification is invalid.' });
+      }
+    } catch (err) {
+      return res.status(400).json({ message: 'Phone verification expired. Please verify again.' });
+    }
 
     // Check if email or phone already exists
     const existingUser = await User.findOne({
@@ -39,6 +118,7 @@ exports.register = async (req, res) => {
       password: hashedPassword,
       role,
       institution,
+      isPhoneVerified: true,
       emailOtp: {
         code: emailOtpCode,
         expiresAt: getOTPExpiry(),
@@ -255,11 +335,23 @@ exports.forgotPassword = async (req, res) => {
   try {
     const { identifier } = req.body;
 
+    if (!identifier || !identifier.trim()) {
+      return res.status(400).json({ message: 'Please enter your email, phone, or QGX ID.' });
+    }
+
+    const trimmed = identifier.trim();
+
+    // Normalize phone: if user types 10 digits, prepend +91
+    let normalizedPhone = trimmed.replace(/[\s\-]/g, '');
+    if (/^\d{10}$/.test(normalizedPhone)) {
+      normalizedPhone = '+91' + normalizedPhone;
+    }
+
     const user = await User.findOne({
       $or: [
-        { email: identifier.toLowerCase() },
-        { phone: identifier },
-        { qgxId: identifier },
+        { email: trimmed.toLowerCase() },
+        { phone: normalizedPhone },
+        { qgxId: trimmed.toUpperCase() },
       ],
     });
 
@@ -275,13 +367,17 @@ exports.forgotPassword = async (req, res) => {
     };
     await user.save();
 
-    await sendEmail(
+    const emailSent = await sendEmail(
       user.email,
       'QGX Portal - Password Reset PIN',
       `<h2>Password Reset</h2>
        <p>Your 6-digit PIN: <strong>${pin}</strong></p>
        <p>This PIN expires in 10 minutes. Max 3 attempts.</p>`
     );
+
+    if (!emailSent) {
+      return res.status(500).json({ message: 'Failed to send reset email. Please try again.' });
+    }
 
     res.json({
       message: 'Reset PIN sent to your registered email.',
@@ -318,7 +414,10 @@ exports.verifyResetPin = async (req, res) => {
       return res.status(400).json({ message: 'Invalid PIN.' });
     }
 
-    // PIN is valid — generate a short-lived token for password reset
+    // PIN is valid — clear PIN to prevent reuse, generate a short-lived token
+    user.resetPin = undefined;
+    await user.save();
+
     const resetToken = jwt.sign(
       { id: user._id, purpose: 'reset' },
       process.env.JWT_SECRET,
@@ -337,6 +436,10 @@ exports.verifyResetPin = async (req, res) => {
 exports.resetPassword = async (req, res) => {
   try {
     const { resetToken, newPassword } = req.body;
+
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+    }
 
     const decoded = jwt.verify(resetToken, process.env.JWT_SECRET);
     if (decoded.purpose !== 'reset') {
@@ -385,22 +488,22 @@ exports.approveUser = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       userId,
       { isApproved: true },
-      { new: true }
+      { returnDocument: 'after' }
     ).select('-password -emailOtp -phoneOtp -resetPin');
 
     if (!user) {
       return res.status(404).json({ message: 'User not found.' });
     }
 
-    // Notify user via email
-    await sendEmail(
+    // Send approval email (non-blocking — don't fail if email fails)
+    sendEmail(
       user.email,
       'QGX Portal - Account Approved!',
       `<h2>Congratulations, ${user.fullName}!</h2>
        <p>Your QGX account has been approved by the admin.</p>
        <p>Your QGX ID: <strong>${user.qgxId}</strong></p>
        <p>You can now login to the portal.</p>`
-    );
+    ).catch(err => console.error('Approve email failed:', err.message));
 
     res.json({ message: `User ${user.qgxId} approved!`, user });
   } catch (error) {
@@ -452,6 +555,87 @@ exports.getMe = async (req, res) => {
     res.json({ user });
   } catch (error) {
     console.error('GetMe Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== UPDATE PROFILE =====================
+
+exports.updateProfile = async (req, res) => {
+  try {
+    if (req.user.role === 'admin') {
+      return res.status(400).json({ message: 'Admin profile cannot be updated.' });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const { fullName, phone, institution } = req.body;
+
+    if (fullName) user.fullName = fullName.trim();
+
+    if (phone && phone !== user.phone) {
+      const phoneTaken = await User.findOne({ phone, _id: { $ne: user._id } });
+      if (phoneTaken) {
+        return res.status(400).json({ message: 'Phone number already in use.' });
+      }
+      user.phone = phone;
+    }
+
+    if (institution) user.institution = institution.trim();
+
+    await user.save();
+
+    // Update localStorage-friendly response
+    const updated = user.toObject();
+    delete updated.password;
+    delete updated.emailOtp;
+    delete updated.phoneOtp;
+    delete updated.resetPin;
+
+    res.json({ message: 'Profile updated.', user: updated });
+  } catch (error) {
+    console.error('UpdateProfile Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== CHANGE PASSWORD =====================
+
+exports.changePassword = async (req, res) => {
+  try {
+    if (req.user.role === 'admin') {
+      return res.status(400).json({ message: 'Use admin settings to change PIN.' });
+    }
+
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'Current and new passwords are required.' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters.' });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Current password is incorrect.' });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 12);
+    await user.save();
+
+    res.json({ message: 'Password changed successfully.' });
+  } catch (error) {
+    console.error('ChangePassword Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };

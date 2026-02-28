@@ -4,9 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QGX - Teacher Dashboard</title>
-  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
   <div class="dashboard">
     <!-- Sidebar -->
     <aside class="sidebar">
@@ -15,13 +18,14 @@
         <p>Teacher Portal</p>
       </div>
       <nav>
-        <a href="#" class="active">&#127968; Dashboard</a>
-        <a href="#">&#128218; My Courses</a>
+        <a href="#" class="active" id="nav-dashboard" onclick="switchSection('dashboard', this)">&#127968; Dashboard</a>
+        <a href="#" id="nav-announcements" onclick="switchSection('announcements', this)">&#128227; Announcements</a>
+        <a href="#" id="nav-courses" onclick="switchSection('courses', this)">&#128218; My Courses</a>
+        <a href="#" id="nav-profile" onclick="switchSection('profile', this)">&#128100; Profile</a>
         <a href="#">&#128221; Assignments</a>
         <a href="#">&#128300; Quizzes</a>
         <a href="#">&#128172; Queries</a>
         <a href="#">&#128197; Timetable</a>
-        <a href="#">&#128227; Announcements</a>
         <a href="#">&#127942; Leaderboard</a>
         <a href="#" onclick="logout()">&#128682; Logout</a>
       </nav>
@@ -30,48 +34,993 @@
     <!-- Main Content -->
     <main class="main-content">
       <div class="header">
-        <h1>Welcome back, <span id="userName">Teacher</span>!</h1>
+        <h1 id="pageTitle">Welcome back, <span id="userName">Teacher</span>!</h1>
         <div class="user-info">
           <span id="userQgxId" class="badge badge-teacher"></span>
           <div class="avatar" id="userAvatar">T</div>
         </div>
       </div>
 
-      <!-- Stats Cards -->
-      <div class="role-grid" style="margin-bottom: 32px;">
-        <div class="card text-center" style="max-width: none; padding: 24px;">
-          <h2 style="color: var(--accent-light); font-size: 36px;">0</h2>
-          <p class="subtitle" style="margin-bottom: 0;">Courses Created</p>
+      <!-- SECTION: Dashboard -->
+      <div id="section-dashboard" class="admin-section">
+        <div class="role-grid" style="margin-bottom: 32px;">
+          <div class="card text-center" style="max-width: none; padding: 24px;">
+            <h2 style="color: var(--accent-light); font-size: 36px;">0</h2>
+            <p class="subtitle" style="margin-bottom: 0;">Courses Created</p>
+          </div>
+          <div class="card text-center" style="max-width: none; padding: 24px;">
+            <h2 style="color: var(--success); font-size: 36px;">0</h2>
+            <p class="subtitle" style="margin-bottom: 0;">Total Students</p>
+          </div>
+          <div class="card text-center" style="max-width: none; padding: 24px;">
+            <h2 style="color: var(--warning); font-size: 36px;" id="annCountStat">0</h2>
+            <p class="subtitle" style="margin-bottom: 0;">Announcements</p>
+          </div>
         </div>
-        <div class="card text-center" style="max-width: none; padding: 24px;">
-          <h2 style="color: var(--success); font-size: 36px;">0</h2>
-          <p class="subtitle" style="margin-bottom: 0;">Total Students</p>
+
+        <!-- Recent announcements on dashboard -->
+        <div class="widget" style="margin-bottom: 20px;">
+          <div class="widget-header">
+            <h3>Recent Announcements</h3>
+            <a href="#" onclick="event.preventDefault(); switchSection('announcements', document.getElementById('nav-announcements'))">View all</a>
+          </div>
+          <div id="dashboardAnnouncements">
+            <div class="empty-state-sm">Loading...</div>
+          </div>
         </div>
-        <div class="card text-center" style="max-width: none; padding: 24px;">
-          <h2 style="color: var(--warning); font-size: 36px;">0</h2>
-          <p class="subtitle" style="margin-bottom: 0;">Pending Submissions</p>
+
+        <div class="card" style="max-width: none;">
+          <h2>Getting Started</h2>
+          <p style="color: var(--text-secondary); margin-top: 8px;">
+            Welcome to QGX Portal! This is your teacher dashboard. You can create courses,
+            post assignments, manage quizzes, and track student performance from here.
+          </p>
         </div>
       </div>
 
-      <div class="card" style="max-width: none;">
-        <h2>Getting Started</h2>
-        <p style="color: var(--text-secondary); margin-top: 8px;">
-          Welcome to QGX Portal! This is your teacher dashboard. You can create courses,
-          post assignments, manage quizzes, and track student performance from here.
-        </p>
+      <!-- SECTION: Announcements -->
+      <div id="section-announcements" class="admin-section" style="display:none;">
+        <!-- Create Form -->
+        <div class="announcement-form" id="annForm">
+          <h3 id="annFormTitle">Post New Announcement</h3>
+          <input type="hidden" id="editAnnId" value="">
+          <div class="form-group">
+            <label for="annTitle">Title</label>
+            <input type="text" id="annTitle" placeholder="Announcement title...">
+          </div>
+          <div class="form-group">
+            <label for="annContent">Content</label>
+            <textarea id="annContent" placeholder="Write your announcement..." rows="4" style="width:100%;padding:12px 16px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:15px;font-family:inherit;resize:vertical;"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="annAudience">Target Audience</label>
+              <select id="annAudience">
+                <option value="all">Everyone</option>
+                <option value="students">Students Only</option>
+                <option value="teachers">Teachers Only</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="annPriority">Priority</label>
+              <select id="annPriority">
+                <option value="normal">Normal</option>
+                <option value="important">Important</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+          </div>
+          <div id="annAlert" class="alert"></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" id="annSubmitBtn" onclick="submitAnnouncement()" style="width:auto;">POST</button>
+            <button class="btn btn-secondary" id="annCancelBtn" onclick="cancelEdit()" style="width:auto;display:none;">CANCEL</button>
+          </div>
+        </div>
+
+        <!-- My Announcements List -->
+        <div class="section-header">
+          <h2>My Announcements</h2>
+        </div>
+        <div id="annLoading" style="color: var(--text-secondary);">Loading...</div>
+        <div id="annEmpty" class="empty-state" style="display:none;">
+          <div class="empty-icon">&#128227;</div>
+          <p>No announcements yet. Post one above!</p>
+        </div>
+        <div class="announcements-list" id="annList"></div>
+        <div class="pagination" id="annPagination" style="display:none;">
+          <button onclick="changeAnnPage(-1)" id="prevAnnBtn">Prev</button>
+          <span class="page-info" id="annPageInfo">Page 1</span>
+          <button onclick="changeAnnPage(1)" id="nextAnnBtn">Next</button>
+        </div>
       </div>
+
+      <!-- SECTION: Profile -->
+      <div id="section-profile" class="admin-section" style="display:none;">
+        <div class="profile-container">
+          <div class="profile-header">
+            <div class="profile-avatar" id="profileAvatar">T</div>
+            <div>
+              <h2 id="profileName">-</h2>
+              <p id="profileId" style="color: var(--text-secondary); font-size: 14px;">-</p>
+            </div>
+          </div>
+
+          <div class="profile-card">
+            <div class="profile-card-header"><h3>Account Information</h3></div>
+            <div class="detail-grid">
+              <div class="detail-item"><div class="d-label">Email</div><div class="d-value" id="profileEmail">-</div></div>
+              <div class="detail-item"><div class="d-label">Role</div><div class="d-value" id="profileRole">-</div></div>
+              <div class="detail-item"><div class="d-label">Status</div><div class="d-value" id="profileStatus">-</div></div>
+              <div class="detail-item"><div class="d-label">Joined</div><div class="d-value" id="profileJoined">-</div></div>
+            </div>
+          </div>
+
+          <div class="profile-card">
+            <div class="profile-card-header"><h3>Edit Profile</h3></div>
+            <div class="form-group">
+              <label for="editFullName">Full Name</label>
+              <input type="text" id="editFullName" placeholder="Your full name">
+            </div>
+            <div class="form-group">
+              <label for="editPhone">Phone</label>
+              <input type="tel" id="editPhone" placeholder="+91XXXXXXXXXX">
+            </div>
+            <div class="form-group">
+              <label for="editInstitution">Institution</label>
+              <input type="text" id="editInstitution" placeholder="Your institution">
+            </div>
+            <div id="profileAlert" class="alert"></div>
+            <button class="btn btn-primary" id="saveProfileBtn" onclick="saveProfile()">SAVE CHANGES</button>
+          </div>
+
+          <div class="profile-card">
+            <div class="profile-card-header"><h3>Change Password</h3></div>
+            <div class="form-group">
+              <label for="currentPassword">Current Password</label>
+              <input type="password" id="currentPassword" placeholder="Enter current password">
+            </div>
+            <div class="form-group">
+              <label for="newPassword">New Password</label>
+              <input type="password" id="newPassword" placeholder="Min 6 characters">
+            </div>
+            <div class="form-group">
+              <label for="confirmNewPassword">Confirm New Password</label>
+              <input type="password" id="confirmNewPassword" placeholder="Re-enter new password">
+            </div>
+            <div id="passwordAlert" class="alert"></div>
+            <button class="btn btn-secondary" id="changePasswordBtn" onclick="changePassword()">CHANGE PASSWORD</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SECTION: COURSES ===== -->
+      <div id="section-courses" class="admin-section" style="display:none;">
+        <!-- Create/Edit Course Form -->
+        <div class="announcement-form" id="courseForm">
+          <h3 id="courseFormTitle">Create New Course</h3>
+          <input type="hidden" id="editCourseId" value="">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="courseTitle">Course Title</label>
+              <input type="text" id="courseTitle" placeholder="e.g. Data Structures">
+            </div>
+            <div class="form-group">
+              <label for="courseCode">Course Code</label>
+              <input type="text" id="courseCode" placeholder="e.g. CS401" style="text-transform:uppercase;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="courseDesc">Description</label>
+            <textarea id="courseDesc" placeholder="Course description..." rows="3" style="width:100%;padding:12px 16px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:15px;font-family:inherit;resize:vertical;"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="courseSubject">Subject</label>
+              <input type="text" id="courseSubject" placeholder="e.g. Computer Science">
+            </div>
+            <div class="form-group">
+              <label for="courseMaxStudents">Max Students (0 = unlimited)</label>
+              <input type="number" id="courseMaxStudents" value="0" min="0">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="courseStatus">Status</label>
+            <select id="courseStatus">
+              <option value="draft">Draft</option>
+              <option value="active">Active (visible to students)</option>
+            </select>
+          </div>
+          <div id="courseAlert" class="alert"></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" id="courseSubmitBtn" onclick="submitCourse()" style="width:auto;">CREATE</button>
+            <button class="btn btn-secondary" id="courseCancelBtn" onclick="cancelCourseEdit()" style="width:auto;display:none;">CANCEL</button>
+          </div>
+        </div>
+
+        <!-- My Courses List -->
+        <div class="section-header"><h2>My Courses</h2></div>
+        <div id="coursesLoading" style="color:var(--text-secondary);">Loading...</div>
+        <div id="coursesEmpty" class="empty-state" style="display:none;">
+          <div class="empty-icon">&#128218;</div>
+          <p>No courses yet. Create one above!</p>
+        </div>
+        <div class="announcements-list" id="coursesList"></div>
+        <div class="pagination" id="coursesPagination" style="display:none;">
+          <button onclick="changeCoursePage(-1)" id="prevCourseBtn">Prev</button>
+          <span class="page-info" id="coursePageInfo">Page 1</span>
+          <button onclick="changeCoursePage(1)" id="nextCourseBtn">Next</button>
+        </div>
+      </div>
+
+      <!-- ===== SECTION: COURSE DETAIL ===== -->
+      <div id="section-course-detail" class="admin-section" style="display:none;">
+        <button class="btn btn-secondary btn-sm" onclick="switchSection('courses', document.getElementById('nav-courses'))" style="width:auto;margin-bottom:16px;">&#8592; Back to Courses</button>
+        <div id="courseDetailContent"></div>
+
+        <!-- Add Material Form -->
+        <div class="announcement-form" style="margin-top:20px;" id="materialForm">
+          <h3>Add Material</h3>
+
+          <!-- Type Selector Pills -->
+          <label style="display:block;font-size:14px;font-weight:500;color:var(--text-secondary);margin-bottom:8px;">Material Type</label>
+          <div class="mat-type-pills" id="matTypePills">
+            <button type="button" class="mat-type-pill active" data-type="link" onclick="selectMatType('link', this)">Link</button>
+            <button type="button" class="mat-type-pill" data-type="note" onclick="selectMatType('note', this)">Note</button>
+            <button type="button" class="mat-type-pill" data-type="pdf" onclick="selectMatType('pdf', this)">PDF</button>
+            <button type="button" class="mat-type-pill" data-type="ppt" onclick="selectMatType('ppt', this)">PPT</button>
+            <button type="button" class="mat-type-pill" data-type="doc" onclick="selectMatType('doc', this)">DOC</button>
+            <button type="button" class="mat-type-pill" data-type="xls" onclick="selectMatType('xls', this)">Excel</button>
+            <button type="button" class="mat-type-pill" data-type="image" onclick="selectMatType('image', this)">Image</button>
+            <button type="button" class="mat-type-pill" data-type="code" onclick="selectMatType('code', this)">Code</button>
+            <button type="button" class="mat-type-pill" data-type="other" onclick="selectMatType('other', this)">Other</button>
+          </div>
+
+          <div class="form-group">
+            <label for="matTitle">Title</label>
+            <input type="text" id="matTitle" placeholder="Material title">
+          </div>
+
+          <!-- URL input (link type) -->
+          <div class="form-group" id="matUrlGroup">
+            <label for="matUrl">URL</label>
+            <input type="url" id="matUrl" placeholder="https://...">
+          </div>
+
+          <!-- Note content (note type) -->
+          <div class="form-group" id="matContentGroup" style="display:none;">
+            <label for="matContent">Content</label>
+            <textarea id="matContent" placeholder="Write note content..." rows="4" style="width:100%;padding:12px 16px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:15px;font-family:inherit;resize:vertical;"></textarea>
+          </div>
+
+          <!-- File upload zone (file types) -->
+          <div id="matFileGroup" style="display:none;">
+            <div class="file-drop-zone" id="fileDropZone" onclick="document.getElementById('matFileInput').click()">
+              <div class="drop-icon">&#128206;</div>
+              <div class="drop-text">Drag & drop a file here or <span>browse</span></div>
+              <div class="drop-hint">Max 10 MB &bull; PDF, PPT, DOC, XLS, TXT, Images, Code files</div>
+            </div>
+            <input type="file" id="matFileInput" style="display:none;" onchange="handleFileSelect(this)">
+            <div id="filePreview" style="display:none;" class="file-preview">
+              <div class="file-preview-info">
+                <div class="file-preview-name" id="fpName"></div>
+                <div class="file-preview-size" id="fpSize"></div>
+              </div>
+              <button class="file-preview-remove" onclick="clearFileSelection()" title="Remove">&times;</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="matDesc">Description (optional)</label>
+            <input type="text" id="matDesc" placeholder="Brief description">
+          </div>
+
+          <!-- Download toggle -->
+          <div class="download-toggle" id="matDownloadGroup" style="display:none;">
+            <input type="checkbox" id="matDownloadable" checked>
+            <label for="matDownloadable">Allow students to download this file</label>
+          </div>
+
+          <div id="materialAlert" class="alert"></div>
+          <button class="btn btn-primary" id="matSubmitBtn" onclick="addMaterial()" style="width:auto;">ADD MATERIAL</button>
+        </div>
+
+        <!-- Materials List -->
+        <div class="section-header" style="margin-top:20px;"><h2>Materials</h2></div>
+        <div id="materialsList"></div>
+        <div id="materialsEmpty" class="empty-state" style="display:none;">
+          <div class="empty-icon">&#128196;</div>
+          <p>No materials added yet.</p>
+        </div>
+
+        <!-- Enrolled Students -->
+        <div class="section-header" style="margin-top:24px;"><h2>Enrolled Students (<span id="enrolledCount">0</span>)</h2></div>
+        <div class="table-wrapper">
+          <table id="enrolledTable" style="display:none;">
+            <thead><tr><th>Name</th><th>Enrolled On</th></tr></thead>
+            <tbody id="enrolledBody"></tbody>
+          </table>
+        </div>
+        <div id="enrolledEmpty" class="empty-state" style="display:none;">
+          <div class="empty-icon">&#128100;</div>
+          <p>No students enrolled yet.</p>
+        </div>
+      </div>
+
     </main>
   </div>
 
-  <script src="../../js/main.js"></script>
+  <script src="/js/main.js"></script>
   <script>
-    if (!requireAuth(['teacher'])) {
-      // redirected
-    } else {
-      const user = getUser();
-      document.getElementById('userName').textContent = user.fullName.split(' ')[0];
-      document.getElementById('userQgxId').textContent = user.qgxId;
-      document.getElementById('userAvatar').textContent = user.fullName.charAt(0).toUpperCase();
+    if (!requireAuth(['teacher'])) { /* redirected */ }
+
+    const user = getUser();
+    document.getElementById('userName').textContent = user.fullName.split(' ')[0];
+    document.getElementById('userQgxId').textContent = user.qgxId;
+    document.getElementById('userAvatar').textContent = user.fullName.charAt(0).toUpperCase();
+
+    // Toast
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast ${type} show`;
+      setTimeout(() => { toast.className = 'toast'; }, 3000);
+    }
+
+    // Navigation
+    function switchSection(section, navEl) {
+      document.querySelectorAll('.admin-section').forEach(s => s.style.display = 'none');
+      document.getElementById(`section-${section}`).style.display = 'block';
+      document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+      if (navEl) navEl.classList.add('active');
+
+      const titles = {
+        dashboard: `Welcome back, ${user.fullName.split(' ')[0]}!`,
+        announcements: 'Announcements',
+        courses: 'My Courses',
+        'course-detail': 'Course Details',
+        profile: 'My Profile',
+      };
+      document.getElementById('pageTitle').textContent = titles[section] || 'Teacher';
+
+      if (section === 'dashboard') loadDashboardAnnouncements();
+      if (section === 'announcements') loadMyAnnouncements();
+      if (section === 'courses') loadMyCourses();
+      if (section === 'profile') loadProfile();
+    }
+
+    // ==================== ANNOUNCEMENTS ====================
+
+    let annPage = 1;
+    let editingAnnId = null;
+
+    // Load recent announcements for dashboard widget
+    async function loadDashboardAnnouncements() {
+      const container = document.getElementById('dashboardAnnouncements');
+      try {
+        const data = await apiCall('/announcements?limit=5');
+        const anns = data.announcements;
+
+        // Update stat count
+        const mineData = await apiCall('/announcements/mine?limit=1');
+        document.getElementById('annCountStat').textContent = mineData.total || 0;
+
+        if (anns.length === 0) {
+          container.innerHTML = '<div class="empty-state-sm">No announcements yet.</div>';
+          return;
+        }
+
+        container.innerHTML = anns.slice(0, 3).map(a => {
+          const time = new Date(a.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+          const pClass = a.priority !== 'normal' ? ` priority-${a.priority}` : '';
+          return `<div class="announcement-card${pClass}" style="padding:14px;margin-bottom:8px;">
+            <div class="announcement-header">
+              <span class="announcement-title" style="font-size:14px;">${a.title}</span>
+              <span class="priority-badge ${a.priority}">${a.priority}</span>
+            </div>
+            <div class="announcement-meta">
+              <span class="announcement-author">${a.createdByName}</span>
+              <span>&middot;</span>
+              <span>${time}</span>
+              <span class="audience-badge">${a.targetAudience}</span>
+            </div>
+          </div>`;
+        }).join('');
+      } catch (e) {
+        container.innerHTML = '<div class="empty-state-sm">Failed to load.</div>';
+      }
+    }
+
+    // Load my announcements
+    async function loadMyAnnouncements() {
+      try {
+        const data = await apiCall(`/announcements/mine?page=${annPage}&limit=20`);
+        document.getElementById('annLoading').style.display = 'none';
+
+        if (data.announcements.length === 0) {
+          document.getElementById('annEmpty').style.display = 'block';
+          document.getElementById('annList').innerHTML = '';
+          document.getElementById('annPagination').style.display = 'none';
+          return;
+        }
+
+        document.getElementById('annEmpty').style.display = 'none';
+        document.getElementById('annList').innerHTML = data.announcements.map(a => renderAnnouncementCard(a, true)).join('');
+
+        if (data.totalPages > 1) {
+          document.getElementById('annPagination').style.display = 'flex';
+          document.getElementById('annPageInfo').textContent = `Page ${data.page} of ${data.totalPages}`;
+          document.getElementById('prevAnnBtn').disabled = data.page <= 1;
+          document.getElementById('nextAnnBtn').disabled = data.page >= data.totalPages;
+        } else {
+          document.getElementById('annPagination').style.display = 'none';
+        }
+      } catch (error) {
+        document.getElementById('annLoading').textContent = 'Failed to load.';
+      }
+    }
+
+    function renderAnnouncementCard(a, showActions) {
+      const time = new Date(a.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const pClass = a.priority !== 'normal' ? ` priority-${a.priority}` : '';
+      const actions = showActions ? `
+        <div class="announcement-actions">
+          <button class="btn btn-secondary btn-sm" onclick="startEdit('${a._id}', \`${a.title.replace(/`/g, '\\`')}\`, \`${a.content.replace(/`/g, '\\`')}\`, '${a.targetAudience}', '${a.priority}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteAnnouncement('${a._id}')">Delete</button>
+        </div>` : '';
+
+      return `<div class="announcement-card${pClass}">
+        <div class="announcement-header">
+          <span class="announcement-title">${a.title}</span>
+          <span class="priority-badge ${a.priority}">${a.priority}</span>
+        </div>
+        <div class="announcement-meta">
+          <span class="announcement-author">${a.createdByName}</span>
+          <span>&middot;</span>
+          <span>${time}</span>
+          <span class="audience-badge">${a.targetAudience}</span>
+        </div>
+        <div class="announcement-body">${a.content}</div>
+        ${actions}
+      </div>`;
+    }
+
+    // Submit (create or update)
+    async function submitAnnouncement() {
+      hideAlert('annAlert');
+      const title = document.getElementById('annTitle').value.trim();
+      const content = document.getElementById('annContent').value.trim();
+      const targetAudience = document.getElementById('annAudience').value;
+      const priority = document.getElementById('annPriority').value;
+
+      if (!title) { showAlert('annAlert', 'Title is required.', 'error'); return; }
+      if (!content) { showAlert('annAlert', 'Content is required.', 'error'); return; }
+
+      const btn = document.getElementById('annSubmitBtn');
+      setLoading(btn, true);
+
+      try {
+        if (editingAnnId) {
+          await apiCall(`/announcements/${editingAnnId}`, 'PUT', { title, content, targetAudience, priority });
+          showToast('Announcement updated!');
+        } else {
+          await apiCall('/announcements', 'POST', { title, content, targetAudience, priority });
+          showToast('Announcement posted!');
+        }
+        resetForm();
+        loadMyAnnouncements();
+      } catch (error) {
+        showAlert('annAlert', error.message, 'error');
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    function startEdit(id, title, content, audience, priority) {
+      editingAnnId = id;
+      document.getElementById('annTitle').value = title;
+      document.getElementById('annContent').value = content;
+      document.getElementById('annAudience').value = audience;
+      document.getElementById('annPriority').value = priority;
+      document.getElementById('annFormTitle').textContent = 'Edit Announcement';
+      document.getElementById('annSubmitBtn').textContent = 'UPDATE';
+      document.getElementById('annCancelBtn').style.display = 'inline-flex';
+      document.getElementById('annForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      resetForm();
+    }
+
+    function resetForm() {
+      editingAnnId = null;
+      document.getElementById('annTitle').value = '';
+      document.getElementById('annContent').value = '';
+      document.getElementById('annAudience').value = 'all';
+      document.getElementById('annPriority').value = 'normal';
+      document.getElementById('annFormTitle').textContent = 'Post New Announcement';
+      document.getElementById('annSubmitBtn').textContent = 'POST';
+      document.getElementById('annCancelBtn').style.display = 'none';
+      hideAlert('annAlert');
+    }
+
+    async function deleteAnnouncement(id) {
+      if (!confirm('Delete this announcement?')) return;
+      try {
+        await apiCall(`/announcements/${id}`, 'DELETE');
+        showToast('Announcement deleted.');
+        loadMyAnnouncements();
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    }
+
+    function changeAnnPage(dir) {
+      annPage += dir;
+      loadMyAnnouncements();
+    }
+
+    // ==================== PROFILE ====================
+
+    async function loadProfile() {
+      try {
+        const data = await apiCall('/auth/me');
+        const u = data.user;
+        document.getElementById('profileAvatar').textContent = u.fullName.charAt(0).toUpperCase();
+        document.getElementById('profileName').textContent = u.fullName;
+        document.getElementById('profileId').textContent = u.qgxId;
+        document.getElementById('profileEmail').textContent = u.email;
+        document.getElementById('profileRole').innerHTML = `<span class="badge badge-${u.role}">${u.role}</span>`;
+        document.getElementById('profileStatus').innerHTML = `<span class="badge badge-${u.status}"><span class="status-dot ${u.status}"></span>${u.status}</span>`;
+        document.getElementById('profileJoined').textContent = new Date(u.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        document.getElementById('editFullName').value = u.fullName;
+        document.getElementById('editPhone').value = u.phone;
+        document.getElementById('editInstitution').value = u.institution;
+      } catch (error) { showToast(error.message, 'error'); }
+    }
+
+    async function saveProfile() {
+      hideAlert('profileAlert');
+      const fullName = document.getElementById('editFullName').value.trim();
+      const phone = formatPhone(document.getElementById('editPhone').value.trim());
+      const institution = document.getElementById('editInstitution').value.trim();
+      if (!fullName) { showAlert('profileAlert', 'Name is required.', 'error'); return; }
+      if (!phone || phone.length < 13) { showAlert('profileAlert', 'Valid phone is required.', 'error'); return; }
+      const btn = document.getElementById('saveProfileBtn');
+      setLoading(btn, true);
+      try {
+        const data = await apiCall('/auth/profile', 'PUT', { fullName, phone, institution });
+        const stored = getUser();
+        stored.fullName = data.user.fullName;
+        localStorage.setItem('qgx_user', JSON.stringify(stored));
+        showToast('Profile updated!');
+        showAlert('profileAlert', 'Profile saved successfully.', 'success');
+        document.getElementById('userAvatar').textContent = data.user.fullName.charAt(0).toUpperCase();
+        document.getElementById('profileAvatar').textContent = data.user.fullName.charAt(0).toUpperCase();
+        document.getElementById('profileName').textContent = data.user.fullName;
+      } catch (error) { showAlert('profileAlert', error.message, 'error'); }
+      finally { setLoading(btn, false); }
+    }
+
+    async function changePassword() {
+      hideAlert('passwordAlert');
+      const currentPassword = document.getElementById('currentPassword').value;
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmNewPassword = document.getElementById('confirmNewPassword').value;
+      if (!currentPassword) { showAlert('passwordAlert', 'Enter current password.', 'error'); return; }
+      if (!newPassword || newPassword.length < 6) { showAlert('passwordAlert', 'New password must be at least 6 characters.', 'error'); return; }
+      if (newPassword !== confirmNewPassword) { showAlert('passwordAlert', 'Passwords do not match.', 'error'); return; }
+      const btn = document.getElementById('changePasswordBtn');
+      setLoading(btn, true);
+      try {
+        await apiCall('/auth/change-password', 'PUT', { currentPassword, newPassword });
+        showToast('Password changed!');
+        showAlert('passwordAlert', 'Password changed successfully.', 'success');
+        document.getElementById('currentPassword').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmNewPassword').value = '';
+      } catch (error) { showAlert('passwordAlert', error.message, 'error'); }
+      finally { setLoading(btn, false); }
+    }
+
+    // Initial load
+    loadDashboardAnnouncements();
+
+    // ==================== COURSES ====================
+
+    let coursesPage = 1;
+    let editingCourseId = null;
+    let currentCourseId = null;
+
+    async function loadMyCourses() {
+      try {
+        const data = await apiCall(`/courses/mine?page=${coursesPage}&limit=20`);
+        document.getElementById('coursesLoading').style.display = 'none';
+
+        if (data.courses.length === 0) {
+          document.getElementById('coursesEmpty').style.display = 'block';
+          document.getElementById('coursesList').innerHTML = '';
+          document.getElementById('coursesPagination').style.display = 'none';
+          return;
+        }
+
+        document.getElementById('coursesEmpty').style.display = 'none';
+        document.getElementById('coursesList').innerHTML = data.courses.map(c => renderCourseCard(c)).join('');
+
+        if (data.totalPages > 1) {
+          document.getElementById('coursesPagination').style.display = 'flex';
+          document.getElementById('coursePageInfo').textContent = `Page ${data.page} of ${data.totalPages}`;
+          document.getElementById('prevCourseBtn').disabled = data.page <= 1;
+          document.getElementById('nextCourseBtn').disabled = data.page >= data.totalPages;
+        } else {
+          document.getElementById('coursesPagination').style.display = 'none';
+        }
+      } catch (error) {
+        document.getElementById('coursesLoading').textContent = 'Failed to load courses.';
+      }
+    }
+
+    function renderCourseCard(c) {
+      const statusBadge = c.status === 'active' ? '<span class="badge badge-active">Active</span>'
+        : c.status === 'archived' ? '<span class="badge badge-archived">Archived</span>'
+        : '<span class="badge badge-draft">Draft</span>';
+      const time = new Date(c.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      return `<div class="announcement-card">
+        <div class="announcement-header">
+          <span class="announcement-title">${c.title}</span>
+          <span>${statusBadge}</span>
+        </div>
+        <div class="announcement-meta">
+          <span class="course-code-badge">${c.code}</span>
+          ${c.subject ? `<span>${c.subject}</span>` : ''}
+          <span>${time}</span>
+        </div>
+        ${c.description ? `<div class="announcement-body">${c.description.substring(0, 120)}${c.description.length > 120 ? '...' : ''}</div>` : ''}
+        <div class="course-stats">
+          <span class="course-stat"><strong>${c.enrollmentCount}</strong> enrolled</span>
+          ${c.maxStudents > 0 ? `<span class="course-stat">Max: <strong>${c.maxStudents}</strong></span>` : ''}
+        </div>
+        <div class="announcement-actions" style="margin-top:10px;">
+          <button class="btn btn-primary btn-sm" onclick="openCourseDetail('${c._id}')">View</button>
+          <button class="btn btn-secondary btn-sm" onclick="startCourseEdit('${c._id}')">Edit</button>
+          ${c.status !== 'archived' ? `<button class="btn btn-danger btn-sm" onclick="archiveCourse('${c._id}')">Archive</button>` : ''}
+        </div>
+      </div>`;
+    }
+
+    async function submitCourse() {
+      hideAlert('courseAlert');
+      const title = document.getElementById('courseTitle').value.trim();
+      const code = document.getElementById('courseCode').value.trim();
+      const description = document.getElementById('courseDesc').value.trim();
+      const subject = document.getElementById('courseSubject').value.trim();
+      const maxStudents = document.getElementById('courseMaxStudents').value;
+      const status = document.getElementById('courseStatus').value;
+
+      if (!title) { showAlert('courseAlert', 'Title is required.', 'error'); return; }
+      if (!code) { showAlert('courseAlert', 'Course code is required.', 'error'); return; }
+
+      const btn = document.getElementById('courseSubmitBtn');
+      setLoading(btn, true);
+
+      try {
+        if (editingCourseId) {
+          await apiCall(`/courses/${editingCourseId}`, 'PUT', { title, description, code, subject, maxStudents, status });
+          showToast('Course updated!');
+        } else {
+          await apiCall('/courses', 'POST', { title, description, code, subject, maxStudents, status });
+          showToast('Course created!');
+        }
+        resetCourseForm();
+        loadMyCourses();
+      } catch (error) {
+        showAlert('courseAlert', error.message, 'error');
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    async function startCourseEdit(courseId) {
+      try {
+        const data = await apiCall(`/courses/${courseId}`);
+        const c = data.course;
+        editingCourseId = c._id;
+        document.getElementById('courseTitle').value = c.title;
+        document.getElementById('courseCode').value = c.code;
+        document.getElementById('courseDesc').value = c.description || '';
+        document.getElementById('courseSubject').value = c.subject || '';
+        document.getElementById('courseMaxStudents').value = c.maxStudents || 0;
+        document.getElementById('courseStatus').value = c.status;
+        document.getElementById('courseFormTitle').textContent = 'Edit Course';
+        document.getElementById('courseSubmitBtn').textContent = 'UPDATE';
+        document.getElementById('courseCancelBtn').style.display = 'inline-flex';
+        document.getElementById('courseForm').scrollIntoView({ behavior: 'smooth' });
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    }
+
+    function cancelCourseEdit() { resetCourseForm(); }
+
+    function resetCourseForm() {
+      editingCourseId = null;
+      document.getElementById('courseTitle').value = '';
+      document.getElementById('courseCode').value = '';
+      document.getElementById('courseDesc').value = '';
+      document.getElementById('courseSubject').value = '';
+      document.getElementById('courseMaxStudents').value = '0';
+      document.getElementById('courseStatus').value = 'draft';
+      document.getElementById('courseFormTitle').textContent = 'Create New Course';
+      document.getElementById('courseSubmitBtn').textContent = 'CREATE';
+      document.getElementById('courseCancelBtn').style.display = 'none';
+      hideAlert('courseAlert');
+    }
+
+    async function archiveCourse(courseId) {
+      if (!confirm('Archive this course? Students will no longer see it.')) return;
+      try {
+        await apiCall(`/courses/${courseId}`, 'DELETE');
+        showToast('Course archived.');
+        loadMyCourses();
+      } catch (error) { showToast(error.message, 'error'); }
+    }
+
+    function changeCoursePage(dir) {
+      coursesPage += dir;
+      loadMyCourses();
+    }
+
+    // ==================== COURSE DETAIL ====================
+
+    async function openCourseDetail(courseId) {
+      currentCourseId = courseId;
+      document.querySelectorAll('.admin-section').forEach(s => s.style.display = 'none');
+      document.getElementById('section-course-detail').style.display = 'block';
+      document.getElementById('pageTitle').textContent = 'Course Details';
+      document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+      document.getElementById('nav-courses').classList.add('active');
+      loadCourseDetail(courseId);
+    }
+
+    async function loadCourseDetail(courseId) {
+      try {
+        const data = await apiCall(`/courses/${courseId}`);
+        const c = data.course;
+        const statusBadge = c.status === 'active' ? '<span class="badge badge-active">Active</span>'
+          : c.status === 'archived' ? '<span class="badge badge-archived">Archived</span>'
+          : '<span class="badge badge-draft">Draft</span>';
+
+        document.getElementById('courseDetailContent').innerHTML = `
+          <div class="course-detail-header">
+            <h2>${c.title} ${statusBadge}</h2>
+            <div class="course-detail-meta">
+              <span class="course-code-badge">${c.code}</span>
+              ${c.subject ? `<span>${c.subject}</span>` : ''}
+              <span>${c.institution}</span>
+              <span>${c.enrollmentCount} enrolled${c.maxStudents > 0 ? ` / ${c.maxStudents} max` : ''}</span>
+            </div>
+            ${c.description ? `<div class="course-detail-desc">${c.description}</div>` : ''}
+          </div>`;
+
+        // Render materials
+        if (c.materials && c.materials.length > 0) {
+          document.getElementById('materialsEmpty').style.display = 'none';
+          document.getElementById('materialsList').innerHTML = c.materials.map(m => renderMaterialCard(m, courseId)).join('');
+        } else {
+          document.getElementById('materialsEmpty').style.display = 'block';
+          document.getElementById('materialsList').innerHTML = '';
+        }
+
+        // Load enrolled students
+        loadEnrolledStudents(courseId);
+      } catch (error) {
+        document.getElementById('courseDetailContent').innerHTML = `<p style="color:var(--error);">Failed to load course.</p>`;
+      }
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function renderMaterialCard(m, courseId) {
+      const typeLabel = `<span class="material-type ${m.type}">${m.type.toUpperCase()}</span>`;
+      const sizeLabel = m.fileSize ? `<span class="material-file-size">${formatFileSize(m.fileSize)}</span>` : '';
+
+      let titlePart = m.title;
+      let fileActionBtns = '';
+
+      if (m.type === 'link') {
+        titlePart = `<a href="${m.url}" target="_blank">${m.title}</a>`;
+      } else if (m.filePath) {
+        const fileUrl = `/uploads/${m.filePath}`;
+        if (m.type === 'pdf' || m.type === 'image') {
+          fileActionBtns += `<a href="${fileUrl}" target="_blank" class="btn btn-secondary btn-sm" style="width:auto;">View</a>`;
+        }
+        if (m.downloadable !== false) {
+          fileActionBtns += `<a href="${fileUrl}" download="${m.fileName || ''}" class="btn btn-secondary btn-sm" style="width:auto;">Download</a>`;
+        }
+      }
+
+      const noteContent = m.type === 'note' && m.content
+        ? `<div class="material-note-content">${m.content}</div>` : '';
+
+      return `<div class="material-card">
+        <div class="material-info">
+          <div class="material-title">${typeLabel}${sizeLabel} ${titlePart}</div>
+          ${m.description ? `<div class="material-desc">${m.description}</div>` : ''}
+          ${m.fileName ? `<div class="material-desc" style="font-size:12px;opacity:0.7;">${m.fileName}</div>` : ''}
+          ${noteContent}
+        </div>
+        <div class="material-actions">
+          ${fileActionBtns}
+          <button class="btn btn-danger btn-sm" onclick="removeMaterial('${courseId}', '${m._id}')">Remove</button>
+        </div>
+      </div>`;
+    }
+
+    let selectedMatType = 'link';
+    let selectedFile = null;
+    const FILE_TYPES = ['pdf', 'ppt', 'doc', 'xls', 'image', 'code', 'txt', 'other'];
+
+    function selectMatType(type, el) {
+      selectedMatType = type;
+      document.querySelectorAll('.mat-type-pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+
+      document.getElementById('matUrlGroup').style.display = type === 'link' ? 'block' : 'none';
+      document.getElementById('matContentGroup').style.display = type === 'note' ? 'block' : 'none';
+      document.getElementById('matFileGroup').style.display = FILE_TYPES.includes(type) ? 'block' : 'none';
+      document.getElementById('matDownloadGroup').style.display = FILE_TYPES.includes(type) ? 'flex' : 'none';
+
+      if (!FILE_TYPES.includes(type)) clearFileSelection();
+
+      const acceptMap = {
+        pdf: '.pdf', ppt: '.ppt,.pptx', doc: '.doc,.docx', xls: '.xls,.xlsx',
+        image: '.png,.jpg,.jpeg,.gif,.webp', code: '.py,.js,.java,.c,.cpp,.html,.css,.json,.xml',
+        txt: '.txt',
+        other: '.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg,.gif,.webp,.py,.js,.java,.c,.cpp,.html,.css,.json,.xml,.zip,.rar',
+      };
+      document.getElementById('matFileInput').accept = acceptMap[type] || '';
+    }
+
+    function handleFileSelect(input) {
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        if (file.size > 10 * 1024 * 1024) {
+          showAlert('materialAlert', 'File is too large. Maximum size is 10 MB.', 'error');
+          input.value = '';
+          return;
+        }
+        selectedFile = file;
+        document.getElementById('fpName').textContent = file.name;
+        document.getElementById('fpSize').textContent = formatFileSize(file.size);
+        document.getElementById('filePreview').style.display = 'flex';
+        document.getElementById('fileDropZone').style.display = 'none';
+      }
+    }
+
+    function clearFileSelection() {
+      selectedFile = null;
+      document.getElementById('matFileInput').value = '';
+      document.getElementById('filePreview').style.display = 'none';
+      document.getElementById('fileDropZone').style.display = '';
+    }
+
+    // Drag and drop setup
+    (function setupDragDrop() {
+      setTimeout(() => {
+        const zone = document.getElementById('fileDropZone');
+        if (!zone) return;
+        ['dragenter', 'dragover'].forEach(evt => {
+          zone.addEventListener(evt, (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+          zone.addEventListener(evt, (e) => { e.preventDefault(); zone.classList.remove('drag-over'); });
+        });
+        zone.addEventListener('drop', (e) => {
+          const file = e.dataTransfer.files[0];
+          if (file) {
+            const input = document.getElementById('matFileInput');
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+            handleFileSelect(input);
+          }
+        });
+      }, 100);
+    })();
+
+    async function addMaterial() {
+      hideAlert('materialAlert');
+      const title = document.getElementById('matTitle').value.trim();
+      const description = document.getElementById('matDesc').value.trim();
+      const type = selectedMatType;
+
+      if (!title) { showAlert('materialAlert', 'Title is required.', 'error'); return; }
+
+      const btn = document.getElementById('matSubmitBtn');
+      setLoading(btn, true);
+
+      try {
+        if (FILE_TYPES.includes(type)) {
+          if (!selectedFile) {
+            showAlert('materialAlert', 'Please select a file.', 'error');
+            setLoading(btn, false);
+            return;
+          }
+          const formData = new FormData();
+          formData.append('file', selectedFile);
+          formData.append('title', title);
+          formData.append('description', description);
+          formData.append('type', type);
+          formData.append('downloadable', document.getElementById('matDownloadable').checked ? 'true' : 'false');
+
+          const token = localStorage.getItem('qgx_token');
+          const response = await fetch(`/api/courses/${currentCourseId}/materials`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+            body: formData,
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || 'Upload failed.');
+
+        } else if (type === 'link') {
+          const url = document.getElementById('matUrl').value.trim();
+          if (!url) { showAlert('materialAlert', 'URL is required for links.', 'error'); setLoading(btn, false); return; }
+          await apiCall(`/courses/${currentCourseId}/materials`, 'POST', { title, description, type, url });
+        } else if (type === 'note') {
+          const content = document.getElementById('matContent').value.trim();
+          if (!content) { showAlert('materialAlert', 'Content is required for notes.', 'error'); setLoading(btn, false); return; }
+          await apiCall(`/courses/${currentCourseId}/materials`, 'POST', { title, description, type, content });
+        }
+
+        showToast('Material added!');
+        document.getElementById('matTitle').value = '';
+        document.getElementById('matUrl').value = '';
+        document.getElementById('matContent').value = '';
+        document.getElementById('matDesc').value = '';
+        clearFileSelection();
+        document.getElementById('matDownloadable').checked = true;
+        selectMatType('link', document.querySelector('.mat-type-pill[data-type="link"]'));
+        hideAlert('materialAlert');
+        loadCourseDetail(currentCourseId);
+      } catch (error) {
+        showAlert('materialAlert', error.message, 'error');
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    async function removeMaterial(courseId, materialId) {
+      if (!confirm('Remove this material?')) return;
+      try {
+        await apiCall(`/courses/${courseId}/materials/${materialId}`, 'DELETE');
+        showToast('Material removed.');
+        loadCourseDetail(courseId);
+      } catch (error) { showToast(error.message, 'error'); }
+    }
+
+    async function loadEnrolledStudents(courseId) {
+      try {
+        const data = await apiCall(`/courses/${courseId}/students`);
+        document.getElementById('enrolledCount').textContent = data.total;
+
+        if (data.students.length === 0) {
+          document.getElementById('enrolledTable').style.display = 'none';
+          document.getElementById('enrolledEmpty').style.display = 'block';
+          return;
+        }
+
+        document.getElementById('enrolledEmpty').style.display = 'none';
+        document.getElementById('enrolledTable').style.display = 'table';
+        document.getElementById('enrolledBody').innerHTML = data.students.map(s => {
+          const date = new Date(s.enrolledAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+          return `<tr><td>${s.studentName}</td><td>${date}</td></tr>`;
+        }).join('');
+      } catch (error) {
+        document.getElementById('enrolledEmpty').style.display = 'block';
+      }
     }
   </script>
 </body>

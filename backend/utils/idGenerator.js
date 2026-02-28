@@ -56,7 +56,7 @@ async function generateQGXId(role) {
   const counter = await Counter.findOneAndUpdate(
     { key },
     { $inc: { seq: 1 } },
-    { new: true, upsert: true }
+    { returnDocument: 'after', upsert: true }
   );
 
   const serial = serialToString(counter.seq);

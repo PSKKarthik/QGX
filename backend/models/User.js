@@ -40,6 +40,28 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  status: {
+    type: String,
+    enum: ['active', 'pending', 'suspended'],
+    default: 'pending',
+  },
+  isDeleted: {
+    type: Boolean,
+    default: false,
+  },
+  deletedAt: Date,
+  adminNotes: {
+    type: String,
+    default: '',
+  },
+  tags: [{
+    type: String,
+  }],
+  isPinned: {
+    type: Boolean,
+    default: false,
+  },
+  lastLogin: Date,
   isEmailVerified: {
     type: Boolean,
     default: false,

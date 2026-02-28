@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QGX - Select Role</title>
-  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <div class="page-center">
@@ -13,19 +13,19 @@
       <p class="subtitle">Select your role to continue</p>
 
       <div class="role-grid">
-        <div class="role-card" onclick="navigateTo('student.html')">
+        <div class="role-card" onclick="navigateTo('/pages/login/student.html')">
           <div class="role-icon">&#127891;</div>
           <div class="role-title">Student</div>
           <div class="role-desc">Access courses, assignments & quizzes</div>
         </div>
 
-        <div class="role-card" onclick="navigateTo('teacher.html')">
+        <div class="role-card" onclick="navigateTo('/pages/login/teacher.html')">
           <div class="role-icon">&#128218;</div>
           <div class="role-title">Teacher</div>
           <div class="role-desc">Create courses & manage students</div>
         </div>
 
-        <div class="role-card" onclick="navigateTo('admin.html')">
+        <div class="role-card" onclick="navigateTo('/pages/login/admin.html')">
           <div class="role-icon">&#128736;</div>
           <div class="role-title">Admin</div>
           <div class="role-desc">Manage users & portal settings</div>
@@ -33,12 +33,12 @@
       </div>
 
       <div class="link-below">
-        Don't have an account? <a href="../register/register.html">Register here</a>
+        Don't have an account? <a href="/pages/register/register.html">Register here</a>
       </div>
     </div>
   </div>
 
-  <script src="../../js/main.js"></script>
+  <script src="/js/main.js"></script>
   <script>
     redirectIfLoggedIn();
   </script>

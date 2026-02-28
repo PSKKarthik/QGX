@@ -1,0 +1,709 @@
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const AuditLog = require('../models/AuditLog');
+const AdminSettings = require('../models/AdminSettings');
+const { generateQGXId } = require('../utils/idGenerator');
+const { sendEmail } = require('../config/mailer');
+
+// Known institutions for trust score
+const KNOWN_INSTITUTIONS = [
+  'Aditya Engineering College (AEC)',
+  'Aditya College of Engineering & Technology (ACET)',
+  'SNS School',
+];
+
+// Default rejection reasons
+const REJECTION_REASONS = [
+  'Invalid Institution Name',
+  'Spam / Fake Name',
+  'Duplicate Account',
+  'Invalid Phone Number',
+  'Unrecognized Institution Code',
+  'Other',
+];
+
+// Helper: write audit log
+async function writeAudit(action, targetUser, reason, details) {
+  try {
+    await AuditLog.create({
+      action,
+      targetUserId: targetUser?._id || targetUser?.id,
+      targetQgxId: targetUser?.qgxId || 'N/A',
+      performedBy: 'skk',
+      reason: reason || undefined,
+      details: details || undefined,
+    });
+  } catch (err) {
+    console.error('Audit log write failed:', err.message);
+  }
+}
+
+// Helper: seed default PIN if not exists
+async function ensureDefaultPin() {
+  const existing = await AdminSettings.findOne({ key: 'pin' });
+  if (!existing) {
+    const salt = await bcrypt.genSalt(10);
+    const hashed = await bcrypt.hash('0000', salt);
+    await AdminSettings.create({ key: 'pin', value: hashed });
+    console.log('Default admin PIN seeded (0000)');
+  }
+}
+ensureDefaultPin();
+
+// ===================== VERIFY PIN =====================
+
+exports.verifyPin = async (req, res) => {
+  try {
+    const { pin } = req.body;
+
+    if (!pin || pin.length !== 4) {
+      return res.status(400).json({ message: 'Enter a 4-digit PIN.' });
+    }
+
+    const setting = await AdminSettings.findOne({ key: 'pin' });
+    if (!setting) {
+      return res.status(500).json({ message: 'PIN not configured.' });
+    }
+
+    const isMatch = await bcrypt.compare(pin, setting.value);
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Invalid PIN.' });
+    }
+
+    // Return a short-lived PIN session token (1 hour)
+    const pinToken = jwt.sign(
+      { pinVerified: true },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    res.json({ message: 'PIN verified.', pinToken });
+  } catch (error) {
+    console.error('Verify PIN Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== CHANGE PIN =====================
+
+exports.changePin = async (req, res) => {
+  try {
+    const { oldPin, newPin } = req.body;
+
+    if (!newPin || newPin.length !== 4) {
+      return res.status(400).json({ message: 'New PIN must be 4 digits.' });
+    }
+
+    const setting = await AdminSettings.findOne({ key: 'pin' });
+    const isMatch = await bcrypt.compare(oldPin, setting.value);
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Current PIN is incorrect.' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    setting.value = await bcrypt.hash(newPin, salt);
+    setting.updatedAt = new Date();
+    await setting.save();
+
+    await writeAudit('PIN_CHANGED', null, null, { changed: true });
+
+    res.json({ message: 'PIN changed successfully.' });
+  } catch (error) {
+    console.error('Change PIN Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== GET PENDING USERS (Digital Doorman) =====================
+
+exports.getPendingUsers = async (req, res) => {
+  try {
+    const users = await User.find({
+      isEmailVerified: true,
+      isApproved: false,
+      isDeleted: { $ne: true },
+    }).select('-password -emailOtp -phoneOtp -resetPin').sort({ createdAt: -1 });
+
+    // Add trust score to each user
+    const usersWithTrust = users.map(u => {
+      const user = u.toObject();
+      let trustScore = 0;
+      if (user.isEmailVerified) trustScore += 40;
+      if (user.isPhoneVerified) trustScore += 40;
+      if (KNOWN_INSTITUTIONS.includes(user.institution)) trustScore += 20;
+      user.trustScore = trustScore;
+      user.isKnownInstitution = KNOWN_INSTITUTIONS.includes(user.institution);
+      return user;
+    });
+
+    res.json({ users: usersWithTrust, rejectionReasons: REJECTION_REASONS });
+  } catch (error) {
+    console.error('Get Pending Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== AUTHORIZE USER (Digital Doorman) =====================
+
+exports.authorizeUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const user = await User.findByIdAndUpdate(
+      id,
+      { isApproved: true, status: 'active' },
+      { returnDocument: 'after' }
+    ).select('-password -emailOtp -phoneOtp -resetPin');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    await writeAudit('USER_AUTHORIZED', user);
+
+    // Send welcome email (non-blocking)
+    sendEmail(
+      user.email,
+      'QGX Portal - Account Approved!',
+      `<h2>Welcome to QGX, ${user.fullName}!</h2>
+       <p>Your account has been authorized by the admin.</p>
+       <p>Your QGX ID: <strong style="font-size: 20px; color: #7c3aed;">${user.qgxId}</strong></p>
+       <p>You can now login to the portal.</p>`
+    ).catch(err => console.error('Approve email failed:', err.message));
+
+    res.json({ message: `${user.qgxId} authorized!`, user });
+  } catch (error) {
+    console.error('Authorize Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== DISCARD USER (Digital Doorman) =====================
+
+exports.discardUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const user = await User.findByIdAndDelete(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    await writeAudit('USER_DISCARDED', user, reason || 'No reason provided');
+
+    // Send rejection email (non-blocking)
+    sendEmail(
+      user.email,
+      'QGX Portal - Registration Not Approved',
+      `<h2>Hi ${user.fullName},</h2>
+       <p>Unfortunately, your QGX registration was not approved.</p>
+       <p><strong>Reason:</strong> ${reason || 'Not specified'}</p>
+       <p>If you believe this is an error, please contact the admin.</p>`
+    ).catch(err => console.error('Reject email failed:', err.message));
+
+    res.json({ message: `${user.qgxId} discarded.` });
+  } catch (error) {
+    console.error('Discard Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== GET ALL USERS (Identity Vault) =====================
+
+exports.getAllUsers = async (req, res) => {
+  try {
+    const {
+      search = '',
+      role = '',
+      status = '',
+      page = 1,
+      limit = 20,
+      showDeleted = 'false',
+      institution = '',
+      dateFrom = '',
+      dateTo = '',
+      hasNotes = '',
+      isPinned = '',
+      sort = 'newest',
+    } = req.query;
+
+    const query = {};
+
+    // Search across name, QGX ID, email, phone
+    if (search) {
+      query.$or = [
+        { fullName: { $regex: search, $options: 'i' } },
+        { qgxId: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+        { phone: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    // Role filter
+    if (role && role !== 'all') {
+      query.role = role;
+    }
+
+    // Status filter
+    if (status === 'deleted') {
+      query.isDeleted = true;
+    } else {
+      if (status && status !== 'all') {
+        query.status = status;
+      }
+      if (showDeleted !== 'true') {
+        query.isDeleted = { $ne: true };
+      }
+    }
+
+    // Institution filter
+    if (institution) {
+      query.institution = { $regex: institution, $options: 'i' };
+    }
+
+    // Date range filter
+    if (dateFrom || dateTo) {
+      query.createdAt = {};
+      if (dateFrom) query.createdAt.$gte = new Date(dateFrom);
+      if (dateTo) query.createdAt.$lte = new Date(dateTo + 'T23:59:59.999Z');
+    }
+
+    // Has notes filter
+    if (hasNotes === 'true') {
+      query.adminNotes = { $nin: [null, ''] };
+    }
+
+    // Is pinned filter
+    if (isPinned === 'true') {
+      query.isPinned = true;
+    }
+
+    // Build sort object (pinned always first)
+    let sortObj = { isPinned: -1 };
+    switch (sort) {
+      case 'oldest': sortObj.createdAt = 1; break;
+      case 'name-asc': sortObj.fullName = 1; break;
+      case 'name-desc': sortObj.fullName = -1; break;
+      default: sortObj.createdAt = -1; // newest
+    }
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const total = await User.countDocuments(query);
+
+    const users = await User.find(query)
+      .select('-password -emailOtp -phoneOtp -resetPin')
+      .sort(sortObj)
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    // Also return distinct institutions for the filter dropdown
+    const institutions = await User.distinct('institution', { isDeleted: { $ne: true } });
+
+    res.json({
+      users,
+      total,
+      page: parseInt(page),
+      totalPages: Math.ceil(total / parseInt(limit)),
+      institutions,
+    });
+  } catch (error) {
+    console.error('Get All Users Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== CREATE USER (Admin Override) =====================
+
+exports.createUser = async (req, res) => {
+  try {
+    const { fullName, email, phone, role, institution, password } = req.body;
+
+    if (!fullName || !email || !phone || !role || !institution) {
+      return res.status(400).json({ message: 'All fields are required.' });
+    }
+
+    // Check duplicates
+    const existing = await User.findOne({ $or: [{ email }, { phone }] });
+    if (existing) {
+      const field = existing.email === email ? 'Email' : 'Phone';
+      return res.status(400).json({ message: `${field} already registered.` });
+    }
+
+    const qgxId = await generateQGXId(role);
+    const actualPassword = password || 'QGX@12345';
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(actualPassword, salt);
+
+    const user = await User.create({
+      qgxId,
+      fullName,
+      email,
+      phone,
+      password: hashedPassword,
+      role,
+      institution,
+      isEmailVerified: true,
+      isPhoneVerified: true,
+      isApproved: true,
+      status: 'active',
+    });
+
+    await writeAudit('USER_CREATED', user, null, { adminOverride: true });
+
+    // Send welcome email (non-blocking)
+    sendEmail(
+      email,
+      'QGX Portal - Account Created',
+      `<h2>Welcome to QGX, ${fullName}!</h2>
+       <p>An admin has created your account.</p>
+       <p>Your QGX ID: <strong style="font-size: 20px; color: #7c3aed;">${qgxId}</strong></p>
+       <p>Your temporary password: <strong>${actualPassword}</strong></p>
+       <p>Please login and change your password.</p>`
+    ).catch(err => console.error('Create user email failed:', err.message));
+
+    res.status(201).json({
+      message: `User ${qgxId} created!`,
+      user: {
+        _id: user._id,
+        qgxId: user.qgxId,
+        fullName: user.fullName,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        institution: user.institution,
+        status: user.status,
+        isEmailVerified: user.isEmailVerified,
+        isPhoneVerified: user.isPhoneVerified,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (error) {
+    console.error('Create User Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== GET SINGLE USER =====================
+
+exports.getUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id).select('-password -emailOtp -phoneOtp -resetPin');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+    res.json({ user });
+  } catch (error) {
+    console.error('Get User Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== UPDATE USER =====================
+
+exports.updateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    // Prevent updating sensitive fields directly
+    delete updates.password;
+    delete updates._id;
+    delete updates.qgxId;
+
+    const oldUser = await User.findById(id).select('-password');
+    if (!oldUser) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    // Sync isApproved with status
+    if (updates.status === 'active') updates.isApproved = true;
+    if (updates.status === 'suspended') updates.isApproved = false;
+
+    const user = await User.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      { returnDocument: 'after' }
+    ).select('-password -emailOtp -phoneOtp -resetPin');
+
+    // Build change details
+    const changes = {};
+    for (const key of Object.keys(updates)) {
+      if (String(oldUser[key]) !== String(updates[key])) {
+        changes[key] = { from: oldUser[key], to: updates[key] };
+      }
+    }
+
+    await writeAudit('USER_UPDATED', user, null, changes);
+
+    res.json({ message: `${user.qgxId} updated.`, user });
+  } catch (error) {
+    console.error('Update User Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== SOFT DELETE USER =====================
+
+exports.deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const reason = (req.body && req.body.reason) || 'Soft deleted by admin';
+
+    const user = await User.findByIdAndUpdate(
+      id,
+      { isDeleted: true, deletedAt: new Date(), status: 'suspended', isApproved: false },
+      { returnDocument: 'after' }
+    ).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    await writeAudit('USER_DELETED', user, reason);
+
+    res.json({ message: `${user.qgxId} moved to bin.` });
+  } catch (error) {
+    console.error('Delete User Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== RESTORE USER =====================
+
+exports.restoreUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const user = await User.findByIdAndUpdate(
+      id,
+      { isDeleted: false, deletedAt: null, status: 'active', isApproved: true },
+      { returnDocument: 'after' }
+    ).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    await writeAudit('USER_RESTORED', user);
+
+    // Welcome back email (non-blocking)
+    sendEmail(
+      user.email,
+      'QGX Portal - Account Restored',
+      `<h2>Welcome back, ${user.fullName}!</h2>
+       <p>Your QGX account has been restored by the admin.</p>
+       <p>You can now login with your QGX ID: <strong>${user.qgxId}</strong></p>`
+    ).catch(err => console.error('Restore email failed:', err.message));
+
+    res.json({ message: `${user.qgxId} restored.`, user });
+  } catch (error) {
+    console.error('Restore User Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== PERMANENT DELETE =====================
+
+exports.permanentDelete = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { confirmQgxId } = req.body;
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (confirmQgxId !== user.qgxId) {
+      return res.status(400).json({ message: 'QGX ID confirmation does not match.' });
+    }
+
+    await writeAudit('USER_DELETED', user, 'Permanent delete');
+    await User.findByIdAndDelete(id);
+
+    res.json({ message: `${user.qgxId} permanently deleted.` });
+  } catch (error) {
+    console.error('Permanent Delete Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== RESET USER PASSWORD =====================
+
+exports.resetUserPassword = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { newPassword } = req.body;
+
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    user.password = await bcrypt.hash(newPassword, salt);
+    await user.save();
+
+    await writeAudit('USER_PASSWORD_RESET', user);
+
+    res.json({ message: `Password reset for ${user.qgxId}.` });
+  } catch (error) {
+    console.error('Reset Password Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== GET AUDIT LOGS =====================
+
+exports.getAuditLogs = async (req, res) => {
+  try {
+    const { action = '', page = 1, limit = 30 } = req.query;
+
+    const query = {};
+    if (action) query.action = action;
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const total = await AuditLog.countDocuments(query);
+
+    const logs = await AuditLog.find(query)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    res.json({
+      logs,
+      total,
+      page: parseInt(page),
+      totalPages: Math.ceil(total / parseInt(limit)),
+    });
+  } catch (error) {
+    console.error('Get Audit Logs Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== GET SETTINGS =====================
+
+exports.getSettings = async (req, res) => {
+  try {
+    const settings = await AdminSettings.find({});
+    const result = {};
+    settings.forEach(s => {
+      if (s.key !== 'pin') result[s.key] = s.value;
+    });
+    res.json({ settings: result });
+  } catch (error) {
+    console.error('Get Settings Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== TOGGLE PIN USER =====================
+
+exports.togglePin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ message: 'User not found.' });
+
+    user.isPinned = !user.isPinned;
+    await user.save();
+
+    await writeAudit('USER_UPDATED', user, null, { isPinned: { from: !user.isPinned, to: user.isPinned } });
+
+    res.json({ message: `${user.qgxId} ${user.isPinned ? 'pinned' : 'unpinned'}.`, isPinned: user.isPinned });
+  } catch (error) {
+    console.error('Toggle Pin Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== BULK ACTIONS =====================
+
+exports.bulkAction = async (req, res) => {
+  try {
+    const { userIds, action, tag } = req.body;
+
+    if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
+      return res.status(400).json({ message: 'No users selected.' });
+    }
+
+    let result;
+    switch (action) {
+      case 'activate':
+        result = await User.updateMany(
+          { _id: { $in: userIds }, isDeleted: { $ne: true } },
+          { $set: { status: 'active', isApproved: true } }
+        );
+        await writeAudit('BULK_ACTION', null, null, { action: 'activate', count: result.modifiedCount, userIds });
+        return res.json({ message: `${result.modifiedCount} users activated.` });
+
+      case 'suspend':
+        result = await User.updateMany(
+          { _id: { $in: userIds }, isDeleted: { $ne: true } },
+          { $set: { status: 'suspended', isApproved: false } }
+        );
+        await writeAudit('BULK_ACTION', null, null, { action: 'suspend', count: result.modifiedCount, userIds });
+        return res.json({ message: `${result.modifiedCount} users suspended.` });
+
+      case 'delete':
+        result = await User.updateMany(
+          { _id: { $in: userIds } },
+          { $set: { isDeleted: true, deletedAt: new Date(), status: 'suspended', isApproved: false } }
+        );
+        await writeAudit('BULK_ACTION', null, null, { action: 'delete', count: result.modifiedCount, userIds });
+        return res.json({ message: `${result.modifiedCount} users moved to bin.` });
+
+      case 'tag':
+        if (!tag || !tag.trim()) return res.status(400).json({ message: 'Tag is required.' });
+        result = await User.updateMany(
+          { _id: { $in: userIds } },
+          { $addToSet: { tags: tag.trim() } }
+        );
+        await writeAudit('BULK_ACTION', null, null, { action: 'tag', tag: tag.trim(), count: result.modifiedCount, userIds });
+        return res.json({ message: `Tag "${tag.trim()}" added to ${result.modifiedCount} users.` });
+
+      default:
+        return res.status(400).json({ message: 'Invalid action.' });
+    }
+  } catch (error) {
+    console.error('Bulk Action Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== DASHBOARD STATS =====================
+
+exports.getDashboardStats = async (req, res) => {
+  try {
+    const totalStudents = await User.countDocuments({ role: 'student', isDeleted: { $ne: true } });
+    const totalTeachers = await User.countDocuments({ role: 'teacher', isDeleted: { $ne: true } });
+    const pendingApprovals = await User.countDocuments({ isEmailVerified: true, isApproved: false, isDeleted: { $ne: true } });
+    const activeUsers = await User.countDocuments({ status: 'active', isDeleted: { $ne: true } });
+    const suspendedUsers = await User.countDocuments({ status: 'suspended', isDeleted: { $ne: true } });
+    const recentLogs = await AuditLog.find({}).sort({ createdAt: -1 }).limit(5);
+
+    res.json({
+      stats: {
+        totalStudents,
+        totalTeachers,
+        pendingApprovals,
+        activeUsers,
+        suspendedUsers,
+        totalUsers: totalStudents + totalTeachers,
+      },
+      recentActivity: recentLogs,
+    });
+  } catch (error) {
+    console.error('Dashboard Stats Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};

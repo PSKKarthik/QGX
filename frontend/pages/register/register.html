@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QGX - Register</title>
-  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <div class="page-center">
@@ -14,14 +14,14 @@
 
       <div id="alert" class="alert"></div>
 
-      <!-- Step 1: Registration Form -->
+      <!-- ===== STEP 1: REGISTRATION FORM ===== -->
       <div id="step-register">
         <div class="role-toggle">
           <button class="active" id="roleStudent" onclick="selectRole('student')">Student</button>
           <button id="roleTeacher" onclick="selectRole('teacher')">Teacher</button>
         </div>
 
-        <form id="registerForm">
+        <form id="registerForm" onsubmit="submitRegister(event)">
           <div class="form-group">
             <label for="fullName">Full Name</label>
             <input type="text" id="fullName" placeholder="Enter your full name" required>
@@ -34,30 +34,63 @@
 
           <div class="form-group">
             <label for="phone">Phone Number</label>
-            <input type="tel" id="phone" placeholder="+91XXXXXXXXXX" required>
+            <div class="phone-row">
+              <input type="tel" id="phone" placeholder="+91 XXXXXXXXXX or 10 digits" required>
+              <button type="button" class="btn btn-secondary" id="sendPhoneOtpBtn" onclick="sendPhoneOtp()">VERIFY</button>
+            </div>
+            <small class="phone-hint">India (+91) only. OTP will be sent to your email.</small>
+
+            <!-- Phone OTP Section (hidden initially) -->
+            <div class="phone-otp-section" id="phoneOtpSection" style="display:none;">
+              <p>Enter the 6-digit code sent to your email</p>
+              <div class="otp-inputs" id="phoneOtpInputs">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="verifyPhoneBtn" onclick="verifyPhoneOtp()">VERIFY PHONE</button>
+            </div>
+
+            <!-- Verified badge (hidden initially) -->
+            <div class="verified-badge" id="phoneVerifiedBadge" style="display:none;">
+              <span class="check-icon">&#10003;</span> Phone Verified
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="institution">Institution</label>
-            <select id="institution" required>
-              <option value="">Select your institution</option>
-              <option value="AEC">Aditya Engineering College (AEC)</option>
-              <option value="ACET">Aditya College of Engineering & Technology (ACET)</option>
-              <option value="SNS">SNS School</option>
-              <option value="other">Other</option>
+            <label for="eduLevel">Education Level</label>
+            <select id="eduLevel" onchange="updateInstitutions()" required>
+              <option value="">Select education level</option>
+              <option value="college">College</option>
+              <option value="school">School</option>
             </select>
           </div>
 
-          <div class="form-group" id="otherInstitutionGroup" style="display:none">
-            <label for="otherInstitution">Institution Name</label>
-            <input type="text" id="otherInstitution" placeholder="Enter your institution name">
+          <div class="form-group" id="institutionGroup" style="display:none;">
+            <label for="institution">Institution</label>
+            <select id="institution" onchange="updateInstitutionCode()" required>
+              <option value="">Select your institution</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="institutionCodeGroup" style="display:none;">
+            <label for="institutionCode">Institution Code</label>
+            <input type="text" id="institutionCode" placeholder="Auto-filled" readonly style="opacity: 0.7;">
+          </div>
+
+          <div class="form-group" id="customInstitutionGroup" style="display:none;">
+            <label for="customInstitution">Enter Institution Name</label>
+            <input type="text" id="customInstitution" placeholder="Your institution name">
           </div>
 
           <div class="form-group">
             <label for="password">Password</label>
             <div class="password-wrapper">
               <input type="password" id="password" placeholder="Minimum 6 characters" required minlength="6">
-              <button type="button" class="password-toggle" onclick="togglePassword('password')">Show</button>
+              <button type="button" class="password-toggle" onclick="togglePwd('password', this)">Show</button>
             </div>
           </div>
 
@@ -65,56 +98,74 @@
             <label for="confirmPassword">Confirm Password</label>
             <div class="password-wrapper">
               <input type="password" id="confirmPassword" placeholder="Re-enter password" required>
-              <button type="button" class="password-toggle" onclick="togglePassword('confirmPassword')">Show</button>
+              <button type="button" class="password-toggle" onclick="togglePwd('confirmPassword', this)">Show</button>
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary" id="registerBtn">REGISTER</button>
+          <button type="submit" class="btn btn-primary" id="registerBtn" disabled>REGISTER</button>
+          <small id="registerHint" class="register-hint">Verify your phone number to enable registration</small>
         </form>
-      </div>
-
-      <!-- Step 2: OTP Verification -->
-      <div id="step-otp" style="display:none">
-        <div class="text-center">
-          <h2>Verify Your Email</h2>
-          <p class="subtitle">We sent a 6-digit code to <strong id="otpEmail"></strong></p>
-          <p class="subtitle">Your QGX ID: <strong id="otpQgxId" style="color: var(--accent-light)"></strong></p>
-        </div>
-
-        <div class="otp-inputs" id="otpInputs">
-          <input type="text" maxlength="1" data-index="0">
-          <input type="text" maxlength="1" data-index="1">
-          <input type="text" maxlength="1" data-index="2">
-          <input type="text" maxlength="1" data-index="3">
-          <input type="text" maxlength="1" data-index="4">
-          <input type="text" maxlength="1" data-index="5">
-        </div>
-
-        <button class="btn btn-primary" id="verifyBtn" onclick="verifyOTP()">VERIFY</button>
 
         <div class="link-below">
-          Didn't receive the code? <a href="#" id="resendLink" onclick="resendOTP(event)">Resend OTP</a>
+          Already have an account? <a href="/pages/login/role-select.html">Login</a>
+        </div>
+        <div class="link-below">
+          <a href="/">Back to Home</a>
         </div>
       </div>
 
-      <!-- Step 3: Success -->
+      <!-- ===== STEP 2: EMAIL OTP VERIFICATION ===== -->
+      <div id="step-otp" style="display:none">
+        <div class="otp-step">
+          <div class="otp-icon">&#128231;</div>
+          <h2>Verify Your Email</h2>
+          <p class="subtitle" style="margin-bottom: 8px;">We sent a 6-digit code to</p>
+          <p class="otp-email" id="otpEmail"></p>
+        </div>
+
+        <div class="qgx-id-box">
+          <p class="label">Your QGX ID</p>
+          <p class="id-value" id="otpQgxId"></p>
+          <p class="hint">Save this! You'll need it to login.</p>
+        </div>
+
+        <div class="otp-inputs" id="emailOtpInputs">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+        </div>
+
+        <button class="btn btn-primary" id="verifyEmailBtn" onclick="verifyEmailOTP()">VERIFY EMAIL</button>
+
+        <div class="link-below">
+          Didn't receive the code? <a href="#" onclick="resendOTP(event)">Resend OTP</a>
+        </div>
+      </div>
+
+      <!-- ===== STEP 3: SUCCESS ===== -->
       <div id="step-success" style="display:none">
-        <div class="text-center">
+        <div class="success-step">
+          <div class="success-icon">&#10003;</div>
           <h2>Registration Complete!</h2>
-          <p class="subtitle">Your email has been verified. Your account is now pending admin approval.</p>
-          <p class="subtitle">Your QGX ID: <strong id="successQgxId" style="color: var(--accent-light); font-size: 20px;"></strong></p>
-          <p class="subtitle">Save this ID — you'll need it to login.</p>
-          <button class="btn btn-primary" onclick="navigateTo('../login/role-select.html')" style="margin-top: 16px;">GO TO LOGIN</button>
+          <p class="subtitle">Both phone & email verified. Your account is pending admin approval.</p>
+
+          <div class="qgx-id-box">
+            <p class="label">Your QGX ID</p>
+            <p class="id-value" id="successQgxId"></p>
+            <p class="hint">Screenshot this! You'll need it to login once approved.</p>
+          </div>
+
+          <button class="btn btn-primary" onclick="navigateTo('/pages/login/role-select.html')">GO TO LOGIN</button>
         </div>
       </div>
 
-      <div class="link-below" id="loginLink">
-        Already have an account? <a href="../login/role-select.html">Login</a>
-      </div>
     </div>
   </div>
 
-  <script src="../../js/main.js"></script>
+  <script src="/js/main.js"></script>
   <script>
     redirectIfLoggedIn();
 
@@ -122,6 +173,21 @@
     let registeredUserId = null;
     let registeredQgxId = null;
     let registeredEmail = null;
+    let phoneOtpToken = null;
+    let phoneVerifiedToken = null;
+
+    // Institution data
+    const institutions = {
+      college: [
+        { name: 'Aditya Engineering College (AEC)', code: 'AEC' },
+        { name: 'Aditya College of Engineering & Technology (ACET)', code: 'ACET' },
+        { name: 'Other', code: '' },
+      ],
+      school: [
+        { name: 'SNS School', code: 'SNS' },
+        { name: 'Other', code: '' },
+      ],
+    };
 
     // Role toggle
     function selectRole(role) {
@@ -130,52 +196,136 @@
       document.getElementById('roleTeacher').className = role === 'teacher' ? 'active' : '';
     }
 
-    // Institution "Other" toggle
-    document.getElementById('institution').addEventListener('change', (e) => {
-      const otherGroup = document.getElementById('otherInstitutionGroup');
-      otherGroup.style.display = e.target.value === 'other' ? 'block' : 'none';
-    });
+    // Update institution dropdown
+    function updateInstitutions() {
+      const level = document.getElementById('eduLevel').value;
+      const instGroup = document.getElementById('institutionGroup');
+      const instSelect = document.getElementById('institution');
+      const codeGroup = document.getElementById('institutionCodeGroup');
+      const customGroup = document.getElementById('customInstitutionGroup');
 
-    // Password toggle
-    function togglePassword(fieldId) {
+      if (!level) {
+        instGroup.style.display = 'none';
+        codeGroup.style.display = 'none';
+        customGroup.style.display = 'none';
+        return;
+      }
+
+      instGroup.style.display = 'block';
+      instSelect.innerHTML = '<option value="">Select your institution</option>';
+      institutions[level].forEach(inst => {
+        const opt = document.createElement('option');
+        opt.value = inst.code || 'other';
+        opt.textContent = inst.name;
+        instSelect.appendChild(opt);
+      });
+      codeGroup.style.display = 'none';
+      customGroup.style.display = 'none';
+    }
+
+    // Auto-fill institution code
+    function updateInstitutionCode() {
+      const val = document.getElementById('institution').value;
+      const codeGroup = document.getElementById('institutionCodeGroup');
+      const customGroup = document.getElementById('customInstitutionGroup');
+      if (!val) { codeGroup.style.display = 'none'; customGroup.style.display = 'none'; return; }
+      if (val === 'other') { codeGroup.style.display = 'none'; customGroup.style.display = 'block'; }
+      else { document.getElementById('institutionCode').value = val; codeGroup.style.display = 'block'; customGroup.style.display = 'none'; }
+    }
+
+    function togglePwd(fieldId, btn) {
       const input = document.getElementById(fieldId);
-      const btn = input.nextElementSibling;
-      if (input.type === 'password') {
-        input.type = 'text';
-        btn.textContent = 'Hide';
-      } else {
-        input.type = 'password';
-        btn.textContent = 'Show';
+      input.type = input.type === 'password' ? 'text' : 'password';
+      btn.textContent = input.type === 'password' ? 'Show' : 'Hide';
+    }
+
+    // ==================== PHONE OTP ====================
+
+    async function sendPhoneOtp() {
+      hideAlert('alert');
+      const email = document.getElementById('email').value.trim();
+      const rawPhone = document.getElementById('phone').value.trim();
+      const phone = formatPhone(rawPhone);
+
+      if (!email) { showAlert('alert', 'Enter your email first — OTP is sent there.', 'error'); return; }
+      if (!/^\+91\d{10}$/.test(phone)) { showAlert('alert', 'Enter a valid 10-digit Indian phone number.', 'error'); return; }
+
+      const btn = document.getElementById('sendPhoneOtpBtn');
+      setLoading(btn, true);
+
+      try {
+        const data = await apiCall('/auth/send-phone-otp', 'POST', { email, phone });
+        phoneOtpToken = data.otpToken;
+
+        document.getElementById('phoneOtpSection').style.display = 'block';
+        setupOtpInputs('phoneOtpInputs');
+        showAlert('alert', 'Phone verification code sent to your email!', 'success');
+      } catch (error) {
+        showAlert('alert', error.message, 'error');
+      } finally {
+        setLoading(btn, false);
       }
     }
 
-    // Register form submit
-    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    async function verifyPhoneOtp() {
+      hideAlert('alert');
+      const inputs = document.querySelectorAll('#phoneOtpInputs input');
+      const otp = Array.from(inputs).map(i => i.value).join('');
+
+      if (otp.length !== 6) { showAlert('alert', 'Enter the full 6-digit code.', 'error'); return; }
+
+      const btn = document.getElementById('verifyPhoneBtn');
+      setLoading(btn, true);
+
+      try {
+        const data = await apiCall('/auth/verify-phone-otp', 'POST', { otpToken: phoneOtpToken, otp });
+        phoneVerifiedToken = data.phoneVerifiedToken;
+
+        // Show verified badge, hide OTP section
+        document.getElementById('phoneOtpSection').style.display = 'none';
+        document.getElementById('phoneVerifiedBadge').style.display = 'flex';
+        document.getElementById('sendPhoneOtpBtn').style.display = 'none';
+        document.getElementById('phone').readOnly = true;
+        document.getElementById('phone').style.opacity = '0.7';
+
+        // Enable REGISTER button
+        document.getElementById('registerBtn').disabled = false;
+        document.getElementById('registerHint').style.display = 'none';
+
+        showAlert('alert', 'Phone verified!', 'success');
+      } catch (error) {
+        showAlert('alert', error.message, 'error');
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    // ==================== REGISTRATION ====================
+
+    async function submitRegister(e) {
       e.preventDefault();
       hideAlert('alert');
 
+      if (!phoneVerifiedToken) {
+        showAlert('alert', 'Please verify your phone number first.', 'error');
+        return;
+      }
+
       const password = document.getElementById('password').value;
       const confirmPassword = document.getElementById('confirmPassword').value;
+      if (password !== confirmPassword) { showAlert('alert', 'Passwords do not match.', 'error'); return; }
 
-      if (password !== confirmPassword) {
-        showAlert('alert', 'Passwords do not match.', 'error');
-        return;
+      const phone = formatPhone(document.getElementById('phone').value.trim());
+      const instCode = document.getElementById('institution').value;
+      let institutionName = '';
+      if (instCode === 'other') {
+        institutionName = document.getElementById('customInstitution').value.trim();
+        if (!institutionName) { showAlert('alert', 'Please enter your institution name.', 'error'); return; }
+      } else {
+        const opt = document.querySelector(`#institution option[value="${instCode}"]`);
+        institutionName = opt ? opt.textContent : instCode;
       }
-
-      const phone = document.getElementById('phone').value.trim();
-      if (!/^\+91\d{10}$/.test(phone)) {
-        showAlert('alert', 'Phone must be in format +91XXXXXXXXXX', 'error');
-        return;
-      }
-
-      let institution = document.getElementById('institution').value;
-      if (institution === 'other') {
-        institution = document.getElementById('otherInstitution').value.trim();
-        if (!institution) {
-          showAlert('alert', 'Please enter your institution name.', 'error');
-          return;
-        }
-      }
+      if (!institutionName) { showAlert('alert', 'Please select your institution.', 'error'); return; }
 
       const btn = document.getElementById('registerBtn');
       setLoading(btn, true);
@@ -187,73 +337,46 @@
           phone,
           password,
           role: selectedRole,
-          institution,
+          institution: institutionName,
+          phoneVerifiedToken,
         });
 
         registeredUserId = data.userId;
         registeredQgxId = data.qgxId;
         registeredEmail = document.getElementById('email').value.trim();
 
-        // Switch to OTP step
         document.getElementById('step-register').style.display = 'none';
         document.getElementById('step-otp').style.display = 'block';
         document.getElementById('otpEmail').textContent = registeredEmail;
         document.getElementById('otpQgxId').textContent = registeredQgxId;
 
-        showAlert('alert', data.message, 'success');
-        setupOTPInputs();
+        setupOtpInputs('emailOtpInputs');
+        showAlert('alert', 'Now verify your email! Check your inbox.', 'success');
       } catch (error) {
         showAlert('alert', error.message, 'error');
       } finally {
         setLoading(btn, false);
       }
-    });
-
-    // OTP auto-focus behavior
-    function setupOTPInputs() {
-      const inputs = document.querySelectorAll('#otpInputs input');
-      inputs.forEach((input, index) => {
-        input.addEventListener('input', (e) => {
-          if (e.target.value && index < inputs.length - 1) {
-            inputs[index + 1].focus();
-          }
-        });
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace' && !e.target.value && index > 0) {
-            inputs[index - 1].focus();
-          }
-        });
-      });
-      inputs[0].focus();
     }
 
-    // Verify OTP
-    async function verifyOTP() {
+    // ==================== EMAIL OTP ====================
+
+    async function verifyEmailOTP() {
       hideAlert('alert');
-      const inputs = document.querySelectorAll('#otpInputs input');
+      const inputs = document.querySelectorAll('#emailOtpInputs input');
       const otp = Array.from(inputs).map(i => i.value).join('');
 
-      if (otp.length !== 6) {
-        showAlert('alert', 'Please enter the full 6-digit code.', 'error');
-        return;
-      }
+      if (otp.length !== 6) { showAlert('alert', 'Enter the full 6-digit code.', 'error'); return; }
 
-      const btn = document.getElementById('verifyBtn');
+      const btn = document.getElementById('verifyEmailBtn');
       setLoading(btn, true);
 
       try {
-        const data = await apiCall('/auth/verify-email', 'POST', {
-          userId: registeredUserId,
-          otp,
-        });
-
-        // Switch to success step
+        await apiCall('/auth/verify-email', 'POST', { userId: registeredUserId, otp });
         document.getElementById('step-otp').style.display = 'none';
         document.getElementById('step-success').style.display = 'block';
         document.getElementById('successQgxId').textContent = registeredQgxId;
-        document.getElementById('loginLink').style.display = 'none';
-
-        showAlert('alert', data.message, 'success');
+        hideAlert('alert');
       } catch (error) {
         showAlert('alert', error.message, 'error');
       } finally {
@@ -261,19 +384,30 @@
       }
     }
 
-    // Resend OTP
     async function resendOTP(e) {
       e.preventDefault();
-      hideAlert('alert');
-
       try {
-        const data = await apiCall('/auth/resend-otp', 'POST', {
-          userId: registeredUserId,
-        });
-        showAlert('alert', data.message, 'success');
+        await apiCall('/auth/resend-otp', 'POST', { userId: registeredUserId });
+        showAlert('alert', 'New OTP sent to your email!', 'success');
       } catch (error) {
         showAlert('alert', error.message, 'error');
       }
+    }
+
+    // ==================== OTP INPUT HELPERS ====================
+
+    function setupOtpInputs(containerId) {
+      const inputs = document.querySelectorAll(`#${containerId} input`);
+      inputs.forEach((input, index) => {
+        input.value = '';
+        input.addEventListener('input', () => {
+          if (input.value && index < inputs.length - 1) inputs[index + 1].focus();
+        });
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !input.value && index > 0) inputs[index - 1].focus();
+        });
+      });
+      inputs[0].focus();
     }
   </script>
 </body>

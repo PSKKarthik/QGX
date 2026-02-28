@@ -21,6 +21,12 @@ const loginValidation = [
 
 // ==================== PUBLIC ROUTES ====================
 
+// Phone OTP (send via email)
+router.post('/send-phone-otp', authController.sendPhoneOtp);
+
+// Verify Phone OTP
+router.post('/verify-phone-otp', authController.verifyPhoneOtp);
+
 // Register new user
 router.post('/register', registerValidation, authController.register);
 
@@ -49,6 +55,12 @@ router.post('/reset-password', authController.resetPassword);
 
 // Get current logged-in user
 router.get('/me', authGuard, authController.getMe);
+
+// Update profile (name, phone, institution)
+router.put('/profile', authGuard, authController.updateProfile);
+
+// Change password
+router.put('/change-password', authGuard, authController.changePassword);
 
 // ==================== ADMIN ROUTES ====================
 
