@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QGX Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="landing">
+    <h1 class="glow">QGX</h1>
+    <p>The Next-Gen Learning Management Portal. Learn, compete, and grow with your peers.</p>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="navigateTo('pages/login/role-select.html')">START</button>
+      <button class="btn btn-secondary" onclick="navigateTo('pages/register/register.html')">REGISTER</button>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script>
+    // If already logged in, go to dashboard
+    redirectIfLoggedIn();
+  </script>
+</body>
+</html>

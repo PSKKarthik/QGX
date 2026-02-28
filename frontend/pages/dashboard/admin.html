@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QGX - Admin Dashboard</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <h2>QGX</h2>
+        <p>Admin Panel</p>
+      </div>
+      <nav>
+        <a href="#" class="active" onclick="showSection('pending')">&#128101; Pending Approvals</a>
+        <a href="#" onclick="showSection('users')">&#128100; All Users</a>
+        <a href="#">&#128202; Analytics</a>
+        <a href="#">&#9881; Settings</a>
+        <a href="#" onclick="logout()">&#128682; Logout</a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="header">
+        <h1>Admin Dashboard</h1>
+        <div class="user-info">
+          <span class="badge badge-teacher">ADMIN</span>
+          <div class="avatar">A</div>
+        </div>
+      </div>
+
+      <div id="alert" class="alert"></div>
+
+      <!-- Pending Approvals Section -->
+      <div id="section-pending">
+        <h2 style="margin-bottom: 16px;">Pending User Approvals</h2>
+        <div id="pendingLoading" style="color: var(--text-secondary);">Loading pending users...</div>
+        <div id="pendingEmpty" style="display:none; color: var(--text-secondary);">
+          No pending approvals at the moment.
+        </div>
+        <div class="table-wrapper">
+          <table id="pendingTable" style="display:none;">
+            <thead>
+              <tr>
+                <th>QGX ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Institution</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pendingBody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/main.js"></script>
+  <script>
+    if (!requireAuth(['admin'])) {
+      // redirected
+    }
+
+    function showSection(section) {
+      // For now, only pending section is implemented
+      if (section === 'pending') {
+        loadPendingUsers();
+      }
+    }
+
+    // Load pending users
+    async function loadPendingUsers() {
+      try {
+        const data = await apiCall('/auth/pending-users');
+        const users = data.users;
+
+        document.getElementById('pendingLoading').style.display = 'none';
+
+        if (users.length === 0) {
+          document.getElementById('pendingEmpty').style.display = 'block';
+          document.getElementById('pendingTable').style.display = 'none';
+          return;
+        }
+
+        document.getElementById('pendingEmpty').style.display = 'none';
+        document.getElementById('pendingTable').style.display = 'table';
+
+        const tbody = document.getElementById('pendingBody');
+        tbody.innerHTML = users.map(user => `
+          <tr id="row-${user._id}">
+            <td>${user.qgxId}</td>
+            <td>${user.fullName}</td>
+            <td>${user.email}</td>
+            <td><span class="badge badge-${user.role}">${user.role}</span></td>
+            <td>${user.institution}</td>
+            <td>
+              <button class="btn btn-success btn-sm" onclick="approveUser('${user._id}')">Approve</button>
+              <button class="btn btn-danger btn-sm" onclick="rejectUser('${user._id}')" style="margin-left:8px;">Reject</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        showAlert('alert', error.message, 'error');
+      }
+    }
+
+    // Approve user
+    async function approveUser(userId) {
+      try {
+        const data = await apiCall(`/auth/approve/${userId}`, 'PUT');
+        showAlert('alert', data.message, 'success');
+        document.getElementById(`row-${userId}`).remove();
+
+        // Check if table is now empty
+        if (document.getElementById('pendingBody').children.length === 0) {
+          document.getElementById('pendingEmpty').style.display = 'block';
+          document.getElementById('pendingTable').style.display = 'none';
+        }
+      } catch (error) {
+        showAlert('alert', error.message, 'error');
+      }
+    }
+
+    // Reject user
+    async function rejectUser(userId) {
+      if (!confirm('Are you sure you want to reject this user? This cannot be undone.')) return;
+
+      try {
+        const data = await apiCall(`/auth/reject/${userId}`, 'DELETE');
+        showAlert('alert', data.message, 'success');
+        document.getElementById(`row-${userId}`).remove();
+
+        if (document.getElementById('pendingBody').children.length === 0) {
+          document.getElementById('pendingEmpty').style.display = 'block';
+          document.getElementById('pendingTable').style.display = 'none';
+        }
+      } catch (error) {
+        showAlert('alert', error.message, 'error');
+      }
+    }
+
+    // Load on page load
+    loadPendingUsers();
+  </script>
+</body>
+</html>

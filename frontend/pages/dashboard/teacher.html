@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QGX - Teacher Dashboard</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <h2>QGX</h2>
+        <p>Teacher Portal</p>
+      </div>
+      <nav>
+        <a href="#" class="active">&#127968; Dashboard</a>
+        <a href="#">&#128218; My Courses</a>
+        <a href="#">&#128221; Assignments</a>
+        <a href="#">&#128300; Quizzes</a>
+        <a href="#">&#128172; Queries</a>
+        <a href="#">&#128197; Timetable</a>
+        <a href="#">&#128227; Announcements</a>
+        <a href="#">&#127942; Leaderboard</a>
+        <a href="#" onclick="logout()">&#128682; Logout</a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="header">
+        <h1>Welcome back, <span id="userName">Teacher</span>!</h1>
+        <div class="user-info">
+          <span id="userQgxId" class="badge badge-teacher"></span>
+          <div class="avatar" id="userAvatar">T</div>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="role-grid" style="margin-bottom: 32px;">
+        <div class="card text-center" style="max-width: none; padding: 24px;">
+          <h2 style="color: var(--accent-light); font-size: 36px;">0</h2>
+          <p class="subtitle" style="margin-bottom: 0;">Courses Created</p>
+        </div>
+        <div class="card text-center" style="max-width: none; padding: 24px;">
+          <h2 style="color: var(--success); font-size: 36px;">0</h2>
+          <p class="subtitle" style="margin-bottom: 0;">Total Students</p>
+        </div>
+        <div class="card text-center" style="max-width: none; padding: 24px;">
+          <h2 style="color: var(--warning); font-size: 36px;">0</h2>
+          <p class="subtitle" style="margin-bottom: 0;">Pending Submissions</p>
+        </div>
+      </div>
+
+      <div class="card" style="max-width: none;">
+        <h2>Getting Started</h2>
+        <p style="color: var(--text-secondary); margin-top: 8px;">
+          Welcome to QGX Portal! This is your teacher dashboard. You can create courses,
+          post assignments, manage quizzes, and track student performance from here.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/main.js"></script>
+  <script>
+    if (!requireAuth(['teacher'])) {
+      // redirected
+    } else {
+      const user = getUser();
+      document.getElementById('userName').textContent = user.fullName.split(' ')[0];
+      document.getElementById('userQgxId').textContent = user.qgxId;
+      document.getElementById('userAvatar').textContent = user.fullName.charAt(0).toUpperCase();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QGX - Register</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <div class="page-center">
+    <div class="card card-wide">
+      <h1>Create Account</h1>
+      <p class="subtitle">Join the QGX learning portal</p>
+
+      <div id="alert" class="alert"></div>
+
+      <!-- Step 1: Registration Form -->
+      <div id="step-register">
+        <div class="role-toggle">
+          <button class="active" id="roleStudent" onclick="selectRole('student')">Student</button>
+          <button id="roleTeacher" onclick="selectRole('teacher')">Teacher</button>
+        </div>
+
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="fullName">Full Name</label>
+            <input type="text" id="fullName" placeholder="Enter your full name" required>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" placeholder="your.email@example.com" required>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" placeholder="+91XXXXXXXXXX" required>
+          </div>
+
+          <div class="form-group">
+            <label for="institution">Institution</label>
+            <select id="institution" required>
+              <option value="">Select your institution</option>
+              <option value="AEC">Aditya Engineering College (AEC)</option>
+              <option value="ACET">Aditya College of Engineering & Technology (ACET)</option>
+              <option value="SNS">SNS School</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="otherInstitutionGroup" style="display:none">
+            <label for="otherInstitution">Institution Name</label>
+            <input type="text" id="otherInstitution" placeholder="Enter your institution name">
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-wrapper">
+              <input type="password" id="password" placeholder="Minimum 6 characters" required minlength="6">
+              <button type="button" class="password-toggle" onclick="togglePassword('password')">Show</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword">Confirm Password</label>
+            <div class="password-wrapper">
+              <input type="password" id="confirmPassword" placeholder="Re-enter password" required>
+              <button type="button" class="password-toggle" onclick="togglePassword('confirmPassword')">Show</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="registerBtn">REGISTER</button>
+        </form>
+      </div>
+
+      <!-- Step 2: OTP Verification -->
+      <div id="step-otp" style="display:none">
+        <div class="text-center">
+          <h2>Verify Your Email</h2>
+          <p class="subtitle">We sent a 6-digit code to <strong id="otpEmail"></strong></p>
+          <p class="subtitle">Your QGX ID: <strong id="otpQgxId" style="color: var(--accent-light)"></strong></p>
+        </div>
+
+        <div class="otp-inputs" id="otpInputs">
+          <input type="text" maxlength="1" data-index="0">
+          <input type="text" maxlength="1" data-index="1">
+          <input type="text" maxlength="1" data-index="2">
+          <input type="text" maxlength="1" data-index="3">
+          <input type="text" maxlength="1" data-index="4">
+          <input type="text" maxlength="1" data-index="5">
+        </div>
+
+        <button class="btn btn-primary" id="verifyBtn" onclick="verifyOTP()">VERIFY</button>
+
+        <div class="link-below">
+          Didn't receive the code? <a href="#" id="resendLink" onclick="resendOTP(event)">Resend OTP</a>
+        </div>
+      </div>
+
+      <!-- Step 3: Success -->
+      <div id="step-success" style="display:none">
+        <div class="text-center">
+          <h2>Registration Complete!</h2>
+          <p class="subtitle">Your email has been verified. Your account is now pending admin approval.</p>
+          <p class="subtitle">Your QGX ID: <strong id="successQgxId" style="color: var(--accent-light); font-size: 20px;"></strong></p>
+          <p class="subtitle">Save this ID — you'll need it to login.</p>
+          <button class="btn btn-primary" onclick="navigateTo('../login/role-select.html')" style="margin-top: 16px;">GO TO LOGIN</button>
+        </div>
+      </div>
+
+      <div class="link-below" id="loginLink">
+        Already have an account? <a href="../login/role-select.html">Login</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../js/main.js"></script>
+  <script>
+    redirectIfLoggedIn();
+
+    let selectedRole = 'student';
+    let registeredUserId = null;
+    let registeredQgxId = null;
+    let registeredEmail = null;
+
+    // Role toggle
+    function selectRole(role) {
+      selectedRole = role;
+      document.getElementById('roleStudent').className = role === 'student' ? 'active' : '';
+      document.getElementById('roleTeacher').className = role === 'teacher' ? 'active' : '';
+    }
+
+    // Institution "Other" toggle
+    document.getElementById('institution').addEventListener('change', (e) => {
+      const otherGroup = document.getElementById('otherInstitutionGroup');
+      otherGroup.style.display = e.target.value === 'other' ? 'block' : 'none';
+    });
+
+    // Password toggle
+    function togglePassword(fieldId) {
+      const input = document.getElementById(fieldId);
+      const btn = input.nextElementSibling;
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    // Register form submit
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert('alert');
+
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (password !== confirmPassword) {
+        showAlert('alert', 'Passwords do not match.', 'error');
+        return;
+      }
+
+      const phone = document.getElementById('phone').value.trim();
+      if (!/^\+91\d{10}$/.test(phone)) {
+        showAlert('alert', 'Phone must be in format +91XXXXXXXXXX', 'error');
+        return;
+      }
+
+      let institution = document.getElementById('institution').value;
+      if (institution === 'other') {
+        institution = document.getElementById('otherInstitution').value.trim();
+        if (!institution) {
+          showAlert('alert', 'Please enter your institution name.', 'error');
+          return;
+        }
+      }
+
+      const btn = document.getElementById('registerBtn');
+      setLoading(btn, true);
+
+      try {
+        const data = await apiCall('/auth/register', 'POST', {
+          fullName: document.getElementById('fullName').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          phone,
+          password,
+          role: selectedRole,
+          institution,
+        });
+
+        registeredUserId = data.userId;
+        registeredQgxId = data.qgxId;
+        registeredEmail = document.getElementById('email').value.trim();
+
+        // Switch to OTP step
+        document.getElementById('step-register').style.display = 'none';
+        document.getElementById('step-otp').style.display = 'block';
+        document.getElementById('otpEmail').textContent = registeredEmail;
+        document.getElementById('otpQgxId').textContent = registeredQgxId;
+
+        showAlert('alert', data.message, 'success');
+        setupOTPInputs();
+      } catch (error) {
+        showAlert('alert', error.message, 'error');
+      } finally {
+        setLoading(btn, false);
+      }
+    });
+
+    // OTP auto-focus behavior
+    function setupOTPInputs() {
+      const inputs = document.querySelectorAll('#otpInputs input');
+      inputs.forEach((input, index) => {
+        input.addEventListener('input', (e) => {
+          if (e.target.value && index < inputs.length - 1) {
+            inputs[index + 1].focus();
+          }
+        });
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && index > 0) {
+            inputs[index - 1].focus();
+          }
+        });
+      });
+      inputs[0].focus();
+    }
+
+    // Verify OTP
+    async function verifyOTP() {
+      hideAlert('alert');
+      const inputs = document.querySelectorAll('#otpInputs input');
+      const otp = Array.from(inputs).map(i => i.value).join('');
+
+      if (otp.length !== 6) {
+        showAlert('alert', 'Please enter the full 6-digit code.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('verifyBtn');
+      setLoading(btn, true);
+
+      try {
+        const data = await apiCall('/auth/verify-email', 'POST', {
+          userId: registeredUserId,
+          otp,
+        });
+
+        // Switch to success step
+        document.getElementById('step-otp').style.display = 'none';
+        document.getElementById('step-success').style.display = 'block';
+        document.getElementById('successQgxId').textContent = registeredQgxId;
+        document.getElementById('loginLink').style.display = 'none';
+
+        showAlert('alert', data.message, 'success');
+      } catch (error) {
+        showAlert('alert', error.message, 'error');
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    // Resend OTP
+    async function resendOTP(e) {
+      e.preventDefault();
+      hideAlert('alert');
+
+      try {
+        const data = await apiCall('/auth/resend-otp', 'POST', {
+          userId: registeredUserId,
+        });
+        showAlert('alert', data.message, 'success');
+      } catch (error) {
+        showAlert('alert', error.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>
