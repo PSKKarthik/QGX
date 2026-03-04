@@ -58,4 +58,25 @@ function getMaterialType(originalname) {
   return EXTENSION_TYPE_MAP[ext] || 'other';
 }
 
-module.exports = { uploadMaterial, getMaterialType };
+// ===================== SUBMISSION FILE UPLOAD =====================
+const submissionStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const assignmentId = req.params.id || 'misc';
+    const dir = path.join(__dirname, '..', 'uploads', 'submissions', assignmentId);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    cb(null, dir);
+  },
+  filename: (req, file, cb) => {
+    const uuid = crypto.randomUUID();
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${uuid}${ext}`);
+  },
+});
+
+const submissionUpload = multer({
+  storage: submissionStorage,
+  fileFilter,
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
+
+module.exports = { uploadMaterial, submissionUpload, getMaterialType };

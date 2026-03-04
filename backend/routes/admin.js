@@ -33,6 +33,14 @@ router.put('/users/:id/reset-password', admin.resetUserPassword);
 // Audit Logs
 router.get('/audit-logs', admin.getAuditLogs);
 
+// XP Management
+router.post('/xp/adjust', admin.adjustXP);
+router.post('/xp/award-bonus', admin.awardBonusXP);
+router.post('/xp/set', admin.setXP);
+router.get('/xp/leaderboard', admin.getXPLeaderboard);
+router.get('/xp/audit/:userId', admin.getXPAuditLog);
+router.get('/xp/distribution', admin.getXPDistribution);
+
 // Settings
 router.get('/settings', admin.getSettings);
 

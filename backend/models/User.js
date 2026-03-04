@@ -36,6 +36,22 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  batch: {
+    type: String,
+    trim: true,
+    // Format: DEPT+YEAR (e.g., CSE2026, ECE2025, MECH2027)
+    // Only for students - teachers don't have batch
+  },
+  department: {
+    type: String,
+    trim: true,
+    // Department for teachers (e.g., CSE, ECE, MECH)
+  },
+  subject: {
+    type: String,
+    trim: true,
+    // Subject specialty for teachers (e.g., Mathematics, Physics)
+  },
   isApproved: {
     type: Boolean,
     default: false,
@@ -92,14 +108,43 @@ const userSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  courseXP: [{
+    courseId: mongoose.Schema.Types.ObjectId,
+    totalXP: { type: Number, default: 0 },
+  }],
   badges: [{
     name: String,
     awardedAt: Date,
+  }],
+  // Streak tracking
+  currentStreak: {
+    type: Number,
+    default: 0,
+  },
+  longestStreak: {
+    type: Number,
+    default: 0,
+  },
+  lastAttendanceDate: {
+    type: Date,
+    default: null,
+  },
+  streakMilestones: [{
+    days: Number,
+    achievedAt: Date,
+    bonusXP: Number,
   }],
   createdAt: {
     type: Date,
     default: Date.now,
   },
 });
+
+// Performance indexes for common queries
+userSchema.index({ role: 1, isApproved: 1, isDeleted: 1 }); // User list queries
+userSchema.index({ batch: 1, institution: 1, isDeleted: 1 }); // Batch/institution filters
+userSchema.index({ xp: -1 }); // Leaderboard sorting
+userSchema.index({ currentStreak: -1 }); // Streak leaderboard
+// Note: email and qgxId already indexed via unique: true in schema
 
 module.exports = mongoose.model('User', userSchema);

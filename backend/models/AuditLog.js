@@ -37,5 +37,7 @@ const auditLogSchema = new mongoose.Schema({
 
 auditLogSchema.index({ createdAt: -1 });
 auditLogSchema.index({ action: 1 });
+auditLogSchema.index({ targetUserId: 1, createdAt: -1 }); // User audit history
+auditLogSchema.index({ targetUserId: 1, action: 1 }); // XP audit lookups
 
 module.exports = mongoose.model('AuditLog', auditLogSchema);

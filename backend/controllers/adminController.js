@@ -5,6 +5,7 @@ const AuditLog = require('../models/AuditLog');
 const AdminSettings = require('../models/AdminSettings');
 const { generateQGXId } = require('../utils/idGenerator');
 const { sendEmail } = require('../config/mailer');
+const cache = require('../utils/cache');
 
 // Known institutions for trust score
 const KNOWN_INSTITUTIONS = [
@@ -296,7 +297,8 @@ exports.getAllUsers = async (req, res) => {
       .select('-password -emailOtp -phoneOtp -resetPin')
       .sort(sortObj)
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(parseInt(limit))
+      .lean(); // Use lean() for better performance on read-only queries
 
     // Also return distinct institutions for the filter dropdown
     const institutions = await User.distinct('institution', { isDeleted: { $ne: true } });
@@ -684,14 +686,36 @@ exports.bulkAction = async (req, res) => {
 
 exports.getDashboardStats = async (req, res) => {
   try {
+    // Try to get from cache first (5 minute TTL)
+    const cached = cache.get('admin:dashboard:stats');
+    if (cached) {
+      return res.json(cached);
+    }
+
     const totalStudents = await User.countDocuments({ role: 'student', isDeleted: { $ne: true } });
     const totalTeachers = await User.countDocuments({ role: 'teacher', isDeleted: { $ne: true } });
     const pendingApprovals = await User.countDocuments({ isEmailVerified: true, isApproved: false, isDeleted: { $ne: true } });
     const activeUsers = await User.countDocuments({ status: 'active', isDeleted: { $ne: true } });
     const suspendedUsers = await User.countDocuments({ status: 'suspended', isDeleted: { $ne: true } });
-    const recentLogs = await AuditLog.find({}).sort({ createdAt: -1 }).limit(5);
+    const recentLogs = await AuditLog.find({}).sort({ createdAt: -1 }).limit(5).lean();
 
-    res.json({
+    // XP Statistics
+    const xpStats = await User.aggregate([
+      { $match: { role: 'student', isDeleted: { $ne: true }, isApproved: true } },
+      {
+        $group: {
+          _id: null,
+          totalXP: { $sum: '$xp' },
+          avgXP: { $avg: '$xp' },
+          maxXP: { $max: '$xp' },
+          minXP: { $min: '$xp' }
+        }
+      }
+    ]);
+
+    const xpData = xpStats.length > 0 ? xpStats[0] : { totalXP: 0, avgXP: 0, maxXP: 0, minXP: 0 };
+
+    const response = {
       stats: {
         totalStudents,
         totalTeachers,
@@ -700,10 +724,311 @@ exports.getDashboardStats = async (req, res) => {
         suspendedUsers,
         totalUsers: totalStudents + totalTeachers,
       },
+      xpStats: {
+        totalXP: xpData.totalXP,
+        avgXP: Math.round(xpData.avgXP),
+        maxXP: xpData.maxXP,
+        minXP: xpData.minXP
+      },
       recentActivity: recentLogs,
-    });
+    };
+
+    // Cache for 5 minutes
+    cache.set('admin:dashboard:stats', response, 5 * 60 * 1000);
+
+    res.json(response);
   } catch (error) {
     console.error('Dashboard Stats Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== XP MANAGEMENT =====================
+
+// Adjust XP (add or subtract)
+exports.adjustXP = async (req, res) => {
+  try {
+    const { userId, amount, reason } = req.body;
+
+    if (!userId || !amount || !reason) {
+      return res.status(400).json({ message: 'User ID, amount, and reason are required.' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (user.role !== 'student') {
+      return res.status(400).json({ message: 'XP can only be adjusted for students.' });
+    }
+
+    const previousXP = user.xp || 0;
+    const adjustment = parseInt(amount);
+    const newXP = Math.max(0, previousXP + adjustment); // Don't allow negative XP
+
+    user.xp = newXP;
+    await user.save();
+
+    await writeAudit('XP_ADJUST', user, reason, {
+      previousXP,
+      adjustment,
+      newXP,
+      performedBy: 'admin'
+    });
+
+    // Invalidate XP-related caches
+    cache.delete('admin:dashboard:stats');
+    // Clear all leaderboard cache entries
+    cache.keys().filter(key => key.startsWith('xp:leaderboard:')).forEach(key => cache.delete(key));
+
+    res.json({
+      message: 'XP adjusted successfully',
+      data: {
+        userId: user._id,
+        name: user.fullName,
+        previousXP,
+        adjustment,
+        newXP
+      }
+    });
+  } catch (error) {
+    console.error('Adjust XP Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// Award bonus XP to student(s)
+exports.awardBonusXP = async (req, res) => {
+  try {
+    const { userIds, amount, reason } = req.body;
+
+    if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
+      return res.status(400).json({ message: 'At least one user ID is required.' });
+    }
+
+    if (!amount || amount <= 0) {
+      return res.status(400).json({ message: 'Amount must be a positive number.' });
+    }
+
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({ message: 'Reason is required.' });
+    }
+
+    const users = await User.find({
+      _id: { $in: userIds },
+      role: 'student',
+      isDeleted: { $ne: true }
+    });
+
+    if (users.length === 0) {
+      return res.status(404).json({ message: 'No valid students found.' });
+    }
+
+    const results = [];
+    for (const user of users) {
+      const previousXP = user.xp || 0;
+      user.xp = previousXP + parseInt(amount);
+      await user.save();
+
+      await writeAudit('XP_AWARD', user, reason, {
+        previousXP,
+        bonusXP: parseInt(amount),
+        newXP: user.xp,
+        performedBy: 'admin'
+      });
+
+      results.push({
+        userId: user._id,
+        name: user.fullName,
+        previousXP,
+        bonusXP: parseInt(amount),
+        newXP: user.xp
+      });
+    }
+
+    // Invalidate XP-related caches
+    cache.delete('admin:dashboard:stats');
+    cache.keys().filter(key => key.startsWith('xp:leaderboard:')).forEach(key => cache.delete(key));
+
+    res.json({
+      message: `Bonus XP awarded to ${results.length} student(s)`,
+      data: results
+    });
+  } catch (error) {
+    console.error('Award Bonus XP Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// Set XP to specific value
+exports.setXP = async (req, res) => {
+  try {
+    const { userId, amount, reason } = req.body;
+
+    if (!userId || amount === undefined || !reason) {
+      return res.status(400).json({ message: 'User ID, amount, and reason are required.' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (user.role !== 'student') {
+      return res.status(400).json({ message: 'XP can only be set for students.' });
+    }
+
+    const previousXP = user.xp || 0;
+    const newXP = Math.max(0, parseInt(amount));
+
+    user.xp = newXP;
+    await user.save();
+
+    await writeAudit('XP_SET', user, reason, {
+      previousXP,
+      newXP,
+      performedBy: 'admin'
+    });
+
+    // Invalidate XP-related caches
+    cache.delete('admin:dashboard:stats');
+    cache.keys().filter(key => key.startsWith('xp:leaderboard:')).forEach(key => cache.delete(key));
+
+    res.json({
+      message: 'XP set successfully',
+      data: {
+        userId: user._id,
+        name: user.fullName,
+        previousXP,
+        newXP
+      }
+    });
+  } catch (error) {
+    console.error('Set XP Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// Get XP Leaderboard with filters
+exports.getXPLeaderboard = async (req, res) => {
+  try {
+    const { batch, institution, limit = 50 } = req.query;
+
+    // Create cache key based on query params
+    const cacheKey = `xp:leaderboard:${batch || 'all'}:${institution || 'all'}:${limit}`;
+    
+    // Try to get from cache first (10 minute TTL)
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+
+    const filter = {
+      role: 'student',
+      isDeleted: { $ne: true },
+      isApproved: true
+    };
+
+    if (batch) filter.batch = batch;
+    if (institution) filter.institution = institution;
+
+    const leaderboard = await User.find(filter)
+      .select('qgxId fullName email batch institution xp currentStreak longestStreak')
+      .sort({ xp: -1 })
+      .limit(parseInt(limit))
+      .lean(); // Use lean() for better performance
+
+    const response = { leaderboard };
+    
+    // Cache for 10 minutes
+    cache.set(cacheKey, response, 10 * 60 * 1000);
+
+    res.json(response);
+  } catch (error) {
+    console.error('Get XP Leaderboard Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// Get XP audit history for a student
+exports.getXPAuditLog = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { limit = 50 } = req.query;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const logs = await AuditLog.find({
+      targetUserId: userId,
+      action: { $in: ['XP_ADJUST', 'XP_AWARD', 'XP_SET'] }
+    })
+      .sort({ createdAt: -1 })
+      .limit(parseInt(limit));
+
+    res.json({
+      user: {
+        id: user._id,
+        qgxId: user.qgxId,
+        name: user.fullName,
+        currentXP: user.xp
+      },
+      logs
+    });
+  } catch (error) {
+    console.error('Get XP Audit Log Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// Get XP distribution statistics
+exports.getXPDistribution = async (req, res) => {
+  try {
+    const distribution = await User.aggregate([
+      {
+        $match: {
+          role: 'student',
+          isDeleted: { $ne: true },
+          isApproved: true
+        }
+      },
+      {
+        $bucket: {
+          groupBy: '$xp',
+          boundaries: [0, 100, 500, 1000, 2500, 5000, 10000, 999999],
+          default: 'Other',
+          output: {
+            count: { $sum: 1 },
+            students: { $push: { name: '$fullName', xp: '$xp', qgxId: '$qgxId' } }
+          }
+        }
+      }
+    ]);
+
+    const ranges = [
+      { label: '0-100 XP', min: 0, max: 100 },
+      { label: '100-500 XP', min: 100, max: 500 },
+      { label: '500-1K XP', min: 500, max: 1000 },
+      { label: '1K-2.5K XP', min: 1000, max: 2500 },
+      { label: '2.5K-5K XP', min: 2500, max: 5000 },
+      { label: '5K-10K XP', min: 5000, max: 10000 },
+      { label: '10K+ XP', min: 10000, max: 999999 }
+    ];
+
+    const result = ranges.map((range, index) => {
+      const bucket = distribution.find(d => d._id === range.min);
+      return {
+        range: range.label,
+        count: bucket ? bucket.count : 0
+      };
+    });
+
+    res.json({ distribution: result });
+  } catch (error) {
+    console.error('Get XP Distribution Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };

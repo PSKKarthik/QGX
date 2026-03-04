@@ -1,0 +1,725 @@
+const Attempt = require('../models/Attempt');
+const Test = require('../models/Test');
+const Question = require('../models/Question');
+const User = require('../models/User');
+const Counter = require('../models/Counter');
+
+// Helper: Generate unique attempt ID
+const generateAttemptId = async () => {
+  const counter = await Counter.findOneAndUpdate(
+    { name: 'attemptId' },
+    { $inc: { value: 1 } },
+    { new: true, upsert: true }
+  );
+  return `ATT-${String(counter.value).padStart(5, '0')}`;
+};
+
+// Helper: Shuffle array using seed for reproducibility
+const seededShuffle = (array, seed) => {
+  const shuffled = [...array];
+  let currentSeed = seed;
+  
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    currentSeed = (currentSeed * 9301 + 49297) % 233280;
+    const j = Math.floor((currentSeed / 233280) * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  
+  return shuffled;
+};
+
+// Start test attempt
+exports.startAttempt = async (req, res) => {
+  try {
+    const { testId } = req.params;
+    const userId = req.user.userId;
+    
+    // Get student info
+    const student = await User.findById(userId);
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+    
+    // Get test
+    const test = await Test.findById(testId);
+    if (!test) {
+      return res.status(404).json({ message: 'Test not found' });
+    }
+    
+    // Check if test is active and available
+    if (test.status !== 'active') {
+      return res.status(400).json({ message: 'Test is not active' });
+    }
+    
+    const now = new Date();
+    if (now < test.availableFrom || now > test.availableTill) {
+      return res.status(400).json({ message: 'Test is not available at this time' });
+    }
+    
+    // Check if student has access
+    const hasAccess = test.canStudentAccess(student.qgxId, student.batch);
+    if (!hasAccess) {
+      return res.status(403).json({ message: 'You do not have access to this test' });
+    }
+    
+    // Check for existing in-progress attempt
+    const existingAttempt = await Attempt.findOne({
+      testId,
+      studentId: userId,
+      submittedAt: null
+    });
+    
+    if (existingAttempt) {
+      return res.status(400).json({
+        message: 'You have an in-progress attempt for this test',
+        attemptId: existingAttempt._id
+      });
+    }
+    
+    // Check attempt limit
+    const previousAttempts = await Attempt.countDocuments({
+      testId,
+      studentId: userId,
+      submittedAt: { $ne: null }
+    });
+    
+    if (previousAttempts >= test.maxAttempts) {
+      return res.status(400).json({
+        message: `You have exhausted all ${test.maxAttempts} attempts for this test`
+      });
+    }
+    
+    // Fetch all questions (regular + ghost)
+    const regularQuestions = await Question.find({
+      _id: { $in: test.questions }
+    }).select('_id');
+    
+    const ghostQuestions = await Question.find({
+      _id: { $in: test.ghostQuestions }
+    }).select('_id');
+    
+    // Generate shuffle seed based on student ID and timestamp
+    const shuffleSeed = parseInt(userId.slice(-6), 16) + Date.now();
+    
+    // Shuffle questions if enabled
+    let questionOrder = regularQuestions.map(q => q._id);
+    if (test.antiCheat.questionShuffle) {
+      questionOrder = seededShuffle(questionOrder, shuffleSeed);
+    }
+    
+    // Shuffle options for each question if enabled
+    const optionOrders = new Map();
+    if (test.antiCheat.optionShuffle) {
+      const allQuestions = await Question.find({
+        _id: { $in: regularQuestions.map(q => q._id) }
+      });
+      
+      for (const question of allQuestions) {
+        if (question.type === 'mcq' || question.type === 'msq') {
+          const options = Object.keys(question.options);
+          const shuffledOptions = seededShuffle(options, shuffleSeed + question._id.toString().charCodeAt(0));
+          optionOrders.set(question._id.toString(), shuffledOptions);
+        }
+      }
+    }
+    
+    // Generate attempt ID
+    const attemptId = await generateAttemptId();
+    
+    // Create attempt
+    const attempt = new Attempt({
+      attemptId,
+      testId,
+      studentId: userId,
+      studentName: student.name,
+      studentQgxId: student.qgxId,
+      startedAt: new Date(),
+      shuffleSeed,
+      questionOrder,
+      optionOrders: Object.fromEntries(optionOrders),
+      maxScore: test.totalMarks,
+      attemptNumber: previousAttempts + 1,
+      isLate: now > test.availableTill
+    });
+    
+    // Initialize answers array
+    attempt.answers = questionOrder.map(qId => ({
+      questionId: qId,
+      answer: null,
+      isSkipped: true,
+      timeSpentSeconds: 0
+    }));
+    
+    // Add ghost answers if ghost mode enabled
+    if (test.antiCheat.ghostMode && ghostQuestions.length > 0) {
+      attempt.ghostAnswers = ghostQuestions.map(q => ({
+        questionId: q._id,
+        answer: null,
+        isCorrect: false
+      }));
+    }
+    
+    await attempt.save();
+    
+    res.status(201).json({
+      message: 'Test attempt started successfully',
+      attemptId: attempt._id,
+      attempt: {
+        _id: attempt._id,
+        attemptId: attempt.attemptId,
+        startedAt: attempt.startedAt,
+        duration: test.duration,
+        maxScore: test.totalMarks,
+        attemptNumber: attempt.attemptNumber,
+        antiCheatSettings: {
+          tabSwitch: test.antiCheat.tabSwitch,
+          copyPaste: test.antiCheat.copyPaste,
+          fullscreenLock: test.antiCheat.fullscreenLock,
+          webcamProctoring: test.antiCheat.webcamProctoring
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error starting attempt:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Get current attempt (resume test)
+exports.getCurrentAttempt = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const userId = req.user.userId;
+    
+    const attempt = await Attempt.findById(attemptId)
+      .populate('testId', '-questions -ghostQuestions');
+    
+    if (!attempt) {
+      return res.status(404).json({ message: 'Attempt not found' });
+    }
+    
+    // Verify ownership
+    if (attempt.studentId.toString() !== userId) {
+      return res.status(403).json({ message: 'Not authorized to access this attempt' });
+    }
+    
+    // Check if already submitted
+    if (attempt.submittedAt) {
+      return res.status(400).json({ message: 'This attempt has already been submitted' });
+    }
+    
+    // Get questions in order (with answers hidden)
+    const questions = await Question.find({
+      _id: { $in: attempt.questionOrder }
+    }).select('-correctAnswer -blanksAnswers -explanation');
+    
+    // Reorder questions according to attempt's questionOrder
+    const orderedQuestions = attempt.questionOrder.map(qId => {
+      const question = questions.find(q => q._id.toString() === qId.toString());
+      
+      // Apply option shuffle if exists
+      if (question && (question.type === 'mcq' || question.type === 'msq')) {
+        const optionOrder = attempt.optionOrders.get(qId.toString());
+        if (optionOrder && question.options) {
+          const shuffledOptions = {};
+          optionOrder.forEach((key, index) => {
+            shuffledOptions[String.fromCharCode(65 + index)] = question.options[key];
+          });
+          question.options = shuffledOptions;
+        }
+      }
+      
+      return question;
+    });
+    
+    // Calculate time remaining
+    const elapsed = Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000);
+    const totalTime = attempt.testId.duration * 60 + attempt.totalTimeExtended;
+    const timeRemaining = Math.max(0, totalTime - elapsed);
+    
+    res.json({
+      attempt: {
+        _id: attempt._id,
+        attemptId: attempt.attemptId,
+        startedAt: attempt.startedAt,
+        timeRemaining,
+        totalTimeExtended: attempt.totalTimeExtended,
+        answers: attempt.answers,
+        tabSwitchCount: attempt.tabSwitchCount,
+        fullscreenExitCount: attempt.fullscreenExitCount
+      },
+      test: {
+        testName: attempt.testId.testName,
+        description: attempt.testId.description,
+        duration: attempt.testId.duration,
+        totalMarks: attempt.testId.totalMarks,
+        negativeMarking: attempt.testId.negativeMarking,
+        antiCheat: attempt.testId.antiCheat
+      },
+      questions: orderedQuestions
+    });
+  } catch (error) {
+    console.error('Error fetching attempt:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Submit answer for a question
+exports.submitAnswer = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const { questionId, answer, timeSpent } = req.body;
+    const userId = req.user.userId;
+    
+    const attempt = await Attempt.findById(attemptId);
+    
+    if (!attempt) {
+      return res.status(404).json({ message: 'Attempt not found' });
+    }
+    
+    // Verify ownership
+    if (attempt.studentId.toString() !== userId) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+    
+    // Check if already submitted
+    if (attempt.submittedAt) {
+      return res.status(400).json({ message: 'This attempt has already been submitted' });
+    }
+    
+    // Find answer entry
+    const answerEntry = attempt.answers.find(
+      a => a.questionId.toString() === questionId
+    );
+    
+    if (!answerEntry) {
+      return res.status(404).json({ message: 'Question not found in this attempt' });
+    }
+    
+    // Update answer
+    answerEntry.answer = answer;
+    answerEntry.isSkipped = !answer || (Array.isArray(answer) && answer[0].length === 0);
+    answerEntry.timeSpentSeconds = timeSpent || answerEntry.timeSpentSeconds;
+    answerEntry.answeredAt = new Date();
+    answerEntry.lastModifiedAt = new Date();
+    
+    // Try auto-grading
+    const question = await Question.findById(questionId);
+    if (question) {
+      const gradingResult = question.checkAnswer(answer);
+      
+      if (!gradingResult.requiresManualGrading) {
+        answerEntry.isCorrect = gradingResult.isCorrect;
+        answerEntry.marksAwarded = gradingResult.score;
+        
+        if (gradingResult.partialCredit) {
+          answerEntry.partialCredit = gradingResult.partialCredit;
+        }
+      }
+    }
+    
+    await attempt.save();
+    
+    res.json({
+      message: 'Answer saved successfully',
+      answer: answerEntry
+    });
+  } catch (error) {
+    console.error('Error submitting answer:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Submit ghost answer (for cheat detection)
+exports.submitGhostAnswer = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const { questionId, answer } = req.body;
+    const userId = req.user.userId;
+    
+    const attempt = await Attempt.findById(attemptId);
+    
+    if (!attempt) {
+      return res.status(404).json({ message: 'Attempt not found' });
+    }
+    
+    if (attempt.studentId.toString() !== userId) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+    
+    if (attempt.submittedAt) {
+      return res.status(400).json({ message: 'Attempt already submitted' });
+    }
+    
+    // Find ghost answer entry
+    const ghostEntry = attempt.ghostAnswers.find(
+      g => g.questionId.toString() === questionId
+    );
+    
+    if (!ghostEntry) {
+      return res.status(404).json({ message: 'Ghost question not found' });
+    }
+    
+    // Check answer
+    const question = await Question.findById(questionId);
+    if (question) {
+      const result = question.checkAnswer(answer);
+      ghostEntry.answer = answer;
+      ghostEntry.isCorrect = result.isCorrect || false;
+    }
+    
+    await attempt.save();
+    
+    res.json({ message: 'Ghost answer recorded' });
+  } catch (error) {
+    console.error('Error submitting ghost answer:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Log tab switch
+exports.logTabSwitch = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const { duration } = req.body;
+    const userId = req.user.userId;
+    
+    const attempt = await Attempt.findById(attemptId).populate('testId');
+    
+    if (!attempt || attempt.studentId.toString() !== userId) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+    
+    attempt.logTabSwitch(duration);
+    await attempt.save();
+    
+    // Check if auto-submit threshold reached
+    if (attempt.testId.antiCheat.autoSubmit && 
+        attempt.tabSwitchCount >= attempt.testId.antiCheat.autoSubmit) {
+      return res.json({ 
+        message: 'Tab switch logged',
+        forceSubmit: true,
+        reason: 'Too many tab switches'
+      });
+    }
+    
+    res.json({ message: 'Tab switch logged', count: attempt.tabSwitchCount });
+  } catch (error) {
+    console.error('Error logging tab switch:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Log fullscreen exit
+exports.logFullscreenExit = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const { duration } = req.body;
+    const userId = req.user.userId;
+    
+    const attempt = await Attempt.findById(attemptId).populate('testId');
+    
+    if (!attempt || attempt.studentId.toString() !== userId) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+    
+    attempt.logFullscreenExit(duration);
+    await attempt.save();
+    
+    res.json({ 
+      message: 'Fullscreen exit logged', 
+      count: attempt.fullscreenExitCount 
+    });
+  } catch (error) {
+    console.error('Error logging fullscreen exit:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Submit test (finalize)
+exports.submitTest = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const userId = req.user.userId;
+    
+    const attempt = await Attempt.findById(attemptId).populate('testId');
+    
+    if (!attempt) {
+      return res.status(404).json({ message: 'Attempt not found' });
+    }
+    
+    if (attempt.studentId.toString() !== userId) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+    
+    if (attempt.submittedAt) {
+      return res.status(400).json({ message: 'Test already submitted' });
+    }
+    
+    const test = attempt.testId;
+    
+    // Calculate time spent
+    const timeSpent = Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000);
+    attempt.timeSpentSeconds = timeSpent;
+    attempt.submittedAt = new Date();
+    
+    // Check if auto-submitted (time expired)
+    const maxTime = test.duration * 60 + attempt.totalTimeExtended;
+    if (timeSpent >= maxTime) {
+      attempt.isAutoSubmitted = true;
+    }
+    
+    // Calculate auto-graded score
+    let autoScore = 0;
+    let pendingManual = false;
+    
+    for (const answerEntry of attempt.answers) {
+      if (answerEntry.marksAwarded !== undefined && answerEntry.marksAwarded !== null) {
+        autoScore += answerEntry.marksAwarded;
+      } else if (!answerEntry.isSkipped) {
+        pendingManual = true;
+      }
+    }
+    
+    // Apply negative marking
+    if (test.negativeMarking.enabled) {
+      const wrongAnswers = attempt.answers.filter(a => 
+        a.isCorrect === false && !a.isSkipped
+      );
+      
+      const penalty = wrongAnswers.length * test.negativeMarking.penaltyPerWrong;
+      autoScore = Math.max(0, autoScore - penalty);
+      
+      // Penalize unanswered if enabled
+      if (test.negativeMarking.penalizeUnanswered) {
+        const unanswered = attempt.answers.filter(a => a.isSkipped);
+        const unansweredPenalty = unanswered.length * test.negativeMarking.penaltyPerWrong;
+        autoScore = Math.max(0, autoScore - unansweredPenalty);
+      }
+    }
+    
+    attempt.autoScore = autoScore;
+    attempt.isPendingManual = pendingManual;
+    
+    // Calculate total score (will be updated after manual grading)
+    attempt.calculateTotalScore();
+    
+    // Calculate cheat score from ghost answers
+    if (test.antiCheat.ghostMode && attempt.ghostAnswers.length > 0) {
+      attempt.calculateCheatScore();
+      
+      // Send red alert if cheat detected
+      if (attempt.cheatLevel === 'detected' || attempt.cheatLevel === 'high') {
+        attempt.redAlertSent = true;
+        attempt.redAlertReason = `High cheat score: ${attempt.cheatScore}%`;
+        attempt.redAlertAt = new Date();
+        
+        // Add to test's red alerts
+        test.redAlerts.push({
+          studentId: attempt.studentId,
+          attemptId: attempt._id,
+          issue: attempt.redAlertReason,
+          reportedAt: new Date()
+        });
+      }
+    }
+    
+    // Check if first to submit
+    const earlierSubmissions = await Attempt.countDocuments({
+      testId: test._id,
+      submittedAt: { $lt: attempt.submittedAt }
+    });
+    attempt.isFirstToSubmit = earlierSubmissions === 0;
+    
+    // Calculate rank among all attempts
+    const higherScores = await Attempt.countDocuments({
+      testId: test._id,
+      totalScore: { $gt: attempt.totalScore },
+      submittedAt: { $ne: null }
+    });
+    attempt.rank = higherScores + 1;
+    
+    // Calculate XP (will be awarded after manual grading if needed)
+    const xpBreakdown = attempt.calculateXP(test);
+    attempt.xpBreakdown = xpBreakdown;
+    attempt.xpAwarded = xpBreakdown.total;
+    attempt.xpStatus = pendingManual ? 'pending' : 'awarded';
+    
+    // Award XP immediately if no manual grading needed
+    if (!pendingManual) {
+      const student = await User.findById(attempt.studentId);
+      if (student) {
+        student.totalXP = (student.totalXP || 0) + attempt.xpAwarded;
+        await student.save();
+        attempt.xpCollected = true;
+      }
+    }
+    
+    await attempt.save();
+    await test.save();
+    
+    // Update test statistics
+    const allAttempts = await Attempt.find({ 
+      testId: test._id, 
+      submittedAt: { $ne: null } 
+    });
+    
+    const scores = allAttempts.map(a => a.totalScore);
+    test.stats.totalAttempts = allAttempts.length;
+    test.stats.avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
+    test.stats.highestScore = Math.max(...scores);
+    test.stats.lowestScore = Math.min(...scores);
+    test.stats.passRate = (allAttempts.filter(a => a.isPassed).length / allAttempts.length) * 100;
+    
+    await test.save();
+    
+    res.json({
+      message: 'Test submitted successfully',
+      result: {
+        attemptId: attempt.attemptId,
+        submittedAt: attempt.submittedAt,
+        totalScore: attempt.totalScore,
+        maxScore: attempt.maxScore,
+        scorePercent: attempt.scorePercent,
+        rank: attempt.rank,
+        isPassed: attempt.isPassed,
+        xpAwarded: attempt.xpAwarded,
+        xpStatus: attempt.xpStatus,
+        isPendingManual: attempt.isPendingManual,
+        cheatLevel: attempt.cheatLevel,
+        cheatScore: attempt.cheatScore
+      }
+    });
+  } catch (error) {
+    console.error('Error submitting test:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Review test (view results)
+exports.reviewTest = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const userId = req.user.userId;
+    
+    const attempt = await Attempt.findById(attemptId).populate('testId');
+    
+    if (!attempt) {
+      return res.status(404).json({ message: 'Attempt not found' });
+    }
+    
+    if (attempt.studentId.toString() !== userId) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+    
+    if (!attempt.submittedAt) {
+      return res.status(400).json({ message: 'Test not yet submitted' });
+    }
+    
+    const test = attempt.testId;
+    
+    // Check if answers should be revealed
+    let revealAnswers = false;
+    if (test.revealAnswers === 'immediate') {
+      revealAnswers = true;
+    } else if (test.revealAnswers === 'after_close') {
+      revealAnswers = new Date() > test.availableTill;
+    }
+    
+    // Get questions with answers
+    const questions = await Question.find({
+      _id: { $in: attempt.questionOrder }
+    });
+    
+    // Build response
+    const questionsWithAnswers = questions.map(question => {
+      const studentAnswer = attempt.answers.find(
+        a => a.questionId.toString() === question._id.toString()
+      );
+      
+      const response = {
+        _id: question._id,
+        questionId: question.questionId,
+        type: question.type,
+        questionText: question.questionText,
+        questionImageUrl: question.questionImageUrl,
+        options: question.options,
+        marks: question.marks,
+        studentAnswer: studentAnswer?.answer,
+        isCorrect: studentAnswer?.isCorrect,
+        marksAwarded: studentAnswer?.marksAwarded,
+        timeSpent: studentAnswer?.timeSpentSeconds,
+        teacherFeedback: studentAnswer?.teacherFeedback
+      };
+      
+      // Include correct answer and explanation if allowed
+      if (revealAnswers) {
+        response.correctAnswer = question.correctAnswer;
+        response.explanation = question.explanation;
+      }
+      
+      return response;
+    });
+    
+    res.json({
+      attempt: {
+        attemptId: attempt.attemptId,
+        submittedAt: attempt.submittedAt,
+        timeSpentSeconds: attempt.timeSpentSeconds,
+        totalScore: attempt.totalScore,
+        autoScore: attempt.autoScore,
+        manualScore: attempt.manualScore,
+        maxScore: attempt.maxScore,
+        scorePercent: attempt.scorePercent,
+        rank: attempt.rank,
+        isPassed: attempt.isPassed,
+        xpAwarded: attempt.xpAwarded,
+        xpBreakdown: attempt.xpBreakdown,
+        isPendingManual: attempt.isPendingManual,
+        cheatLevel: attempt.cheatLevel,
+        gradedAt: attempt.gradedAt
+      },
+      questions: questionsWithAnswers,
+      revealAnswers
+    });
+  } catch (error) {
+    console.error('Error reviewing test:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Get student's attempts for a test
+exports.getMyAttempts = async (req, res) => {
+  try {
+    const { testId } = req.params;
+    const userId = req.user.userId;
+    
+    const attempts = await Attempt.find({
+      testId,
+      studentId: userId
+    }).sort({ startedAt: -1 });
+    
+    const summary = attempts.map(attempt => ({
+      _id: attempt._id,
+      attemptId: attempt.attemptId,
+      attemptNumber: attempt.attemptNumber,
+      startedAt: attempt.startedAt,
+      submittedAt: attempt.submittedAt,
+      status: attempt.status,
+      totalScore: attempt.totalScore,
+      maxScore: attempt.maxScore,
+      scorePercent: attempt.scorePercent,
+      rank: attempt.rank,
+      isPassed: attempt.isPassed,
+      xpAwarded: attempt.xpAwarded,
+      isPendingManual: attempt.isPendingManual
+    }));
+    
+    res.json({ attempts: summary });
+  } catch (error) {
+    console.error('Error fetching attempts:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+module.exports = exports;
