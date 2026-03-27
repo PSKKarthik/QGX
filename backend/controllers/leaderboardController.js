@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const logger = require('../config/logger');
 const Attempt = require('../models/Attempt');
 const Test = require('../models/Test');
 
@@ -16,25 +17,26 @@ exports.getXPLeaderboard = async (req, res) => {
     
     // Get top students by XP
     const students = await User.find(query)
-      .select('name qgxId email batch totalXP profilePicture')
-      .sort({ totalXP: -1 })
-      .limit(parseInt(limit));
+      .select('fullName qgxId email batch xp profilePicture')
+      .sort({ xp: -1 })
+      .limit(parseInt(limit))
+      .lean();
     
     const leaderboard = students.map((student, index) => ({
       rank: index + 1,
       student: {
         id: student._id,
-        name: student.name,
+        name: student.fullName,
         qgxId: student.qgxId,
         batch: student.batch,
         profilePicture: student.profilePicture
       },
-      totalXP: student.totalXP || 0
+      totalXP: student.xp || 0
     }));
     
     res.json({ leaderboard });
   } catch (error) {
-    console.error('Error fetching XP leaderboard:', error);
+    logger.error('Error fetching XP leaderboard:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -43,7 +45,7 @@ exports.getXPLeaderboard = async (req, res) => {
 exports.getStudentXPBreakdown = async (req, res) => {
   try {
     const { studentId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     const userRole = req.user.role;
     
     // Students can only view their own XP, teachers can view anyone's
@@ -52,7 +54,7 @@ exports.getStudentXPBreakdown = async (req, res) => {
     }
     
     const student = await User.findById(studentId)
-      .select('name qgxId totalXP batch');
+      .select('fullName qgxId xp batch');
     
     if (!student) {
       return res.status(404).json({ message: 'Student not found' });
@@ -69,10 +71,10 @@ exports.getStudentXPBreakdown = async (req, res) => {
     
     const breakdown = {
       student: {
-        name: student.name,
+        name: student.fullName,
         qgxId: student.qgxId,
         batch: student.batch,
-        totalXP: student.totalXP || 0
+        totalXP: student.xp || 0
       },
       sources: {
         tests: {
@@ -95,7 +97,7 @@ exports.getStudentXPBreakdown = async (req, res) => {
     
     res.json(breakdown);
   } catch (error) {
-    console.error('Error fetching XP breakdown:', error);
+    logger.error('Error fetching XP breakdown:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -108,7 +110,7 @@ async function calculateStudentRank(studentId, batch) {
   const higherXP = await User.countDocuments({
     role: 'student',
     batch: batch,
-    totalXP: { $gt: student.totalXP || 0 }
+    xp: { $gt: student.xp || 0 }
   });
   
   return higherXP + 1;
@@ -127,7 +129,7 @@ async function calculatePercentile(studentId, batch) {
   const lowerXP = await User.countDocuments({
     role: 'student',
     batch: batch,
-    totalXP: { $lt: student.totalXP || 0 }
+    xp: { $lt: student.xp || 0 }
   });
   
   return totalStudents > 0 ? Math.round((lowerXP / totalStudents) * 100) : 0;
@@ -148,7 +150,7 @@ exports.getTestLeaderboard = async (req, res) => {
       testId,
       submittedAt: { $ne: null }
     })
-    .populate('studentId', 'name qgxId batch profilePicture')
+    .populate('studentId', 'fullName qgxId batch profilePicture')
     .sort({ totalScore: -1, submittedAt: 1 })
     .limit(parseInt(limit));
     
@@ -180,7 +182,7 @@ exports.getTestLeaderboard = async (req, res) => {
       leaderboard
     });
   } catch (error) {
-    console.error('Error fetching test leaderboard:', error);
+    logger.error('Error fetching test leaderboard:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -189,7 +191,7 @@ exports.getTestLeaderboard = async (req, res) => {
 exports.getBatchXPStats = async (req, res) => {
   try {
     const { batch } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     const userRole = req.user.role;
     
     // Only teachers and admins can view batch stats
@@ -200,13 +202,13 @@ exports.getBatchXPStats = async (req, res) => {
     const students = await User.find({
       role: 'student',
       batch: batch
-    }).select('totalXP');
+    }).select('xp');
     
     if (students.length === 0) {
       return res.status(404).json({ message: 'No students found in this batch' });
     }
     
-    const xpValues = students.map(s => s.totalXP || 0);
+    const xpValues = students.map(s => s.xp || 0);
     
     const stats = {
       batch,
@@ -227,7 +229,7 @@ exports.getBatchXPStats = async (req, res) => {
     
     res.json(stats);
   } catch (error) {
-    console.error('Error fetching batch XP stats:', error);
+    logger.error('Error fetching batch XP stats:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -247,7 +249,7 @@ exports.awardBonusXP = async (req, res) => {
   try {
     const { studentId } = req.params;
     const { amount, reason } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     const userRole = req.user.role;
     
     // Only teachers and admins can award bonus XP
@@ -264,15 +266,15 @@ exports.awardBonusXP = async (req, res) => {
       return res.status(404).json({ message: 'Student not found' });
     }
     
-    student.totalXP = (student.totalXP || 0) + amount;
+    student.xp = (student.xp || 0) + amount;
     await student.save();
     
     res.json({
       message: 'Bonus XP awarded successfully',
       student: {
-        name: student.name,
+        name: student.fullName,
         qgxId: student.qgxId,
-        newTotalXP: student.totalXP
+        newTotalXP: student.xp
       },
       awarded: {
         amount,
@@ -280,7 +282,7 @@ exports.awardBonusXP = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error awarding bonus XP:', error);
+    logger.error('Error awarding bonus XP:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

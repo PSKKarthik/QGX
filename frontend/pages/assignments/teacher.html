@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assignments — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <link rel="stylesheet" href="../../css/components/modal.css">
+  <style>
+    .page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-6); }
+    .filter-bar  { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+    .filter-btn  { padding: 6px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--bg-surface); color: var(--text-secondary); font-size: var(--text-xs); cursor: pointer; transition: all var(--dur-fast); }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .assignments-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-4); }
+    .asgn-card { background: var(--bg-raised); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+    .asgn-card:hover { border-color: var(--accent-border); }
+    .asgn-title { font-size: var(--text-base); font-weight: 700; color: var(--text-primary); }
+    .asgn-desc  { font-size: var(--text-sm); color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .asgn-meta  { display: flex; gap: var(--sp-3); flex-wrap: wrap; font-size: var(--text-xs); color: var(--text-tertiary); }
+    .asgn-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; border-top: 1px solid var(--border-subtle); padding-top: var(--sp-3); }
+    .sub-count  { font-size: var(--text-xs); font-weight: 600; color: var(--accent-text); background: var(--accent-subtle); padding: 2px 8px; border-radius: var(--radius-pill); }
+    .empty-state { text-align: center; padding: var(--sp-16); color: var(--text-tertiary); }
+    .modal-fields { display: flex; flex-direction: column; gap: var(--sp-4); }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); }
+    .field input, .field select, .field textarea { padding: 9px 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-default); color: var(--text-primary); font-size: var(--text-sm); outline: none; transition: border-color var(--dur-fast); font-family: inherit; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent-border); }
+    .modal-row  { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header"><a href="../dashboard/teacher.html" class="sidebar-brand">QGX</a>
+      <button class="icon-btn sidebar-close" onclick="document.getElementById('sidebar').classList.remove('open');document.querySelector('.sidebar-overlay').classList.remove('active')"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="../dashboard/teacher.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></a>
+      <a class="nav-item" href="teacher-dashboard.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Tests</span></a>
+      <a class="nav-item" href="grading-dashboard.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg><span>Grading</span></a>
+      <a class="nav-item active" href="teacher.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Assignments</span></a>
+      <a class="nav-item" href="../courses/teacher.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Courses</span></a>
+      <a class="nav-item" href="../timetable/teacher.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Timetable</span></a>
+      <a class="nav-item" href="../profile/index.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></a>
+    </nav>
+  </aside>
+  <div class="sidebar-overlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+  <div class="main-area" id="main-area">
+    <header class="topbar">
+      <button class="icon-btn sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.querySelector('.sidebar-overlay').classList.toggle('active')"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <span class="topbar-title">Assignments</span>
+      <div class="topbar-actions"><span id="topbar-user" style="font-size:var(--text-sm);color:var(--text-secondary)"></span></div>
+    </header>
+    <main class="main-content"><div class="content-container">
+      <div class="page-header">
+        <h1 class="heading-lg">Assignments</h1>
+        <button class="btn btn-primary" onclick="openModal('create-modal')">+ Create Assignment</button>
+      </div>
+      <div class="filter-bar" id="filter-bar">
+        <button class="filter-btn active" data-f="all">All</button>
+        <button class="filter-btn" data-f="draft">Draft</button>
+        <button class="filter-btn" data-f="published">Published</button>
+        <button class="filter-btn" data-f="closed">Closed</button>
+      </div>
+      <div class="assignments-grid" id="assignments-grid">
+        <div class="skeleton" style="height:200px;border-radius:var(--radius-card)"></div>
+        <div class="skeleton" style="height:200px;border-radius:var(--radius-card)"></div>
+        <div class="skeleton" style="height:200px;border-radius:var(--radius-card)"></div>
+      </div>
+    </div></main>
+  </div>
+</div>
+
+<!-- Create modal -->
+<div class="modal-overlay" id="create-modal" role="dialog">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h2 class="modal-title">Create Assignment</h2><button class="icon-btn modal-close" onclick="closeModal('create-modal')"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="modal-fields">
+        <div class="field"><label>Title *</label><input type="text" id="f-title" placeholder="Assignment title"></div>
+        <div class="field"><label>Description</label><textarea id="f-desc" rows="3" placeholder="What students need to do…"></textarea></div>
+        <div class="modal-row">
+          <div class="field"><label>Due Date *</label><input type="datetime-local" id="f-due"></div>
+          <div class="field"><label>Total Marks</label><input type="number" id="f-marks" min="1" value="100"></div>
+        </div>
+        <div class="modal-row">
+          <div class="field"><label>Course (optional)</label>
+            <select id="f-course"><option value="">— Select course —</option></select>
+          </div>
+          <div class="field"><label>Status</label>
+            <select id="f-status"><option value="draft">Draft</option><option value="published">Published</option></select>
+          </div>
+        </div>
+        <div class="field"><label>Attachments / Resources (URL)</label><input type="url" id="f-attach" placeholder="https://..."></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+      <button class="btn btn-primary" id="create-submit">Create</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../../js/core.js"></script>
+<script src="../../js/unsaved-guard.js"></script>
+<script>
+'use strict';
+requireAuth('teacher');
+const user = getUser();
+document.getElementById('topbar-user').textContent = user?.name || '';
+
+let assignments = [], filterVal = 'all', courses = [];
+
+async function load() {
+  try {
+    const [asgns, courseData] = await Promise.all([
+      apiCall(`/assignments/teacher/${user._id || user.id}`),
+      apiCall('/courses/mine').catch(() => [])
+    ]);
+    assignments = Array.isArray(asgns) ? asgns : asgns.assignments || [];
+    courses = Array.isArray(courseData) ? courseData : courseData.courses || [];
+    populateCourseDropdown();
+    renderGrid();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function populateCourseDropdown() {
+  const sel = document.getElementById('f-course');
+  courses.forEach(c => { const o = document.createElement('option'); o.value = c._id; o.textContent = c.courseName || c.title; sel.appendChild(o); });
+}
+
+function renderGrid() {
+  const filtered = filterVal === 'all' ? assignments : assignments.filter(a => a.status === filterVal);
+  const grid = document.getElementById('assignments-grid');
+  if (!filtered.length) { grid.innerHTML = '<p class="empty-state">No assignments found.</p>'; return; }
+  grid.innerHTML = filtered.map(a => {
+    const past = a.dueDate && new Date(a.dueDate) < new Date();
+    const badgeCls = a.status === 'published' ? 'badge-success' : a.status === 'closed' ? 'badge-default' : 'badge-warning';
+    return `<div class="asgn-card">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span class="badge ${badgeCls}">${a.status || 'draft'}</span>
+        ${a.submissionCount ? `<span class="sub-count">${a.submissionCount} submissions</span>` : ''}
+      </div>
+      <div class="asgn-title">${escapeHtml(a.title || a.assignmentTitle || '')}</div>
+      ${a.description ? `<div class="asgn-desc">${escapeHtml(a.description)}</div>` : ''}
+      <div class="asgn-meta">
+        <span>Due: ${a.dueDate ? formatDate(a.dueDate) : '—'}</span>
+        <span>${a.totalMarks || 0} marks</span>
+        ${past && a.status !== 'closed' ? '<span style="color:var(--error-text)">Overdue</span>' : ''}
+      </div>
+      <div class="asgn-actions">
+        ${a.status === 'draft' ? `<button class="btn btn-primary btn-sm" onclick="publishAssignment('${a._id}')">Publish</button>` : ''}
+        <button class="btn btn-secondary btn-sm" onclick="deleteAssignment('${a._id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function publishAssignment(id) {
+  try {
+    await apiCall(`/assignments/${id}/publish`, 'POST');
+    const a = assignments.find(x => x._id === id);
+    if (a) a.status = 'published';
+    renderGrid();
+    toast('Assignment published.', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteAssignment(id) {
+  if (!await confirmDialog({ title: 'Delete Assignment', message: 'This cannot be undone.', type: 'danger', confirmLabel: 'Delete' })) return;
+  try {
+    await apiCall(`/assignments/${id}`, 'DELETE');
+    assignments = assignments.filter(a => a._id !== id);
+    renderGrid();
+    toast('Assignment deleted.', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+document.getElementById('filter-bar').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  filterVal = btn.dataset.f;
+  document.querySelectorAll('#filter-bar .filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderGrid();
+});
+
+document.getElementById('create-submit').addEventListener('click', async () => {
+  const title   = document.getElementById('f-title').value.trim();
+  const desc    = document.getElementById('f-desc').value.trim();
+  const dueDate = document.getElementById('f-due').value;
+  const marks   = Number(document.getElementById('f-marks').value) || 100;
+  const course  = document.getElementById('f-course').value || null;
+  const status  = document.getElementById('f-status').value;
+  const attach  = document.getElementById('f-attach').value.trim();
+  if (!title || !dueDate) { toast('Title and due date are required.', 'error'); return; }
+  try {
+    const res = await apiCall('/assignments', 'POST', { title, description: desc, dueDate, totalMarks: marks, course, status, attachmentUrl: attach || undefined });
+    assignments.unshift(res.assignment || res);
+    renderGrid();
+    closeModal('create-modal');
+    document.getElementById('create-modal').querySelectorAll('input,textarea,select').forEach(el => { if (el.type !== 'number') el.value = ''; });
+    document.getElementById('f-marks').value = 100;
+    document.getElementById('f-status').value = 'draft';
+    unsavedGuard.clear();
+    toast('Assignment created.', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+});
+
+document.getElementById('create-modal').addEventListener('input', () => unsavedGuard.mark());
+unsavedGuard.init();
+load();
+</script>
+</body>
+</html>

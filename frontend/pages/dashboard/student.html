@@ -1,666 +1,666 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QGX - Student Dashboard</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <title>Dashboard — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    /* ── top bar icon button ──────────────────────────────── */
+    .icon-btn {
+      width: 32px; height: 32px; border: none; background: none;
+      border-radius: var(--radius-default);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); cursor: pointer; position: relative;
+      transition: background var(--dur-fast) var(--ease-out),
+                  color var(--dur-fast) var(--ease-out);
+    }
+    .icon-btn:hover { background: var(--border-subtle); color: var(--text-primary); }
+    .icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none;
+                    stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .notif-dot {
+      position: absolute; top: 5px; right: 5px;
+      width: 7px; height: 7px; border-radius: var(--radius-pill);
+      background: var(--error); border: 1.5px solid var(--bg-raised);
+    }
+
+    /* ── greeting ─────────────────────────────────────────── */
+    .greeting-row { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-6); flex-wrap: wrap; }
+    .greeting-avatar {
+      width: 48px; height: 48px; border-radius: var(--radius-pill);
+      background: var(--accent-subtle); border: 2px solid var(--accent-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--text-md); font-weight: var(--weight-semibold);
+      color: var(--accent-text); flex-shrink: 0; overflow: hidden;
+    }
+    .greeting-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .greeting-text h1 { font-size: var(--text-lg); font-weight: var(--weight-semibold);
+                        color: var(--text-primary); letter-spacing: var(--tracking-tight); }
+    .greeting-text p  { font-size: var(--text-sm); color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── section title ────────────────────────────────────── */
+    .section-title { font-size: var(--text-base); font-weight: var(--weight-semibold);
+                     color: var(--text-primary); letter-spacing: var(--tracking-tight); }
+    .section-sub   { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 1px; }
+
+    /* ── class row ────────────────────────────────────────── */
+    .class-row {
+      display: flex; align-items: flex-start; gap: var(--sp-3);
+      padding: var(--sp-3) 0;
+    }
+    .class-row + .class-row { border-top: 1px solid var(--border-subtle); }
+    .class-time-col {
+      min-width: 52px; display: flex; flex-direction: column;
+      align-items: flex-end; gap: 2px;
+    }
+    .class-time-start { font-size: var(--text-xs); font-weight: var(--weight-semibold);
+                        color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .class-time-end   { font-size: var(--text-xs); color: var(--text-tertiary); }
+    .class-dot { width: 8px; height: 8px; border-radius: var(--radius-pill);
+                 flex-shrink: 0; margin-top: 5px; }
+    .class-dot-online  { background: var(--success); }
+    .class-dot-offline { background: var(--warning); }
+    .class-info { flex: 1; min-width: 0; }
+    .class-topic { font-size: var(--text-sm); font-weight: var(--weight-medium);
+                   color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .class-meta  { font-size: var(--text-xs); color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── assignment row ───────────────────────────────────── */
+    .asn-row {
+      display: flex; align-items: center; gap: var(--sp-3);
+      padding: var(--sp-3) 0;
+    }
+    .asn-row + .asn-row { border-top: 1px solid var(--border-subtle); }
+    .asn-icon-wrap {
+      width: 36px; height: 36px; border-radius: var(--radius-default);
+      background: var(--warning-subtle); display: flex; align-items: center;
+      justify-content: center; flex-shrink: 0; color: var(--warning-text);
+    }
+    .asn-icon-wrap svg { width: 16px; height: 16px; stroke: currentColor; fill: none;
+                         stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .asn-info { flex: 1; min-width: 0; }
+    .asn-title { font-size: var(--text-sm); font-weight: var(--weight-medium);
+                 color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .asn-due   { font-size: var(--text-xs); color: var(--text-secondary); margin-top: 2px; }
+    .asn-due.overdue { color: var(--error-text); }
+
+    /* ── result row ───────────────────────────────────────── */
+    .result-row {
+      display: flex; align-items: center; gap: var(--sp-3);
+      padding: var(--sp-3) 0;
+    }
+    .result-row + .result-row { border-top: 1px solid var(--border-subtle); }
+    .result-score-badge {
+      min-width: 44px; height: 44px; border-radius: var(--radius-default);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--text-sm); font-weight: var(--weight-semibold);
+      flex-shrink: 0;
+    }
+    .score-pass { background: var(--success-subtle); color: var(--success-text); }
+    .score-fail { background: var(--error-subtle);   color: var(--error-text);   }
+    .score-avg  { background: var(--warning-subtle); color: var(--warning-text); }
+    .result-info { flex: 1; min-width: 0; }
+    .result-name { font-size: var(--text-sm); font-weight: var(--weight-medium);
+                   color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .result-meta { font-size: var(--text-xs); color: var(--text-secondary); margin-top: 2px; }
+    .result-pending { color: var(--warning-text); }
+
+    /* ── empty state (compact) ────────────────────────────── */
+    .empty-compact {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: var(--sp-8) var(--sp-4); gap: var(--sp-2);
+    }
+    .empty-compact svg { width: 28px; height: 28px; stroke: var(--text-tertiary);
+                          fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .empty-compact p { font-size: var(--text-sm); color: var(--text-tertiary); }
+
+    /* ── streak chip ──────────────────────────────────────── */
+    .streak-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--warning-subtle); color: var(--warning-text);
+      border-radius: var(--radius-pill); padding: 3px 10px;
+      font-size: var(--text-xs); font-weight: var(--weight-medium);
+    }
+
+    /* ── quick links ──────────────────────────────────────── */
+    .quick-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+    .quick-link {
+      display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
+      padding: var(--sp-4) var(--sp-3);
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); text-decoration: none;
+      transition: border-color var(--dur-fast) var(--ease-out),
+                  background var(--dur-fast) var(--ease-out);
+    }
+    .quick-link:hover { border-color: var(--accent-border); background: var(--accent-subtle); }
+    .quick-link-icon { width: 36px; height: 36px; border-radius: var(--radius-default);
+                       background: var(--bg-overlay); display: flex; align-items: center;
+                       justify-content: center; color: var(--text-secondary); }
+    .quick-link:hover .quick-link-icon { background: var(--accent-subtle); color: var(--accent-text); }
+    .quick-link-icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none;
+                           stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .quick-link-label { font-size: var(--text-xs); font-weight: var(--weight-medium);
+                        color: var(--text-secondary); text-align: center; }
+
+    @media (max-width: 768px) {
+      .quick-links { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .quick-links { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
 </head>
 <body>
-  <!-- TOAST -->
-  <div class="toast" id="toast"></div>
+<div class="app-shell">
 
-  <div class="dashboard">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="logo">
-        <h2>QGX</h2>
-        <p>Student Portal</p>
+  <!-- ── Sidebar ────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
+    </div>
+
+    <nav class="sidebar-nav" role="navigation" aria-label="Main navigation">
+      <div class="nav-section-label">Main</div>
+
+      <a href="student.html" class="nav-item" data-href="student.html">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+        <span class="nav-item-label">Dashboard</span>
+      </a>
+
+      <a href="../courses/enrolled.html" class="nav-item" data-href="courses">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="nav-item-label">Courses</span>
+      </a>
+
+      <a href="../tests/student-tests.html" class="nav-item" data-href="tests">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
+        <span class="nav-item-label">Tests</span>
+      </a>
+
+      <a href="../assignments/student.html" class="nav-item" data-href="assignments">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+        <span class="nav-item-label">Assignments</span>
+      </a>
+
+      <a href="../timetable/student.html" class="nav-item" data-href="timetable">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        <span class="nav-item-label">Timetable</span>
+      </a>
+
+      <a href="../attendance/student.html" class="nav-item" data-href="attendance">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+        <span class="nav-item-label">Attendance</span>
+      </a>
+
+      <div class="nav-section-label">Community</div>
+
+      <a href="../forum/index.html" class="nav-item" data-href="forum">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="nav-item-label">Forum</span>
+      </a>
+
+      <a href="../leaderboard/leaderboard.html" class="nav-item" data-href="leaderboard">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
+        <span class="nav-item-label">Leaderboard</span>
+      </a>
+
+      <a href="../messages/index.html" class="nav-item" data-href="messages">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="nav-item-label">Messages</span>
+        <span class="nav-item-badge" id="msg-badge" hidden></span>
+      </a>
+
+      <a href="../badges/index.html" class="nav-item" data-href="badges">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></span>
+        <span class="nav-item-label">Badges</span>
+      </a>
+
+      <div class="nav-section-label">Account</div>
+
+      <a href="../profile/index.html" class="nav-item" data-href="profile">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span class="nav-item-label">Profile</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a class="sidebar-user" href="../profile/index.html" id="sidebar-user">
+        <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">Loading…</div>
+          <div class="sidebar-user-role">Student</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" role="presentation"></div>
+
+  <!-- ── Main area ──────────────────────────────────────────── -->
+  <div class="main-area" id="main-area">
+
+    <!-- Topbar -->
+    <header class="topbar" role="banner">
+      <button class="sidebar-toggle icon-btn" aria-label="Toggle sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">Dashboard</span>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="msg-topbar-btn" aria-label="Messages" style="position:relative">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="notif-dot" id="msg-dot" hidden></span>
+        </button>
+        <button class="icon-btn" id="notif-btn" aria-label="Notifications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot" id="notif-dot" hidden></span>
+        </button>
+        <button class="icon-btn" id="logout-btn" aria-label="Sign out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
       </div>
-      <nav>
-        <a href="#" class="active" id="nav-dashboard" onclick="switchSection('dashboard', this)">&#127968; Dashboard</a>
-        <a href="#" id="nav-announcements" onclick="switchSection('announcements', this)">&#128227; Announcements</a>
-        <a href="#" id="nav-browse-courses" onclick="switchSection('browse-courses', this)">&#128218; Browse Courses</a>
-        <a href="#" id="nav-my-courses" onclick="switchSection('my-courses', this)">&#128214; My Courses</a>
-        <a href="#" id="nav-profile" onclick="switchSection('profile', this)">&#128100; Profile</a>
-        <a href="#">&#128221; Assignments</a>
-        <a href="#">&#128300; Quizzes</a>
-        <a href="#">&#128172; Queries</a>
-        <a href="#">&#128197; Timetable</a>
-        <a href="#">&#127942; Leaderboard</a>
-        <a href="#" onclick="logout()">&#128682; Logout</a>
-      </nav>
-    </aside>
+    </header>
 
-    <!-- Main Content -->
-    <main class="main-content">
-      <div class="header">
-        <h1 id="pageTitle">Welcome back, <span id="userName">Student</span>!</h1>
-        <div class="user-info">
-          <span id="userQgxId" class="badge badge-student"></span>
-          <div class="avatar" id="userAvatar">S</div>
-        </div>
-      </div>
+    <!-- Content -->
+    <main class="main-content" role="main">
+      <div class="content-container">
 
-      <!-- SECTION: Dashboard -->
-      <div id="section-dashboard" class="admin-section">
-        <div class="role-grid" style="margin-bottom: 32px;">
-          <div class="card text-center" style="max-width: none; padding: 24px;">
-            <h2 style="color: var(--accent-light); font-size: 36px;">0</h2>
-            <p class="subtitle" style="margin-bottom: 0;">XP Points</p>
+        <!-- Greeting -->
+        <div class="greeting-row reveal">
+          <div class="greeting-avatar" id="greeting-avatar">?</div>
+          <div class="greeting-text">
+            <h1 id="greeting-title">Good morning!</h1>
+            <p id="greeting-sub">Here's what's happening today.</p>
           </div>
-          <div class="card text-center" style="max-width: none; padding: 24px;">
-            <h2 style="color: var(--success); font-size: 36px;">0</h2>
-            <p class="subtitle" style="margin-bottom: 0;">Courses Enrolled</p>
-          </div>
-          <div class="card text-center" style="max-width: none; padding: 24px;">
-            <h2 style="color: var(--warning); font-size: 36px;">0</h2>
-            <p class="subtitle" style="margin-bottom: 0;">Assignments Due</p>
+          <div style="margin-left:auto">
+            <span class="streak-chip" id="streak-chip" hidden>
+              🔥 <span id="streak-count">0</span> day streak
+            </span>
           </div>
         </div>
 
-        <!-- Recent announcements on dashboard -->
-        <div class="widget" style="margin-bottom: 20px;">
-          <div class="widget-header">
-            <h3>Recent Announcements</h3>
-            <a href="#" onclick="event.preventDefault(); switchSection('announcements', document.getElementById('nav-announcements'))">View all</a>
-          </div>
-          <div id="dashboardAnnouncements">
-            <div class="empty-state-sm">Loading...</div>
-          </div>
+        <!-- Stat Cards -->
+        <div class="grid-4 mb-6" id="stats-grid">
+          <!-- skeleton placeholders -->
+          <div class="skeleton-stat-card"><div class="skeleton skeleton-icon"></div><div class="skeleton skeleton-value mt-2"></div><div class="skeleton skeleton-label mt-2"></div></div>
+          <div class="skeleton-stat-card"><div class="skeleton skeleton-icon"></div><div class="skeleton skeleton-value mt-2"></div><div class="skeleton skeleton-label mt-2"></div></div>
+          <div class="skeleton-stat-card"><div class="skeleton skeleton-icon"></div><div class="skeleton skeleton-value mt-2"></div><div class="skeleton skeleton-label mt-2"></div></div>
+          <div class="skeleton-stat-card"><div class="skeleton skeleton-icon"></div><div class="skeleton skeleton-value mt-2"></div><div class="skeleton skeleton-label mt-2"></div></div>
         </div>
 
-        <div class="card" style="max-width: none;">
-          <h2>Getting Started</h2>
-          <p style="color: var(--text-secondary); margin-top: 8px;">
-            Welcome to QGX Portal! This is your student dashboard. Features like courses,
-            assignments, quizzes, and leaderboard will appear here as they are set up by your teachers.
-          </p>
-        </div>
-      </div>
-
-      <!-- SECTION: Announcements -->
-      <div id="section-announcements" class="admin-section" style="display:none;">
-        <div class="section-header">
-          <h2>Announcements</h2>
-        </div>
-        <div id="annLoading" style="color: var(--text-secondary);">Loading...</div>
-        <div id="annEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128227;</div>
-          <p>No announcements yet. Check back later!</p>
-        </div>
-        <div class="announcements-list" id="annList"></div>
-        <div class="pagination" id="annPagination" style="display:none;">
-          <button onclick="changeAnnPage(-1)" id="prevAnnBtn">Prev</button>
-          <span class="page-info" id="annPageInfo">Page 1</span>
-          <button onclick="changeAnnPage(1)" id="nextAnnBtn">Next</button>
-        </div>
-      </div>
-
-      <!-- SECTION: Profile -->
-      <div id="section-profile" class="admin-section" style="display:none;">
-        <div class="profile-container">
-          <div class="profile-header">
-            <div class="profile-avatar" id="profileAvatar">S</div>
-            <div>
-              <h2 id="profileName">-</h2>
-              <p id="profileId" style="color: var(--text-secondary); font-size: 14px;">-</p>
-            </div>
-          </div>
-
-          <div class="profile-card">
-            <div class="profile-card-header"><h3>Account Information</h3></div>
-            <div class="detail-grid">
-              <div class="detail-item"><div class="d-label">Email</div><div class="d-value" id="profileEmail">-</div></div>
-              <div class="detail-item"><div class="d-label">Role</div><div class="d-value" id="profileRole">-</div></div>
-              <div class="detail-item"><div class="d-label">Status</div><div class="d-value" id="profileStatus">-</div></div>
-              <div class="detail-item"><div class="d-label">Joined</div><div class="d-value" id="profileJoined">-</div></div>
-            </div>
-          </div>
-
-          <div class="profile-card">
-            <div class="profile-card-header"><h3>Edit Profile</h3></div>
-            <div class="form-group">
-              <label for="editFullName">Full Name</label>
-              <input type="text" id="editFullName" placeholder="Your full name">
-            </div>
-            <div class="form-group">
-              <label for="editPhone">Phone</label>
-              <input type="tel" id="editPhone" placeholder="+91XXXXXXXXXX">
-            </div>
-            <div class="form-group">
-              <label for="editInstitution">Institution</label>
-              <input type="text" id="editInstitution" placeholder="Your institution">
-            </div>
-            <div id="profileAlert" class="alert"></div>
-            <button class="btn btn-primary" id="saveProfileBtn" onclick="saveProfile()">SAVE CHANGES</button>
-          </div>
-
-          <div class="profile-card">
-            <div class="profile-card-header"><h3>Change Password</h3></div>
-            <div class="form-group">
-              <label for="currentPassword">Current Password</label>
-              <input type="password" id="currentPassword" placeholder="Enter current password">
-            </div>
-            <div class="form-group">
-              <label for="newPassword">New Password</label>
-              <input type="password" id="newPassword" placeholder="Min 6 characters">
-            </div>
-            <div class="form-group">
-              <label for="confirmNewPassword">Confirm New Password</label>
-              <input type="password" id="confirmNewPassword" placeholder="Re-enter new password">
-            </div>
-            <div id="passwordAlert" class="alert"></div>
-            <button class="btn btn-secondary" id="changePasswordBtn" onclick="changePassword()">CHANGE PASSWORD</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===== SECTION: BROWSE COURSES ===== -->
-      <div id="section-browse-courses" class="admin-section" style="display:none;">
-        <div class="section-header"><h2>Available Courses</h2></div>
-        <div class="search-bar">
-          <span class="search-icon">&#128269;</span>
-          <input type="text" id="browseSearch" placeholder="Search by title, code, or teacher..." oninput="debounceBrowseSearch()">
-        </div>
-        <div id="browseLoading" style="color:var(--text-secondary);">Loading...</div>
-        <div id="browseEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128218;</div>
-          <p>No courses available at your institution yet.</p>
-        </div>
-        <div class="announcements-list" id="browseList"></div>
-        <div class="pagination" id="browsePagination" style="display:none;">
-          <button onclick="changeBrowsePage(-1)" id="prevBrowseBtn">Prev</button>
-          <span class="page-info" id="browsePageInfo">Page 1</span>
-          <button onclick="changeBrowsePage(1)" id="nextBrowseBtn">Next</button>
-        </div>
-      </div>
-
-      <!-- ===== SECTION: MY ENROLLED COURSES ===== -->
-      <div id="section-my-courses" class="admin-section" style="display:none;">
-        <div class="section-header"><h2>My Enrolled Courses</h2></div>
-        <div id="enrolledLoading" style="color:var(--text-secondary);">Loading...</div>
-        <div id="enrolledCoursesEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128218;</div>
-          <p>You haven't enrolled in any courses yet. <a href="#" onclick="event.preventDefault(); switchSection('browse-courses', document.getElementById('nav-browse-courses'))">Browse courses</a></p>
-        </div>
-        <div class="announcements-list" id="enrolledList"></div>
-        <div class="pagination" id="enrolledPagination" style="display:none;">
-          <button onclick="changeEnrolledPage(-1)" id="prevEnrolledBtn">Prev</button>
-          <span class="page-info" id="enrolledPageInfo">Page 1</span>
-          <button onclick="changeEnrolledPage(1)" id="nextEnrolledBtn">Next</button>
-        </div>
-      </div>
-
-      <!-- ===== SECTION: COURSE DETAIL ===== -->
-      <div id="section-course-detail" class="admin-section" style="display:none;">
-        <button class="btn btn-secondary btn-sm" onclick="goBackFromDetail()" style="width:auto;margin-bottom:16px;">&#8592; Back</button>
-        <div id="studentCourseDetailContent"></div>
-        <div class="section-header" style="margin-top:20px;"><h2>Course Materials</h2></div>
-        <div id="studentMaterialsList"></div>
-        <div id="studentMaterialsEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128196;</div>
-          <p>No materials available yet.</p>
-        </div>
-      </div>
-
-    </main>
-  </div>
-
-  <script src="/js/main.js"></script>
-  <script>
-    if (!requireAuth(['student'])) { /* redirected */ }
-
-    const user = getUser();
-    document.getElementById('userName').textContent = user.fullName.split(' ')[0];
-    document.getElementById('userQgxId').textContent = user.qgxId;
-    document.getElementById('userAvatar').textContent = user.fullName.charAt(0).toUpperCase();
-
-    // Toast
-    function showToast(message, type = 'success') {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.className = `toast ${type} show`;
-      setTimeout(() => { toast.className = 'toast'; }, 3000);
-    }
-
-    // Navigation
-    function switchSection(section, navEl) {
-      document.querySelectorAll('.admin-section').forEach(s => s.style.display = 'none');
-      document.getElementById(`section-${section}`).style.display = 'block';
-      document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
-      if (navEl) navEl.classList.add('active');
-
-      const titles = {
-        dashboard: `Welcome back, ${user.fullName.split(' ')[0]}!`,
-        announcements: 'Announcements',
-        'browse-courses': 'Browse Courses',
-        'my-courses': 'My Enrolled Courses',
-        'course-detail': 'Course Details',
-        profile: 'My Profile',
-      };
-      document.getElementById('pageTitle').textContent = titles[section] || 'Student';
-
-      if (section === 'dashboard') loadDashboardAnnouncements();
-      if (section === 'announcements') loadAnnouncements();
-      if (section === 'browse-courses') loadBrowseCourses();
-      if (section === 'my-courses') loadMyEnrolledCourses();
-      if (section === 'profile') loadProfile();
-    }
-
-    // ==================== ANNOUNCEMENTS ====================
-
-    let annPage = 1;
-
-    async function loadDashboardAnnouncements() {
-      const container = document.getElementById('dashboardAnnouncements');
-      try {
-        const data = await apiCall('/announcements?limit=5');
-        const anns = data.announcements;
-
-        if (anns.length === 0) {
-          container.innerHTML = '<div class="empty-state-sm">No announcements yet.</div>';
-          return;
-        }
-
-        container.innerHTML = anns.slice(0, 3).map(a => {
-          const time = new Date(a.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-          const pClass = a.priority !== 'normal' ? ` priority-${a.priority}` : '';
-          return `<div class="announcement-card${pClass}" style="padding:14px;margin-bottom:8px;">
-            <div class="announcement-header">
-              <span class="announcement-title" style="font-size:14px;">${a.title}</span>
-              <span class="priority-badge ${a.priority}">${a.priority}</span>
-            </div>
-            <div class="announcement-meta">
-              <span class="announcement-author">${a.createdByName}</span>
-              <span>&middot;</span>
-              <span>${time}</span>
-            </div>
-          </div>`;
-        }).join('');
-
-        if (anns.length > 3) {
-          container.innerHTML += `<div class="view-more" onclick="switchSection('announcements', document.getElementById('nav-announcements'))">View all announcements</div>`;
-        }
-      } catch (e) {
-        container.innerHTML = '<div class="empty-state-sm">Failed to load.</div>';
-      }
-    }
-
-    async function loadAnnouncements() {
-      try {
-        const data = await apiCall(`/announcements?page=${annPage}&limit=20`);
-        document.getElementById('annLoading').style.display = 'none';
-
-        if (data.announcements.length === 0) {
-          document.getElementById('annEmpty').style.display = 'block';
-          document.getElementById('annList').innerHTML = '';
-          document.getElementById('annPagination').style.display = 'none';
-          return;
-        }
-
-        document.getElementById('annEmpty').style.display = 'none';
-        document.getElementById('annList').innerHTML = data.announcements.map(a => {
-          const time = new Date(a.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-          const pClass = a.priority !== 'normal' ? ` priority-${a.priority}` : '';
-          return `<div class="announcement-card${pClass}">
-            <div class="announcement-header">
-              <span class="announcement-title">${a.title}</span>
-              <span class="priority-badge ${a.priority}">${a.priority}</span>
-            </div>
-            <div class="announcement-meta">
-              <span class="announcement-author">${a.createdByName}</span>
-              <span>&middot;</span>
-              <span>${time}</span>
-              <span class="audience-badge">${a.targetAudience}</span>
-            </div>
-            <div class="announcement-body">${a.content}</div>
-          </div>`;
-        }).join('');
-
-        if (data.totalPages > 1) {
-          document.getElementById('annPagination').style.display = 'flex';
-          document.getElementById('annPageInfo').textContent = `Page ${data.page} of ${data.totalPages}`;
-          document.getElementById('prevAnnBtn').disabled = data.page <= 1;
-          document.getElementById('nextAnnBtn').disabled = data.page >= data.totalPages;
-        } else {
-          document.getElementById('annPagination').style.display = 'none';
-        }
-      } catch (error) {
-        document.getElementById('annLoading').textContent = 'Failed to load.';
-      }
-    }
-
-    function changeAnnPage(dir) {
-      annPage += dir;
-      loadAnnouncements();
-    }
-
-    // ==================== PROFILE ====================
-
-    async function loadProfile() {
-      try {
-        const data = await apiCall('/auth/me');
-        const u = data.user;
-        document.getElementById('profileAvatar').textContent = u.fullName.charAt(0).toUpperCase();
-        document.getElementById('profileName').textContent = u.fullName;
-        document.getElementById('profileId').textContent = u.qgxId;
-        document.getElementById('profileEmail').textContent = u.email;
-        document.getElementById('profileRole').innerHTML = `<span class="badge badge-${u.role}">${u.role}</span>`;
-        document.getElementById('profileStatus').innerHTML = `<span class="badge badge-${u.status}"><span class="status-dot ${u.status}"></span>${u.status}</span>`;
-        document.getElementById('profileJoined').textContent = new Date(u.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-        document.getElementById('editFullName').value = u.fullName;
-        document.getElementById('editPhone').value = u.phone;
-        document.getElementById('editInstitution').value = u.institution;
-      } catch (error) { showToast(error.message, 'error'); }
-    }
-
-    async function saveProfile() {
-      hideAlert('profileAlert');
-      const fullName = document.getElementById('editFullName').value.trim();
-      const phone = formatPhone(document.getElementById('editPhone').value.trim());
-      const institution = document.getElementById('editInstitution').value.trim();
-      if (!fullName) { showAlert('profileAlert', 'Name is required.', 'error'); return; }
-      if (!phone || phone.length < 13) { showAlert('profileAlert', 'Valid phone is required.', 'error'); return; }
-      const btn = document.getElementById('saveProfileBtn');
-      setLoading(btn, true);
-      try {
-        const data = await apiCall('/auth/profile', 'PUT', { fullName, phone, institution });
-        const stored = getUser();
-        stored.fullName = data.user.fullName;
-        localStorage.setItem('qgx_user', JSON.stringify(stored));
-        showToast('Profile updated!');
-        showAlert('profileAlert', 'Profile saved successfully.', 'success');
-        document.getElementById('userAvatar').textContent = data.user.fullName.charAt(0).toUpperCase();
-        document.getElementById('profileAvatar').textContent = data.user.fullName.charAt(0).toUpperCase();
-        document.getElementById('profileName').textContent = data.user.fullName;
-      } catch (error) { showAlert('profileAlert', error.message, 'error'); }
-      finally { setLoading(btn, false); }
-    }
-
-    async function changePassword() {
-      hideAlert('passwordAlert');
-      const currentPassword = document.getElementById('currentPassword').value;
-      const newPassword = document.getElementById('newPassword').value;
-      const confirmNewPassword = document.getElementById('confirmNewPassword').value;
-      if (!currentPassword) { showAlert('passwordAlert', 'Enter current password.', 'error'); return; }
-      if (!newPassword || newPassword.length < 6) { showAlert('passwordAlert', 'New password must be at least 6 characters.', 'error'); return; }
-      if (newPassword !== confirmNewPassword) { showAlert('passwordAlert', 'Passwords do not match.', 'error'); return; }
-      const btn = document.getElementById('changePasswordBtn');
-      setLoading(btn, true);
-      try {
-        await apiCall('/auth/change-password', 'PUT', { currentPassword, newPassword });
-        showToast('Password changed!');
-        showAlert('passwordAlert', 'Password changed successfully.', 'success');
-        document.getElementById('currentPassword').value = '';
-        document.getElementById('newPassword').value = '';
-        document.getElementById('confirmNewPassword').value = '';
-      } catch (error) { showAlert('passwordAlert', error.message, 'error'); }
-      finally { setLoading(btn, false); }
-    }
-
-    // Initial load
-    loadDashboardAnnouncements();
-
-    // ==================== COURSES ====================
-
-    let browsePage = 1;
-    let enrolledPage = 1;
-    let browseSearchTimeout = null;
-    let studentEnrolledIds = new Set();
-    let lastStudentSection = 'browse-courses';
-    let currentStudentCourseId = null;
-
-    // Load enrolled IDs for button state
-    async function loadEnrolledIds() {
-      try {
-        const data = await apiCall('/courses/enrolled?limit=200');
-        studentEnrolledIds = new Set(data.courses.map(c => c._id));
-      } catch (e) { /* ignore */ }
-    }
-    loadEnrolledIds();
-
-    async function loadBrowseCourses() {
-      const search = document.getElementById('browseSearch').value.trim();
-      try {
-        const data = await apiCall(`/courses?page=${browsePage}&limit=20${search ? '&search=' + encodeURIComponent(search) : ''}`);
-        document.getElementById('browseLoading').style.display = 'none';
-
-        if (data.courses.length === 0) {
-          document.getElementById('browseEmpty').style.display = 'block';
-          document.getElementById('browseList').innerHTML = '';
-          document.getElementById('browsePagination').style.display = 'none';
-          return;
-        }
-
-        document.getElementById('browseEmpty').style.display = 'none';
-        document.getElementById('browseList').innerHTML = data.courses.map(c => renderBrowseCard(c)).join('');
-
-        if (data.totalPages > 1) {
-          document.getElementById('browsePagination').style.display = 'flex';
-          document.getElementById('browsePageInfo').textContent = `Page ${data.page} of ${data.totalPages}`;
-          document.getElementById('prevBrowseBtn').disabled = data.page <= 1;
-          document.getElementById('nextBrowseBtn').disabled = data.page >= data.totalPages;
-        } else {
-          document.getElementById('browsePagination').style.display = 'none';
-        }
-      } catch (error) {
-        document.getElementById('browseLoading').textContent = 'Failed to load courses.';
-      }
-    }
-
-    function debounceBrowseSearch() {
-      clearTimeout(browseSearchTimeout);
-      browseSearchTimeout = setTimeout(() => { browsePage = 1; loadBrowseCourses(); }, 300);
-    }
-
-    function renderBrowseCard(c) {
-      const isEnrolled = studentEnrolledIds.has(c._id);
-      const enrollBtn = isEnrolled
-        ? `<button class="enroll-btn enrolled" onclick="event.stopPropagation(); unenrollFromCourse('${c._id}')">Enrolled</button>`
-        : `<button class="enroll-btn enroll" onclick="event.stopPropagation(); enrollInCourse('${c._id}')">Enroll</button>`;
-      const time = new Date(c.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-      return `<div class="announcement-card" style="cursor:pointer;" onclick="openStudentCourseDetail('${c._id}', 'browse-courses')">
-        <div class="announcement-header">
-          <span class="announcement-title">${c.title}</span>
-          ${enrollBtn}
-        </div>
-        <div class="announcement-meta">
-          <span class="course-code-badge">${c.code}</span>
-          <span>${c.teacherName}</span>
-          ${c.subject ? `<span>${c.subject}</span>` : ''}
-          <span>${time}</span>
-        </div>
-        ${c.description ? `<div class="announcement-body">${c.description.substring(0, 120)}${c.description.length > 120 ? '...' : ''}</div>` : ''}
-        <div class="course-stats">
-          <span class="course-stat"><strong>${c.enrollmentCount}</strong> enrolled</span>
-          ${c.maxStudents > 0 ? `<span class="course-stat">Max: <strong>${c.maxStudents}</strong></span>` : ''}
-        </div>
-      </div>`;
-    }
-
-    async function enrollInCourse(courseId) {
-      try {
-        await apiCall(`/courses/${courseId}/enroll`, 'POST');
-        showToast('Enrolled successfully!');
-        studentEnrolledIds.add(courseId);
-        loadBrowseCourses();
-      } catch (error) { showToast(error.message, 'error'); }
-    }
-
-    async function unenrollFromCourse(courseId) {
-      if (!confirm('Unenroll from this course?')) return;
-      try {
-        await apiCall(`/courses/${courseId}/unenroll`, 'DELETE');
-        showToast('Unenrolled.');
-        studentEnrolledIds.delete(courseId);
-        loadBrowseCourses();
-      } catch (error) { showToast(error.message, 'error'); }
-    }
-
-    function changeBrowsePage(dir) {
-      browsePage += dir;
-      loadBrowseCourses();
-    }
-
-    // ==================== MY ENROLLED COURSES ====================
-
-    async function loadMyEnrolledCourses() {
-      try {
-        const data = await apiCall(`/courses/enrolled?page=${enrolledPage}&limit=20`);
-        document.getElementById('enrolledLoading').style.display = 'none';
-
-        if (data.courses.length === 0) {
-          document.getElementById('enrolledCoursesEmpty').style.display = 'block';
-          document.getElementById('enrolledList').innerHTML = '';
-          document.getElementById('enrolledPagination').style.display = 'none';
-          return;
-        }
-
-        document.getElementById('enrolledCoursesEmpty').style.display = 'none';
-        document.getElementById('enrolledList').innerHTML = data.courses.map(c => {
-          const enrollDate = new Date(c.enrolledAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-          return `<div class="announcement-card" style="cursor:pointer;" onclick="openStudentCourseDetail('${c._id}', 'my-courses')">
-            <div class="announcement-header">
-              <span class="announcement-title">${c.title}</span>
-              <span class="badge badge-active">Enrolled</span>
-            </div>
-            <div class="announcement-meta">
-              <span class="course-code-badge">${c.code}</span>
-              <span>${c.teacherName}</span>
-              ${c.subject ? `<span>${c.subject}</span>` : ''}
-              <span>Joined ${enrollDate}</span>
-            </div>
-            ${c.description ? `<div class="announcement-body">${c.description.substring(0, 120)}${c.description.length > 120 ? '...' : ''}</div>` : ''}
-          </div>`;
-        }).join('');
-
-        if (data.totalPages > 1) {
-          document.getElementById('enrolledPagination').style.display = 'flex';
-          document.getElementById('enrolledPageInfo').textContent = `Page ${data.page} of ${data.totalPages}`;
-          document.getElementById('prevEnrolledBtn').disabled = data.page <= 1;
-          document.getElementById('nextEnrolledBtn').disabled = data.page >= data.totalPages;
-        } else {
-          document.getElementById('enrolledPagination').style.display = 'none';
-        }
-      } catch (error) {
-        document.getElementById('enrolledLoading').textContent = 'Failed to load enrolled courses.';
-      }
-    }
-
-    function changeEnrolledPage(dir) {
-      enrolledPage += dir;
-      loadMyEnrolledCourses();
-    }
-
-    // ==================== COURSE DETAIL (student) ====================
-
-    function openStudentCourseDetail(courseId, fromSection) {
-      lastStudentSection = fromSection;
-      currentStudentCourseId = courseId;
-      document.querySelectorAll('.admin-section').forEach(s => s.style.display = 'none');
-      document.getElementById('section-course-detail').style.display = 'block';
-      document.getElementById('pageTitle').textContent = 'Course Details';
-      document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
-      loadStudentCourseDetail(courseId);
-    }
-
-    function formatFileSize(bytes) {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    }
-
-    async function loadStudentCourseDetail(courseId) {
-      try {
-        const data = await apiCall(`/courses/${courseId}`);
-        const c = data.course;
-        const isEnrolled = data.isEnrolled;
-        const enrollBtn = isEnrolled
-          ? `<button class="enroll-btn enrolled" onclick="unenrollFromDetailBtn('${c._id}')">Enrolled</button>`
-          : `<button class="enroll-btn enroll" onclick="enrollFromDetailBtn('${c._id}')">Enroll</button>`;
-
-        document.getElementById('studentCourseDetailContent').innerHTML = `
-          <div class="course-detail-header">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-              <h2>${c.title}</h2>
-              ${enrollBtn}
-            </div>
-            <div class="course-detail-meta">
-              <span class="course-code-badge">${c.code}</span>
-              <span>${c.teacherName}</span>
-              ${c.subject ? `<span>${c.subject}</span>` : ''}
-              <span>${c.institution}</span>
-              <span>${c.enrollmentCount} enrolled${c.maxStudents > 0 ? ` / ${c.maxStudents} max` : ''}</span>
-            </div>
-            ${c.description ? `<div class="course-detail-desc">${c.description}</div>` : ''}
-          </div>`;
-
-        // Materials (read-only)
-        if (c.materials && c.materials.length > 0) {
-          document.getElementById('studentMaterialsEmpty').style.display = 'none';
-          document.getElementById('studentMaterialsList').innerHTML = c.materials.map(m => {
-            const typeLabel = `<span class="material-type ${m.type}">${m.type.toUpperCase()}</span>`;
-            const sizeLabel = m.fileSize ? `<span class="material-file-size">${formatFileSize(m.fileSize)}</span>` : '';
-
-            let titlePart = m.title;
-            let actionButtons = '';
-
-            if (m.type === 'link') {
-              titlePart = `<a href="${m.url}" target="_blank">${m.title}</a>`;
-            } else if (m.filePath) {
-              const fileUrl = `/uploads/${m.filePath}`;
-              if (m.type === 'pdf' || m.type === 'image') {
-                actionButtons += `<a href="${fileUrl}" target="_blank" class="btn btn-secondary btn-sm" style="width:auto;">View</a>`;
-              }
-              if (m.downloadable !== false) {
-                actionButtons += `<a href="${fileUrl}" download="${m.fileName || ''}" class="btn btn-secondary btn-sm" style="width:auto;">Download</a>`;
-              }
-            }
-
-            const noteContent = m.type === 'note' && m.content ? `<div class="material-note-content">${m.content}</div>` : '';
-            return `<div class="material-card">
-              <div class="material-info">
-                <div class="material-title">${typeLabel}${sizeLabel} ${titlePart}</div>
-                ${m.description ? `<div class="material-desc">${m.description}</div>` : ''}
-                ${m.fileName ? `<div class="material-desc" style="font-size:12px;opacity:0.7;">${m.fileName}</div>` : ''}
-                ${noteContent}
+        <!-- Two-column: Upcoming Classes + Due Soon -->
+        <div class="grid-2 mb-4 reveal">
+          <!-- Upcoming Classes -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <h2 class="section-title">Upcoming Classes</h2>
               </div>
-              ${actionButtons ? `<div class="material-actions">${actionButtons}</div>` : ''}
-            </div>`;
-          }).join('');
-        } else {
-          document.getElementById('studentMaterialsEmpty').style.display = 'block';
-          document.getElementById('studentMaterialsList').innerHTML = '';
-        }
-      } catch (error) {
-        document.getElementById('studentCourseDetailContent').innerHTML = `<p style="color:var(--error);">Failed to load course details.</p>`;
-      }
-    }
+              <div class="card-header-actions">
+                <a href="../timetable/student.html" class="btn btn-ghost btn-xs">View all</a>
+              </div>
+            </div>
+            <div class="card-body" id="classes-list">
+              <div class="skeleton-table-row mt-2"></div>
+              <div class="skeleton-table-row mt-2"></div>
+              <div class="skeleton-table-row mt-2"></div>
+            </div>
+          </div>
 
-    async function enrollFromDetailBtn(courseId) {
-      try {
-        await apiCall(`/courses/${courseId}/enroll`, 'POST');
-        showToast('Enrolled successfully!');
-        studentEnrolledIds.add(courseId);
-        loadStudentCourseDetail(courseId);
-      } catch (error) { showToast(error.message, 'error'); }
-    }
+          <!-- Due Soon -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <h2 class="section-title">Due Soon</h2>
+                <p class="section-sub" id="asn-sub">Pending assignments</p>
+              </div>
+              <div class="card-header-actions">
+                <a href="../assignments/student.html" class="btn btn-ghost btn-xs">View all</a>
+              </div>
+            </div>
+            <div class="card-body" id="assignments-list">
+              <div class="skeleton-table-row mt-2"></div>
+              <div class="skeleton-table-row mt-2"></div>
+              <div class="skeleton-table-row mt-2"></div>
+            </div>
+          </div>
+        </div>
 
-    async function unenrollFromDetailBtn(courseId) {
-      if (!confirm('Unenroll from this course?')) return;
-      try {
-        await apiCall(`/courses/${courseId}/unenroll`, 'DELETE');
-        showToast('Unenrolled.');
-        studentEnrolledIds.delete(courseId);
-        loadStudentCourseDetail(courseId);
-      } catch (error) { showToast(error.message, 'error'); }
-    }
+        <!-- Two-column: Recent Results + Quick Links -->
+        <div class="grid-2 reveal">
+          <!-- Recent Test Results -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <h2 class="section-title">Recent Results</h2>
+              </div>
+              <div class="card-header-actions">
+                <a href="../tests/student-tests.html" class="btn btn-ghost btn-xs">View all</a>
+              </div>
+            </div>
+            <div class="card-body" id="results-list">
+              <div class="skeleton-table-row mt-2"></div>
+              <div class="skeleton-table-row mt-2"></div>
+              <div class="skeleton-table-row mt-2"></div>
+            </div>
+          </div>
 
-    function goBackFromDetail() {
-      const navId = lastStudentSection === 'my-courses' ? 'nav-my-courses' : 'nav-browse-courses';
-      switchSection(lastStudentSection, document.getElementById(navId));
-    }
-  </script>
+          <!-- Quick Links -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <h2 class="section-title">Quick Links</h2>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="quick-links">
+                <a href="../tests/take-test.html" class="quick-link">
+                  <span class="quick-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                  <span class="quick-link-label">Take a Test</span>
+                </a>
+                <a href="../courses/enrolled.html" class="quick-link">
+                  <span class="quick-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+                  <span class="quick-link-label">My Courses</span>
+                </a>
+                <a href="../leaderboard/leaderboard.html" class="quick-link">
+                  <span class="quick-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+                  <span class="quick-link-label">Leaderboard</span>
+                </a>
+                <a href="../forum/index.html" class="quick-link">
+                  <span class="quick-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+                  <span class="quick-link-label">Forum</span>
+                </a>
+                <a href="../assignments/student.html" class="quick-link">
+                  <span class="quick-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+                  <span class="quick-link-label">Assignments</span>
+                </a>
+                <a href="../profile/index.html" class="quick-link">
+                  <span class="quick-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                  <span class="quick-link-label">Profile</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div><!-- .main-area -->
+</div><!-- .app-shell -->
+
+<div id="toast-container"></div>
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+
+requireAuth('student');
+
+const user = getUser();
+
+// ── Populate sidebar & greeting ─────────────────────────────
+(function seedUserUI() {
+  if (!user) return;
+  const avtEl  = document.getElementById('sidebar-avatar');
+  const nameEl = document.getElementById('sidebar-name');
+  if (avtEl)  avtEl.textContent  = initials(user.fullName || '?');
+  if (nameEl) nameEl.textContent = user.fullName || 'Student';
+
+  const gAvt = document.getElementById('greeting-avatar');
+  if (gAvt) gAvt.textContent = initials(user.fullName || '?');
+
+  const hour = new Date().getHours();
+  const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const gTitle = document.getElementById('greeting-title');
+  if (gTitle) gTitle.textContent = `Good ${part}, ${(user.fullName || '').split(' ')[0]}!`;
+})();
+
+// ── Logout ──────────────────────────────────────────────────
+document.getElementById('logout-btn').addEventListener('click', () => {
+  confirmDialog({
+    title: 'Sign Out',
+    message: 'Are you sure you want to sign out?',
+    type: 'warning',
+    confirmLabel: 'Sign out',
+    onConfirm: logout,
+  });
+});
+
+// ── Notifications bell ──────────────────────────────────────
+async function loadUnreadCount() {
+  try {
+    const data = await apiCall('/notifications/unread-count');
+    const count = data?.count || 0;
+    if (count > 0) document.getElementById('notif-dot').hidden = false;
+  } catch { /* non-critical */ }
+}
+async function loadMsgCount() {
+  try {
+    const data = await apiCall('/messages/unread-count');
+    const count = data?.count || 0;
+    if (count > 0) { document.getElementById('msg-dot').hidden = false; const b = document.getElementById('msg-badge'); if(b){b.hidden=false;b.textContent=count>9?'9+':count;} }
+  } catch { /* non-critical */ }
+}
+document.getElementById('notif-btn').addEventListener('click', () => { window.location.href = '../notifications/index.html'; });
+document.getElementById('msg-topbar-btn').addEventListener('click', () => { window.location.href = '../messages/index.html'; });
+
+// ── Enrolled courses stat ───────────────────────────────────
+async function loadCourses() {
+  try {
+    const data = await apiCall('/courses/enrolled');
+    const courses = Array.isArray(data) ? data : (data?.courses || []);
+    return courses.length;
+  } catch { return 0; }
+}
+
+// ── Pending assignments ─────────────────────────────────────
+async function loadAssignments() {
+  if (!user?._id) return [];
+  try {
+    const data = await apiCall(`/assignments/student/${user._id}`);
+    return Array.isArray(data) ? data : (data?.assignments || []);
+  } catch { return []; }
+}
+
+// ── Recent attempts ─────────────────────────────────────────
+async function loadAttempts() {
+  try {
+    const data = await apiCall('/attempts/my-attempts');
+    const list  = Array.isArray(data) ? data : (data?.attempts || []);
+    return list.slice(0, 5);
+  } catch { return []; }
+}
+
+// ── Timetable ───────────────────────────────────────────────
+async function loadClasses() {
+  if (!user?._id) return [];
+  try {
+    const data = await apiCall(`/timetable/student/${user._id}`);
+    const list  = Array.isArray(data) ? data : (data?.entries || []);
+    const now   = new Date();
+    return list
+      .filter(e => new Date(e.date) >= now)
+      .sort((a, b) => new Date(a.date) - new Date(b.date))
+      .slice(0, 4);
+  } catch { return []; }
+}
+
+// ── Render stat cards ───────────────────────────────────────
+function renderStats(xp, streak, courseCount, pendingCount) {
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card reveal">
+      <div class="stat-card-header">
+        <span class="stat-card-label">Total XP</span>
+        <div class="stat-card-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+      </div>
+      <div class="stat-card-value">${formatNumber(xp || 0)}</div>
+    </div>
+
+    <div class="stat-card reveal">
+      <div class="stat-card-header">
+        <span class="stat-card-label">Streak</span>
+        <div class="stat-card-icon warning">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+      </div>
+      <div class="stat-card-value">${streak || 0}</div>
+      <div class="stat-card-delta up">days attended</div>
+    </div>
+
+    <div class="stat-card reveal">
+      <div class="stat-card-header">
+        <span class="stat-card-label">Courses</span>
+        <div class="stat-card-icon success">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+      </div>
+      <div class="stat-card-value">${courseCount}</div>
+      <div class="stat-card-delta">enrolled</div>
+    </div>
+
+    <div class="stat-card reveal">
+      <div class="stat-card-header">
+        <span class="stat-card-label">Pending</span>
+        <div class="stat-card-icon ${pendingCount > 0 ? 'error' : ''}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+      </div>
+      <div class="stat-card-value">${pendingCount}</div>
+      <div class="stat-card-delta ${pendingCount > 0 ? 'down' : ''}">assignments due</div>
+    </div>
+  `;
+  initReveal();
+}
+
+// ── Render classes ──────────────────────────────────────────
+function renderClasses(entries) {
+  const el = document.getElementById('classes-list');
+  if (!entries.length) {
+    el.innerHTML = `<div class="empty-compact">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <p>No upcoming classes</p></div>`;
+    return;
+  }
+  el.innerHTML = entries.map(e => {
+    const d    = new Date(e.date);
+    const day  = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const isOnline = e.type === 'online';
+    return `<div class="class-row">
+      <div class="class-time-col">
+        <span class="class-time-start">${escapeHtml(e.startTime || '--:--')}</span>
+        <span class="class-time-end">${day}</span>
+      </div>
+      <span class="class-dot ${isOnline ? 'class-dot-online' : 'class-dot-offline'}"></span>
+      <div class="class-info">
+        <div class="class-topic">${escapeHtml(e.topic || 'Class')}</div>
+        <div class="class-meta">${isOnline ? 'Online' : escapeHtml(e.offline?.venue || 'Offline')}
+          ${e.batch ? ' · ' + escapeHtml(e.batch) : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Render assignments ──────────────────────────────────────
+function renderAssignments(list) {
+  const el  = document.getElementById('assignments-list');
+  const sub = document.getElementById('asn-sub');
+  const now = Date.now();
+
+  const pending = list.filter(a => a.status === 'published');
+  if (sub) sub.textContent = `${pending.length} pending`;
+
+  if (!pending.length) {
+    el.innerHTML = `<div class="empty-compact">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <p>All caught up!</p></div>`;
+    return;
+  }
+
+  el.innerHTML = pending.slice(0, 4).map(a => {
+    const due      = a.deadline ? new Date(a.deadline) : null;
+    const dueStr   = due ? formatDate(a.deadline) : 'No deadline';
+    const overdue  = due && due.getTime() < now;
+    return `<div class="asn-row">
+      <div class="asn-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <div class="asn-info">
+        <div class="asn-title">${escapeHtml(a.title)}</div>
+        <div class="asn-due ${overdue ? 'overdue' : ''}">${overdue ? '⚠ Overdue — ' : 'Due '}${dueStr}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Render results ──────────────────────────────────────────
+function renderResults(attempts) {
+  const el = document.getElementById('results-list');
+  if (!attempts.length) {
+    el.innerHTML = `<div class="empty-compact">
+      <svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+      <p>No test results yet</p></div>`;
+    return;
+  }
+  el.innerHTML = attempts.slice(0, 5).map(a => {
+    const pending = a.isPendingManual;
+    const pct     = a.scorePercent != null ? Math.round(a.scorePercent) : null;
+    const cls     = pending ? '' : pct >= 60 ? 'score-pass' : pct >= 40 ? 'score-avg' : 'score-fail';
+    const label   = pending ? '…' : pct != null ? `${pct}%` : '—';
+    return `<div class="result-row">
+      <div class="result-score-badge ${cls}">${escapeHtml(label)}</div>
+      <div class="result-info">
+        <div class="result-name">${escapeHtml(a.testId?.testName || a.testName || 'Test')}</div>
+        <div class="result-meta ${pending ? 'result-pending' : ''}">
+          ${pending ? 'Awaiting grading' : (a.submittedAt ? formatRelative(a.submittedAt) : '—')}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Main init ───────────────────────────────────────────────
+async function init() {
+  // Load everything in parallel
+  const [courseCount, assignments, attempts, classes] = await Promise.all([
+    loadCourses(),
+    loadAssignments(),
+    loadAttempts(),
+    loadClasses(),
+  ]);
+
+  // User data from localStorage (fast)
+  const xp     = user?.xp || 0;
+  const streak = user?.currentStreak || 0;
+
+  // Streak chip
+  if (streak > 0) {
+    const chip = document.getElementById('streak-chip');
+    const cnt  = document.getElementById('streak-count');
+    if (chip) chip.hidden = false;
+    if (cnt)  cnt.textContent = streak;
+  }
+
+  renderStats(xp, streak, courseCount, assignments.filter(a => a.status === 'published').length);
+  renderClasses(classes);
+  renderAssignments(assignments);
+  renderResults(attempts);
+
+  loadUnreadCount();
+  loadMsgCount();
+  initReveal();
+}
+
+init().catch(err => { toast(err.message, 'error'); });
+</script>
 </body>
 </html>

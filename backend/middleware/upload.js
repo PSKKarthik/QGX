@@ -79,4 +79,35 @@ const submissionUpload = multer({
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 
-module.exports = { uploadMaterial, submissionUpload, getMaterialType };
+// ===================== COURSE THUMBNAIL UPLOAD =====================
+const THUMBNAIL_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+
+const thumbnailStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const dir = path.join(__dirname, '..', 'uploads', 'thumbnails');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    cb(null, dir);
+  },
+  filename: (req, file, cb) => {
+    const uuid = crypto.randomUUID();
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `thumb_${uuid}${ext}`);
+  },
+});
+
+function thumbnailFilter(req, file, cb) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (THUMBNAIL_EXTENSIONS.includes(ext)) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only image files (jpg, png, webp, gif) are allowed for thumbnails.'), false);
+  }
+}
+
+const thumbnailUpload = multer({
+  storage: thumbnailStorage,
+  fileFilter: thumbnailFilter,
+  limits: { fileSize: 2 * 1024 * 1024 }, // 2 MB max
+});
+
+module.exports = { uploadMaterial, submissionUpload, getMaterialType, thumbnailUpload };

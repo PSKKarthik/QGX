@@ -1,4 +1,5 @@
 const Batch = require('../models/Batch');
+const logger = require('../config/logger');
 const User = require('../models/User');
 
 // ==================== GET ALL BATCHES ====================
@@ -16,11 +17,12 @@ exports.getAllBatches = async (req, res) => {
     const batches = await Batch.find(filter)
       .populate('coordinators', 'fullName qgxId email')
       .populate('metadata.classRepresentatives', 'fullName qgxId')
-      .sort({ year: -1, department: 1 });
+      .sort({ year: -1, department: 1 })
+      .lean();
     
     res.json({ batches });
   } catch (error) {
-    console.error('Get batches error:', error);
+    logger.error('Get batches error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -50,7 +52,7 @@ exports.getBatchById = async (req, res) => {
       studentCount: students.length
     });
   } catch (error) {
-    console.error('Get batch error:', error);
+    logger.error('Get batch error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -122,7 +124,7 @@ exports.createBatch = async (req, res) => {
       batch
     });
   } catch (error) {
-    console.error('Create batch error:', error);
+    logger.error('Create batch error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -173,7 +175,7 @@ exports.updateBatch = async (req, res) => {
       batch
     });
   } catch (error) {
-    console.error('Update batch error:', error);
+    logger.error('Update batch error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -215,7 +217,7 @@ exports.deleteBatch = async (req, res) => {
       message: `Batch ${batch.batchId} deleted successfully`
     });
   } catch (error) {
-    console.error('Delete batch error:', error);
+    logger.error('Delete batch error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -255,7 +257,7 @@ exports.getBatchStats = async (req, res) => {
       yearStats
     });
   } catch (error) {
-    console.error('Batch stats error:', error);
+    logger.error('Batch stats error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -297,7 +299,7 @@ exports.assignStudentsToBatch = async (req, res) => {
       assignedCount: result.modifiedCount
     });
   } catch (error) {
-    console.error('Assign students error:', error);
+    logger.error('Assign students error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -340,7 +342,7 @@ exports.removeStudentsFromBatch = async (req, res) => {
       removedCount: result.modifiedCount
     });
   } catch (error) {
-    console.error('Remove students error:', error);
+    logger.error('Remove students error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -353,7 +355,7 @@ exports.getDepartments = async (req, res) => {
     
     res.json({ departments: departments.sort() });
   } catch (error) {
-    console.error('Get departments error:', error);
+    logger.error('Get departments error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -393,7 +395,7 @@ exports.bulkCreateBatches = async (req, res) => {
       errors
     });
   } catch (error) {
-    console.error('Bulk create batches error:', error);
+    logger.error('Bulk create batches error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

@@ -1,4 +1,5 @@
 const Attempt = require('../models/Attempt');
+const logger = require('../config/logger');
 const Test = require('../models/Test');
 const User = require('../models/User');
 const QRCode = require('qrcode');
@@ -7,7 +8,7 @@ const QRCode = require('qrcode');
 exports.generateQRCode = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const test = await Test.findById(testId);
     if (!test) {
@@ -42,7 +43,7 @@ exports.generateQRCode = async (req, res) => {
       shareableLink: qrData
     });
   } catch (error) {
-    console.error('Error generating QR code:', error);
+    logger.error('Error generating QR code:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -52,7 +53,7 @@ exports.uploadWebcamPhoto = async (req, res) => {
   try {
     const { attemptId } = req.params;
     const { photoDataURL } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     if (!photoDataURL) {
       return res.status(400).json({ message: 'Photo data is required' });
@@ -90,7 +91,7 @@ exports.uploadWebcamPhoto = async (req, res) => {
       photoCount: attempt.webcamPhotos.length
     });
   } catch (error) {
-    console.error('Error uploading webcam photo:', error);
+    logger.error('Error uploading webcam photo:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -100,7 +101,7 @@ exports.flagWebcamPhoto = async (req, res) => {
   try {
     const { attemptId, photoIndex } = req.params;
     const { flagged, reason } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId).populate('testId');
     
@@ -128,7 +129,7 @@ exports.flagWebcamPhoto = async (req, res) => {
       photo: attempt.webcamPhotos[photoIndex]
     });
   } catch (error) {
-    console.error('Error flagging photo:', error);
+    logger.error('Error flagging photo:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -137,10 +138,10 @@ exports.flagWebcamPhoto = async (req, res) => {
 exports.getRedAlerts = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const test = await Test.findById(testId)
-      .populate('redAlerts.studentId', 'name qgxId email')
+      .populate('redAlerts.studentId', 'fullName qgxId email')
       .populate('redAlerts.attemptId');
     
     if (!test) {
@@ -156,7 +157,7 @@ exports.getRedAlerts = async (req, res) => {
       redAlerts: test.redAlerts.map(alert => ({
         student: {
           id: alert.studentId._id,
-          name: alert.studentId.name,
+          name: alert.studentId.fullName,
           qgxId: alert.studentId.qgxId,
           email: alert.studentId.email
         },
@@ -167,7 +168,7 @@ exports.getRedAlerts = async (req, res) => {
       total: test.redAlerts.length
     });
   } catch (error) {
-    console.error('Error fetching red alerts:', error);
+    logger.error('Error fetching red alerts:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -176,11 +177,11 @@ exports.getRedAlerts = async (req, res) => {
 exports.getAntiCheatReport = async (req, res) => {
   try {
     const { attemptId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId)
       .populate('testId')
-      .populate('studentId', 'name qgxId email');
+      .populate('studentId', 'fullName qgxId email');
     
     if (!attempt) {
       return res.status(404).json({ message: 'Attempt not found' });
@@ -241,7 +242,7 @@ exports.getAntiCheatReport = async (req, res) => {
     
     res.json(report);
   } catch (error) {
-    console.error('Error generating anti-cheat report:', error);
+    logger.error('Error generating anti-cheat report:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -276,7 +277,7 @@ function determineOverallRisk(attempt) {
 exports.getAntiCheatSummary = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const test = await Test.findById(testId);
     if (!test) {
@@ -291,7 +292,7 @@ exports.getAntiCheatSummary = async (req, res) => {
     const attempts = await Attempt.find({ 
       testId, 
       submittedAt: { $ne: null } 
-    }).populate('studentId', 'name qgxId');
+    }).populate('studentId', 'fullName qgxId');
     
     const summary = {
       totalAttempts: attempts.length,
@@ -318,7 +319,7 @@ exports.getAntiCheatSummary = async (req, res) => {
     
     res.json(summary);
   } catch (error) {
-    console.error('Error generating anti-cheat summary:', error);
+    logger.error('Error generating anti-cheat summary:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

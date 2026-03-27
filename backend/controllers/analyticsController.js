@@ -1,4 +1,5 @@
 const Attendance = require('../models/Attendance');
+const logger = require('../config/logger');
 const TimetableEntry = require('../models/TimetableEntry');
 const User = require('../models/User');
 const Feedback = require('../models/Feedback');
@@ -130,7 +131,7 @@ exports.getAttendanceOverview = async (req, res) => {
       trendData
     });
   } catch (error) {
-    console.error('Get attendance overview error:', error);
+    logger.error('Get attendance overview error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -206,7 +207,7 @@ exports.getBatchComparison = async (req, res) => {
 
     res.json({ batchData });
   } catch (error) {
-    console.error('Get batch comparison error:', error);
+    logger.error('Get batch comparison error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -292,7 +293,7 @@ exports.getStudentEngagement = async (req, res) => {
 
     res.json({
       studentId,
-      studentName: student.name,
+      studentName: student.fullName,
       batch: student.batch,
       xp: student.xp,
       currentStreak: student.currentStreak || 0,
@@ -311,7 +312,7 @@ exports.getStudentEngagement = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Get student engagement error:', error);
+    logger.error('Get student engagement error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -343,7 +344,7 @@ exports.getFeedbackAnalytics = async (req, res) => {
 
     // Get all feedback
     const feedbacks = await Feedback.find({ entryId: { $in: entryIds } })
-      .populate('studentId', 'name batch')
+      .populate('studentId', 'fullName batch')
       .sort({ createdAt: -1 });
 
     // Calculate rating distribution
@@ -408,7 +409,7 @@ exports.getFeedbackAnalytics = async (req, res) => {
       }))
     });
   } catch (error) {
-    console.error('Get feedback analytics error:', error);
+    logger.error('Get feedback analytics error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -420,7 +421,7 @@ exports.getClassPerformance = async (req, res) => {
 
     const entry = await TimetableEntry.findOne({ entryId })
       .populate('courseId', 'courseName courseCode')
-      .populate('teacherId', 'name email');
+      .populate('teacherId', 'fullName email');
 
     if (!entry) {
       return res.status(404).json({ message: 'Class not found' });
@@ -428,9 +429,8 @@ exports.getClassPerformance = async (req, res) => {
 
     // Get attendances
     const attendances = await Attendance.find({ entryId })
-      .populate('studentId', 'name email batch');
+      .populate('studentId', 'fullName email batch');
 
-    // Count students in batch
     const totalStudents = await User.countDocuments({
       batch: entry.batch,
       role: 'student',
@@ -455,9 +455,7 @@ exports.getClassPerformance = async (req, res) => {
 
     // Get feedback
     const feedbacks = await Feedback.find({ entryId })
-      .populate('studentId', 'name');
-
-    const feedbackCount = feedbacks.length;
+      .populate('studentId', 'fullName');
     const avgFeedbackRating = feedbackCount > 0
       ? (feedbacks.reduce((sum, fb) => sum + fb.rating, 0) / feedbackCount).toFixed(2)
       : null;
@@ -492,7 +490,7 @@ exports.getClassPerformance = async (req, res) => {
         onTime,
         firstToJoin: firstToJoin.length > 0 ? {
           count: firstToJoin.length,
-          student: firstToJoin[0].studentId?.name
+          student: firstToJoin[0].studentId?.fullName
         } : null
       },
       xp: {
@@ -503,7 +501,7 @@ exports.getClassPerformance = async (req, res) => {
         count: feedbackCount,
         avgRating: avgFeedbackRating ? parseFloat(avgFeedbackRating) : null,
         feedbacks: feedbacks.map(fb => ({
-          studentName: fb.anonymous ? 'Anonymous' : fb.studentId?.name,
+          studentName: fb.anonymous ? 'Anonymous' : fb.studentId?.fullName,
           rating: fb.rating,
           comment: fb.comment,
           teacherResponse: fb.teacherResponse,
@@ -514,7 +512,7 @@ exports.getClassPerformance = async (req, res) => {
         queriesAsked: queries
       },
       studentList: attendances.map(a => ({
-        name: a.studentId?.name,
+        name: a.studentId?.fullName,
         email: a.studentId?.email,
         markedAt: a.markedAt,
         lateJoinMinutes: a.lateJoinMinutes,
@@ -523,7 +521,7 @@ exports.getClassPerformance = async (req, res) => {
       }))
     });
   } catch (error) {
-    console.error('Get class performance error:', error);
+    logger.error('Get class performance error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -551,14 +549,13 @@ exports.getExportData = async (req, res) => {
 
       const entries = await TimetableEntry.find(filter)
         .populate('courseId', 'courseName courseCode')
-        .populate('teacherId', 'name')
-        .sort({ date: -1 });
+        .populate('teacherId', 'fullName')
 
       const exportData = [];
 
       for (const entry of entries) {
         const attendances = await Attendance.find({ entryId: entry.entryId })
-          .populate('studentId', 'name email batch');
+          .populate('studentId', 'fullName email batch');
 
         const studentCount = await User.countDocuments({
           batch: entry.batch,
@@ -575,7 +572,7 @@ exports.getExportData = async (req, res) => {
           Date: entry.date.toISOString().split('T')[0],
           Topic: entry.topic,
           Course: entry.courseId?.courseName || 'N/A',
-          Teacher: entry.teacherId?.name || 'N/A',
+          Teacher: entry.teacherId?.fullName || 'N/A',
           Batch: entry.batch,
           'Start Time': entry.startTime,
           'End Time': entry.endTime,
@@ -626,7 +623,7 @@ exports.getExportData = async (req, res) => {
         const totalXP = attendances.reduce((sum, a) => sum + (a.xpAwarded || 0), 0);
 
         exportData.push({
-          Name: student.name,
+          Name: student.fullName,
           Email: student.email,
           Batch: student.batch,
           'Total Classes': totalClasses,
@@ -642,11 +639,44 @@ exports.getExportData = async (req, res) => {
       }
 
       res.json({ data: exportData });
+    } else if (type === 'timetable') {
+      // Full schedule export for the requesting teacher (or all for admin)
+      const filter = { isDeleted: false };
+      if (req.user.role !== 'admin') filter.teacherId = req.user.id;
+      if (batch) filter.batch = batch;
+      if (startDate && endDate) {
+        filter.date = { $gte: new Date(startDate), $lte: new Date(endDate) };
+      }
+
+      const entries = await TimetableEntry.find(filter)
+        .populate('courseId', 'courseName courseCode title')
+        .sort({ date: 1, startTime: 1 });
+
+      const exportData = entries.map(e => ({
+        'Entry ID': e.entryId,
+        Date: e.date ? e.date.toISOString().split('T')[0] : '',
+        'Start Time': e.startTime,
+        'End Time': e.endTime,
+        'Duration (mins)': e.durationMins,
+        Topic: e.topic,
+        Course: e.courseId?.courseName || e.courseId?.title || 'N/A',
+        'Course Code': e.courseId?.courseCode || 'N/A',
+        Batch: e.batch,
+        Type: e.type,
+        Venue: e.offline?.venue || 'N/A',
+        'Jitsi Room': e.online?.jitsiRoom || 'N/A',
+        'Meet URL': e.online?.meetUrl || 'N/A',
+        Status: e.isCancelled ? 'Cancelled' : e.isCompleted ? 'Completed' : 'Scheduled',
+        'XP Value': e.xpValue || 0,
+        Recurring: e.recurringSeriesId ? 'Yes' : 'No'
+      }));
+
+      res.json({ data: exportData });
     } else {
-      res.status(400).json({ message: 'Invalid export type. Use "attendance" or "student-detail"' });
+      res.status(400).json({ message: 'Invalid export type. Use "attendance", "student-detail", or "timetable"' });
     }
   } catch (error) {
-    console.error('Export data error:', error);
+    logger.error('Export data error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

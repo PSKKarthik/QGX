@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Results — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    .results-hero { background: var(--bg-raised); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--sp-8); text-align: center; margin-bottom: var(--sp-6); }
+    .score-circle { width: 140px; height: 140px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--sp-4); position: relative; background: var(--bg-surface); border: 8px solid var(--accent-subtle); }
+    .score-pct { font-size: 28px; font-weight: 800; color: var(--text-primary); }
+    .score-sub { font-size: var(--text-xs); color: var(--text-tertiary); }
+    .meta-row { display: flex; gap: var(--sp-6); justify-content: center; flex-wrap: wrap; margin-top: var(--sp-4); }
+    .meta-item { text-align: center; }
+    .meta-val { font-size: var(--text-lg); font-weight: 700; color: var(--text-primary); }
+    .meta-lbl { font-size: var(--text-xs); color: var(--text-tertiary); }
+    .section-title { font-weight: 700; color: var(--text-primary); margin-bottom: var(--sp-3); font-size: var(--text-base); }
+    .breakdown-row { display: flex; gap: var(--sp-3); align-items: center; margin-bottom: var(--sp-2); }
+    .bd-label { width: 90px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .bd-bar { flex: 1; height: 12px; background: var(--bg-overlay); border-radius: 99px; overflow: hidden; }
+    .bd-fill { height: 100%; border-radius: 99px; }
+    .bd-val { width: 60px; font-size: var(--text-sm); color: var(--text-secondary); text-align: right; }
+    .q-block { background: var(--bg-raised); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--sp-5); margin-bottom: var(--sp-4); }
+    .q-block.correct { border-color: var(--success); }
+    .q-block.wrong   { border-color: var(--error); }
+    .q-block.partial { border-color: #f59e0b; }
+    .q-num { font-size: var(--text-xs); color: var(--text-tertiary); margin-bottom: var(--sp-2); }
+    .q-text { font-size: var(--text-sm); color: var(--text-primary); margin-bottom: var(--sp-3); font-weight: 600; line-height: 1.6; }
+    .opt-list { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+    .opt { padding: 8px 12px; border-radius: var(--radius-default); font-size: var(--text-sm); border: 1.5px solid var(--border-subtle); color: var(--text-secondary); }
+    .opt.correct-opt { background: rgba(34,197,94,.12); border-color: var(--success); color: #22c55e; }
+    .opt.student-opt { background: rgba(239,68,68,.12); border-color: var(--error); color: #ef4444; }
+    .opt.student-opt.correct-opt { background: rgba(34,197,94,.12); border-color: var(--success); color: #22c55e; }
+    .answer-box { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-default); padding: var(--sp-3); font-size: var(--text-sm); color: var(--text-secondary); white-space: pre-wrap; word-break: break-all; }
+    .answer-box.correct-ans { border-color: var(--success); }
+    .q-score-row { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border-subtle); }
+    .q-feedback { font-size: var(--text-sm); color: var(--text-secondary); font-style: italic; }
+    .pending-grade { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: rgba(245,158,11,.15); border-radius: 99px; font-size: var(--text-xs); color: #f59e0b; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header"><a href="../dashboard/student.html" class="sidebar-brand">QGX</a>
+      <button class="icon-btn sidebar-close" onclick="document.getElementById('sidebar').classList.remove('open');document.querySelector('.sidebar-overlay').classList.remove('active')"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="../dashboard/student.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></a>
+      <a class="nav-item" href="student-tests.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Tests</span></a>
+      <a class="nav-item" href="../assignments/student.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Assignments</span></a>
+      <a class="nav-item" href="../courses/enrolled.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Courses</span></a>
+      <a class="nav-item" href="../timetable/student.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Timetable</span></a>
+      <a class="nav-item" href="../leaderboard/leaderboard.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><polyline points="17 10 12 3 7 10"/><polyline points="17 21 12 14 7 21"/></svg><span>Leaderboard</span></a>
+    </nav>
+  </aside>
+  <div class="sidebar-overlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+  <div class="main-area" id="main-area">
+    <header class="topbar">
+      <button class="icon-btn sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.querySelector('.sidebar-overlay').classList.toggle('active')"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <span class="topbar-title">Test Results</span>
+    </header>
+    <main class="main-content"><div class="content-container">
+      <div id="page-content">
+        <div class="skeleton" style="height:280px;border-radius:var(--radius-card);margin-bottom:var(--sp-4)"></div>
+        <div class="skeleton" style="height:120px;border-radius:var(--radius-card);margin-bottom:var(--sp-4)"></div>
+        <div class="skeleton" style="height:200px;border-radius:var(--radius-card)"></div>
+      </div>
+    </div></main>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+requireAuth('student');
+
+const params = new URLSearchParams(location.search);
+const ATTEMPT_ID = params.get('attemptId');
+if (!ATTEMPT_ID) { location.href = 'student-tests.html'; }
+
+async function load() {
+  try {
+    const data = await apiCall(`/attempts/${ATTEMPT_ID}/review`);
+    render(data);
+  } catch (e) { toast(e.message, 'error'); document.getElementById('page-content').innerHTML = `<div style="text-align:center;padding:var(--sp-12);color:var(--text-tertiary)">${escapeHtml(e.message)}</div>`; }
+}
+
+function pctColor(pct) { return pct >= 75 ? '#22c55e' : pct >= 50 ? '#f59e0b' : '#ef4444'; }
+function gradeLetter(pct) { return pct >= 90 ? 'A+' : pct >= 80 ? 'A' : pct >= 70 ? 'B' : pct >= 60 ? 'C' : pct >= 50 ? 'D' : 'F'; }
+
+function render(data) {
+  const attempt   = data.attempt || data;
+  const questions = data.questions || data.review || [];
+  const score     = attempt.score ?? attempt.totalMarksObtained ?? 0;
+  const total     = attempt.totalMarks ?? attempt.test?.totalMarks ?? 0;
+  const pct       = total ? Math.round(score / total * 100) : 0;
+  const color     = pctColor(pct);
+  const grade     = gradeLetter(pct);
+  const isPending = attempt.status === 'submitted';
+
+  const correctCount = questions.filter(q => q.isCorrect).length;
+  const wrongCount   = questions.filter(q => q.isCorrect === false && !q.requiresManualGrading).length;
+  const pendingCount = questions.filter(q => q.requiresManualGrading).length;
+
+  document.getElementById('page-content').innerHTML = `
+    <div style="margin-bottom:var(--sp-4)"><a href="student-tests.html" class="btn btn-secondary btn-sm">← Back to Tests</a></div>
+    <div class="results-hero">
+      <div class="score-circle" style="border-color:${color}">
+        <div style="text-align:center">
+          <div class="score-pct" style="color:${color}">${pct}%</div>
+          <div class="score-sub">${score}/${total}</div>
+        </div>
+      </div>
+      <div style="font-size:var(--text-xl);font-weight:800;color:var(--text-primary);margin-bottom:var(--sp-2)">${escapeHtml(attempt.test?.testName||attempt.testName||'Test Result')}</div>
+      ${isPending ? '<div class="pending-grade">⏳ Awaiting manual grading — final score may change</div>' : `<span class="badge badge-${grade==='F'||grade==='D'?grade==='F'?'danger':'warning':'success'}" style="font-size:1rem;padding:4px 16px">Grade: ${grade}</span>`}
+      <div class="meta-row">
+        <div class="meta-item"><div class="meta-val" style="color:#22c55e">${correctCount}</div><div class="meta-lbl">Correct</div></div>
+        <div class="meta-item"><div class="meta-val" style="color:#ef4444">${wrongCount}</div><div class="meta-lbl">Wrong</div></div>
+        ${pendingCount ? `<div class="meta-item"><div class="meta-val" style="color:#f59e0b">${pendingCount}</div><div class="meta-lbl">Pending</div></div>` : ''}
+        <div class="meta-item"><div class="meta-val">${attempt.timeTaken ? Math.ceil(attempt.timeTaken/60)+'m' : '—'}</div><div class="meta-lbl">Time</div></div>
+        <div class="meta-item"><div class="meta-val">${attempt.rank ?? '—'}</div><div class="meta-lbl">Rank</div></div>
+      </div>
+    </div>
+    <div class="card" style="padding:var(--sp-5);margin-bottom:var(--sp-6)">
+      <div class="section-title">Score Breakdown</div>
+      <div class="breakdown-row"><span class="bd-label">Correct</span><div class="bd-bar"><div class="bd-fill" style="width:${questions.length?correctCount/questions.length*100:0}%;background:#22c55e"></div></div><span class="bd-val" style="color:#22c55e">${correctCount}/${questions.length}</span></div>
+      <div class="breakdown-row"><span class="bd-label">Wrong</span><div class="bd-bar"><div class="bd-fill" style="width:${questions.length?wrongCount/questions.length*100:0}%;background:#ef4444"></div></div><span class="bd-val" style="color:#ef4444">${wrongCount}/${questions.length}</span></div>
+      ${pendingCount ? `<div class="breakdown-row"><span class="bd-label">Pending</span><div class="bd-bar"><div class="bd-fill" style="width:${pendingCount/questions.length*100}%;background:#f59e0b"></div></div><span class="bd-val" style="color:#f59e0b">${pendingCount}/${questions.length}</span></div>` : ''}
+    </div>
+    <h2 class="section-title">Review Questions</h2>
+    <div>${questions.map((q, i) => renderQuestion(q, i)).join('')}</div>
+    <div style="margin-top:var(--sp-6);display:flex;gap:var(--sp-3);flex-wrap:wrap">
+      <a href="../leaderboard/leaderboard.html" class="btn btn-secondary">View Leaderboard</a>
+      <a href="student-tests.html" class="btn btn-primary">Back to Tests</a>
+    </div>`;
+}
+
+function renderQuestion(q, i) {
+  const statusClass = q.requiresManualGrading ? 'partial' : (q.isCorrect ? 'correct' : 'wrong');
+  const statusLabel = q.requiresManualGrading ? 'Pending Review' : (q.isCorrect ? 'Correct' : 'Wrong');
+  const statusColor = q.requiresManualGrading ? '#f59e0b' : (q.isCorrect ? '#22c55e' : '#ef4444');
+  const marksObtained = q.marksAwarded ?? (q.isCorrect ? (q.marks||1) : 0);
+  const type = q.questionType;
+  let answerHTML = '';
+
+  if (type === 'mcq' || type === 'msq' || type === 'image') {
+    const studentSel = Array.isArray(q.studentAnswer) ? q.studentAnswer : [q.studentAnswer].filter(Boolean);
+    const correctSel = Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer].filter(Boolean);
+    answerHTML = `<div class="opt-list">${(q.options||[]).map(opt => {
+      const key = opt._id || opt.value || opt;
+      const isC = correctSel.includes(key); const isS = studentSel.includes(key);
+      const cls = isS && isC ? 'correct-opt student-opt' : isC ? 'correct-opt' : isS ? 'student-opt' : '';
+      return `<div class="opt ${cls}">${isC?'✓ ':''}${isS&&!isC?'✗ ':''}${escapeHtml(opt.text||opt||'')}</div>`;
+    }).join('')}</div>`;
+  } else if (type === 'tf') {
+    const student = (q.studentAnswer??'').toString().toLowerCase();
+    const correct = (q.correctAnswer??'').toString().toLowerCase();
+    ['true','false'].forEach(v => {
+      const isC = correct===v; const isS = student===v;
+      answerHTML += `<div class="opt ${isS&&isC?'correct-opt student-opt':isC?'correct-opt':isS?'student-opt':''}" style="display:inline-block;margin-right:8px;width:100px;text-align:center">${v.charAt(0).toUpperCase()+v.slice(1)}</div>`;
+    });
+    answerHTML = `<div style="margin-bottom:var(--sp-2)">${answerHTML}</div>`;
+  } else if (type === 'blanks') {
+    const blanks = Array.isArray(q.studentAnswer) ? q.studentAnswer : [];
+    const correct = Array.isArray(q.correctAnswer) ? q.correctAnswer : [];
+    answerHTML = blanks.map((b,j) => `<div class="answer-box ${(b||'').toLowerCase()===(correct[j]||'').toLowerCase()?'correct-ans':''}" style="margin-bottom:var(--sp-2)">${escapeHtml(b||'(blank)')}</div>`).join('')
+      + `<div style="font-size:var(--text-sm);color:var(--text-tertiary)">Correct: ${correct.map(c=>`<strong>${escapeHtml(c)}</strong>`).join(', ')}</div>`;
+  } else {
+    const student = q.studentAnswer || q.textAnswer || '(no answer)';
+    const correct = q.correctAnswer || '';
+    answerHTML = `<div class="answer-box" style="margin-bottom:var(--sp-2)">${escapeHtml(student)}</div>`
+      + (correct && !q.requiresManualGrading ? `<div class="answer-box correct-ans">${escapeHtml(correct)}</div>` : '');
+  }
+
+  return `<div class="q-block ${statusClass}">
+    <div class="q-num">Q${i+1} · ${(type||'').toUpperCase()} · ${q.marks||1} mark${(q.marks||1)!==1?'s':''}</div>
+    <div class="q-text">${escapeHtml(q.question||q.questionText||'')}</div>
+    ${type==='image'&&q.imageUrl?`<img src="${escapeHtml(q.imageUrl)}" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:var(--radius-default);margin-bottom:var(--sp-3)" alt="Question image">` : ''}
+    ${answerHTML}
+    <div class="q-score-row">
+      <div class="q-feedback">${q.feedback ? escapeHtml(q.feedback) : ''}</div>
+      <div style="font-weight:700;color:${statusColor}">${statusLabel} · ${marksObtained}/${q.marks||1}</div>
+    </div>
+  </div>`;
+}
+
+initSidebar();
+load();
+</script>
+</body>
+</html>

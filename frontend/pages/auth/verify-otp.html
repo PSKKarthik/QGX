@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Email — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/form.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    body { background: var(--bg-base); }
+
+    .auth-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .auth-bg::before {
+      content: '';
+      position: absolute;
+      top: -25%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.09) 0%, transparent 65%);
+    }
+
+    .auth-main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--sp-6) var(--sp-4);
+    }
+
+    .auth-wrap {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      animation: page-in var(--dur-deliberate) var(--ease-spring) both;
+    }
+
+    .auth-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-8);
+      box-shadow: var(--shadow-floating);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-7);
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: var(--radius-default);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: var(--weight-semibold);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: var(--text-md);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    /* ── Mail icon ─────────────────────────────────────────── */
+    .otp-icon {
+      width: 52px;
+      height: 52px;
+      background: var(--accent-subtle);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-text);
+      margin-bottom: var(--sp-5);
+    }
+
+    .auth-title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      margin-bottom: var(--sp-2);
+    }
+    .auth-sub {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      line-height: var(--leading-normal);
+      margin-bottom: var(--sp-6);
+    }
+    .auth-sub strong {
+      color: var(--text-primary);
+      font-weight: var(--weight-medium);
+    }
+
+    /* ── OTP boxes ─────────────────────────────────────────── */
+    .otp-group {
+      display: flex;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-5);
+      justify-content: center;
+    }
+
+    .otp-box {
+      width: 52px;
+      height: 56px;
+      background: var(--bg-overlay);
+      border: 1.5px solid var(--border-default);
+      border-radius: var(--radius-default);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      caret-color: var(--accent);
+      transition: border-color var(--dur-fast) var(--ease-out),
+                  box-shadow var(--dur-fast) var(--ease-out),
+                  background var(--dur-fast) var(--ease-out);
+      outline: none;
+      cursor: text;
+    }
+    .otp-box:focus {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+      background: var(--bg-surface);
+    }
+    .otp-box.filled {
+      border-color: var(--border-strong);
+      background: var(--bg-surface);
+    }
+    .otp-box.error {
+      border-color: var(--error-border);
+      animation: field-shake 0.4s var(--ease-spring);
+    }
+
+    /* ── Resend section ───────────────────────────────────── */
+    .resend-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--sp-1);
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+      margin-top: var(--sp-4);
+    }
+    .resend-btn {
+      background: none;
+      border: none;
+      color: var(--accent-text);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      cursor: pointer;
+      padding: 0;
+      transition: opacity var(--dur-fast) var(--ease-out);
+    }
+    .resend-btn:disabled {
+      color: var(--text-tertiary);
+      cursor: not-allowed;
+    }
+    .resend-timer {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 400px) {
+      .otp-box { width: 42px; height: 48px; font-size: var(--text-md); }
+      .otp-group { gap: var(--sp-1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-bg" aria-hidden="true"></div>
+
+  <main class="auth-main">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="brand-mark" aria-hidden="true">Q</div>
+          <span class="brand-name">QGX</span>
+        </div>
+
+        <div class="otp-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+          </svg>
+        </div>
+
+        <h1 class="auth-title">Check your email</h1>
+        <p class="auth-sub">
+          We sent a 6-digit verification code to<br>
+          <strong id="email-display"></strong>
+        </p>
+
+        <div class="otp-group" role="group" aria-label="6-digit verification code">
+          <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-box" aria-label="Digit 1" autocomplete="one-time-code">
+          <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-box" aria-label="Digit 2">
+          <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-box" aria-label="Digit 3">
+          <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-box" aria-label="Digit 4">
+          <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-box" aria-label="Digit 5">
+          <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-box" aria-label="Digit 6">
+        </div>
+
+        <button type="button" class="btn btn-primary btn-full" id="verify-btn" disabled>
+          Verify Email
+        </button>
+
+        <div class="resend-row">
+          <span>Didn't receive it?</span>
+          <button type="button" class="resend-btn" id="resend-btn">Resend code</button>
+          <span class="resend-timer" id="resend-timer" style="display:none"></span>
+        </div>
+      </div>
+
+      <p style="text-align:center;font-size:var(--text-sm);color:var(--text-tertiary);">
+        Wrong email?
+        <a href="register.html" style="color:var(--accent-text);text-decoration:none;font-weight:var(--weight-medium);">Go back</a>
+      </p>
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+  <script src="../../js/core.js"></script>
+  <script>
+    'use strict';
+
+    // ── Read params ────────────────────────────────────────────
+    const params = new URLSearchParams(location.search);
+    const emailParam  = params.get('email') || '';
+    const userIdParam = params.get('userId') || '';
+
+    // Display email safely
+    document.getElementById('email-display').textContent = emailParam;
+
+    // ── OTP boxes logic ────────────────────────────────────────
+    const boxes = Array.from(document.querySelectorAll('.otp-box'));
+    const verifyBtn = document.getElementById('verify-btn');
+
+    function getOtp() {
+      return boxes.map(b => b.value).join('');
+    }
+
+    function updateVerifyBtn() {
+      verifyBtn.disabled = getOtp().length < 6;
+    }
+
+    boxes.forEach((box, i) => {
+      box.addEventListener('input', (e) => {
+        // Strip non-digits and allow only one
+        const digit = e.target.value.replace(/\D/g, '').slice(-1);
+        e.target.value = digit;
+        e.target.classList.toggle('filled', !!digit);
+
+        if (digit && i < boxes.length - 1) {
+          boxes[i + 1].focus();
+        }
+        updateVerifyBtn();
+
+        // Auto-submit when all filled
+        if (getOtp().length === 6) {
+          verifyBtn.focus();
+        }
+      });
+
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace') {
+          if (!box.value && i > 0) {
+            boxes[i - 1].value = '';
+            boxes[i - 1].classList.remove('filled');
+            boxes[i - 1].focus();
+            updateVerifyBtn();
+          }
+        }
+        // Block non-digit keys except navigation
+        if (
+          !/^\d$/.test(e.key) &&
+          !['Backspace', 'Tab', 'ArrowLeft', 'ArrowRight', 'Delete', 'Enter'].includes(e.key) &&
+          !e.ctrlKey && !e.metaKey
+        ) {
+          e.preventDefault();
+        }
+      });
+
+      box.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const text = (e.clipboardData || window.clipboardData)
+          .getData('text')
+          .replace(/\D/g, '')
+          .slice(0, 6);
+        boxes.forEach((b, idx) => {
+          b.value = text[idx] || '';
+          b.classList.toggle('filled', !!b.value);
+        });
+        const lastFilled = Math.min(text.length, boxes.length) - 1;
+        if (lastFilled >= 0) boxes[lastFilled].focus();
+        updateVerifyBtn();
+      });
+
+      box.addEventListener('focus', () => box.select());
+    });
+
+    // Focus first box on load
+    boxes[0].focus();
+
+    // ── Verify ─────────────────────────────────────────────────
+    verifyBtn.addEventListener('click', async () => {
+      const otp = getOtp();
+      if (otp.length < 6) return;
+
+      verifyBtn.classList.add('loading');
+      verifyBtn.disabled = true;
+
+      // Clear error state
+      boxes.forEach(b => b.classList.remove('error'));
+
+      try {
+        await apiCall('/auth/verify-email', 'POST', {
+          userId: userIdParam,
+          otp,
+        }, { skipAuth: true });
+
+        toast('Email verified! You can now sign in.', 'success');
+        setTimeout(() => {
+          window.location.href = 'login.html';
+        }, 1200);
+      } catch (err) {
+        boxes.forEach(b => b.classList.add('error'));
+        toast(err.message, 'error');
+        verifyBtn.classList.remove('loading');
+        verifyBtn.disabled = false;
+      }
+    });
+
+    // ── Resend with cooldown ───────────────────────────────────
+    const resendBtn   = document.getElementById('resend-btn');
+    const resendTimer = document.getElementById('resend-timer');
+    let countdownId   = null;
+
+    function startResendCooldown(seconds) {
+      resendBtn.disabled = true;
+      resendBtn.style.display = 'none';
+      resendTimer.style.display = '';
+
+      let remaining = seconds;
+      resendTimer.textContent = `Resend in ${remaining}s`;
+
+      countdownId = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          clearInterval(countdownId);
+          resendBtn.disabled = false;
+          resendBtn.style.display = '';
+          resendTimer.style.display = 'none';
+        } else {
+          resendTimer.textContent = `Resend in ${remaining}s`;
+        }
+      }, 1000);
+    }
+
+    resendBtn.addEventListener('click', async () => {
+      resendBtn.disabled = true;
+      try {
+        await apiCall('/auth/resend-otp', 'POST', { userId: userIdParam }, { skipAuth: true });
+        toast('Verification code sent again.', 'info');
+        startResendCooldown(60);
+        // Clear boxes
+        boxes.forEach(b => { b.value = ''; b.classList.remove('filled', 'error'); });
+        updateVerifyBtn();
+        boxes[0].focus();
+      } catch (err) {
+        toast(err.message, 'error');
+        resendBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

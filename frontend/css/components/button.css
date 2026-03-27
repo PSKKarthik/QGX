@@ -1,0 +1,281 @@
+/* ============================================================
+   QGX Design System — Button Component
+   Signature: fill-sweep (primary), border-trace (secondary),
+              pulse-red (destructive), spring (icon)
+   ============================================================ */
+
+/* ── Base button ────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-default);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  text-decoration: none;
+  border: 1px solid transparent;
+  min-height: 32px;
+  position: relative;
+  isolation: isolate;
+  transition:
+    color      var(--dur-fast)    var(--ease-out),
+    box-shadow var(--dur-fast)    var(--ease-out),
+    opacity    var(--dur-fast)    var(--ease-out),
+    transform  var(--dur-fast)    var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Button icon */
+.btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* ── Primary — fill sweep ───────────────────────────────────── */
+.btn-primary {
+  background-image: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    var(--accent-hover) 50%,
+    var(--accent) 100%
+  );
+  background-size: 200% 100%;
+  background-position: left center;
+  color: var(--text-on-accent);
+  border-color: transparent;
+  box-shadow: 0 1px 3px rgba(124, 58, 237, 0.30);
+  transition:
+    background-position var(--dur-default) var(--ease-out),
+    box-shadow          var(--dur-fast)    var(--ease-out),
+    transform           var(--dur-fast)    var(--ease-out),
+    opacity             var(--dur-fast)    var(--ease-out);
+}
+
+.btn-primary:hover {
+  background-position: right center;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.45);
+}
+
+.btn-primary:active {
+  background-position: right center;
+  box-shadow: 0 1px 4px rgba(124, 58, 237, 0.35);
+}
+
+/* ── Secondary — border trace effect via overlay ────────────── */
+.btn-secondary {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: var(--border-default);
+  overflow: hidden;
+}
+
+.btn-secondary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--border-subtle);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+  z-index: -1;
+}
+
+.btn-secondary:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.btn-secondary:hover::before {
+  opacity: 1;
+}
+
+/* ── Ghost — no background, no border ──────────────────────── */
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+}
+
+.btn-ghost:hover {
+  background: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+/* ── Accent ghost ───────────────────────────────────────────── */
+.btn-accent-ghost {
+  background: transparent;
+  color: var(--accent-text);
+  border-color: transparent;
+}
+
+.btn-accent-ghost:hover {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+/* ── Destructive — pulse-red, confirm pattern ───────────────── */
+.btn-destructive {
+  background: transparent;
+  color: var(--error-text);
+  border-color: var(--error-border);
+}
+
+.btn-destructive:hover {
+  background: var(--error-subtle);
+  border-color: var(--error);
+  color: var(--error-text);
+}
+
+.btn-destructive:focus-visible {
+  outline-color: var(--error);
+}
+
+.btn-destructive.pending-confirm {
+  animation: pulse-red var(--dur-deliberate) var(--ease-spring);
+  border-color: var(--error);
+  background: var(--error-subtle);
+}
+
+/* ── Success ────────────────────────────────────────────────── */
+.btn-success {
+  background: var(--success);
+  color: #fff;
+  border-color: transparent;
+}
+
+.btn-success:hover {
+  background: var(--success-hover);
+}
+
+/* ── Icon button — spring scale ─────────────────────────────── */
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-default);
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+  flex-shrink: 0;
+}
+
+.btn-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-icon:hover {
+  background: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.btn-icon:active {
+  animation: icon-spring 300ms var(--ease-spring);
+  transform: none; /* override base scale, let keyframe handle */
+}
+
+/* ── Sizes ──────────────────────────────────────────────────── */
+.btn-xs {
+  font-size: var(--text-xs);
+  padding: var(--sp-1) var(--sp-3);
+  min-height: 24px;
+  border-radius: var(--radius-sm);
+}
+
+.btn-sm {
+  font-size: var(--text-sm);
+  padding: calc(var(--sp-1) + 2px) var(--sp-3);
+  min-height: 28px;
+}
+
+.btn-lg {
+  font-size: var(--text-base);
+  padding: var(--sp-3) var(--sp-6);
+  min-height: 40px;
+  border-radius: var(--radius-lg);
+}
+
+.btn-xl {
+  font-size: var(--text-md);
+  padding: var(--sp-4) var(--sp-8);
+  min-height: 48px;
+  border-radius: var(--radius-lg);
+}
+
+.btn-full { width: 100%; }
+
+/* ── Loading state ──────────────────────────────────────────── */
+.btn.loading {
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.btn.loading .btn-label { opacity: 0; }
+
+.btn.loading::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-pill);
+  animation: spin 700ms linear infinite;
+}
+
+/* ── Button group ───────────────────────────────────────────── */
+.btn-group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-group .btn {
+  border-radius: 0;
+}
+
+.btn-group .btn:first-child {
+  border-radius: var(--radius-default) 0 0 var(--radius-default);
+}
+
+.btn-group .btn:last-child {
+  border-radius: 0 var(--radius-default) var(--radius-default) 0;
+}
+
+.btn-group .btn + .btn {
+  border-left-color: transparent;
+  margin-left: -1px;
+}
+
+.btn-group .btn:hover,
+.btn-group .btn:focus-visible {
+  z-index: 1;
+}

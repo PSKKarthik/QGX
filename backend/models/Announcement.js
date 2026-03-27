@@ -37,12 +37,32 @@ const announcementSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
+  isDeleted: {
+    type: Boolean,
+    default: false,
+  },
+  requiresAcknowledgement: {
+    type: Boolean,
+    default: false,
+  },
+  seenBy: [{
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    seenAt: { type: Date, default: Date.now },
+  }],
+  acknowledgedBy: [{
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    acknowledgedAt: { type: Date, default: Date.now },
+  }],
+  updatedAt: {
+    type: Date,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
   },
 });
 
+announcementSchema.index({ isDeleted: 1, targetAudience: 1, createdAt: -1 });
 announcementSchema.index({ createdAt: -1 });
 announcementSchema.index({ targetAudience: 1 });
 

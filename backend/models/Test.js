@@ -153,7 +153,7 @@ const testSchema = new mongoose.Schema({
   visibility: {
     scope: {
       type: String,
-      enum: ['batch', 'individual', 'course'],
+      enum: ['batch', 'individual', 'course', 'open'],
       default: 'batch'
     },
     batch: String,
@@ -240,20 +240,19 @@ testSchema.methods.canStudentAccess = function(studentQgxId, studentBatch) {
   const now = new Date();
   if (now < this.availableFrom || now > this.availableTill) return false;
   
+  if (this.visibility.scope === 'open') {
+    return true;
+  }
+
   if (this.visibility.scope === 'batch') {
     return this.visibility.batch === studentBatch;
   }
-  
+
   if (this.visibility.scope === 'individual') {
     return this.visibility.taggedIds.includes(studentQgxId);
   }
-  
-  return false;
-};
 
-// Method to get question count
-testSchema.methods.getQuestionCount = function() {
-  return this.questions.length;
+  // 'course' scope: caller must verify enrollment separately
 };
 
 // Method to get ghost question count

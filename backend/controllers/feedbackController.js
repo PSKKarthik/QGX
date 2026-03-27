@@ -1,4 +1,5 @@
 const Feedback = require('../models/Feedback');
+const logger = require('../config/logger');
 const TimetableEntry = require('../models/TimetableEntry');
 const Attendance = require('../models/Attendance');
 const User = require('../models/User');
@@ -93,7 +94,7 @@ exports.submitFeedback = async (req, res) => {
       });
       console.log('✓ Sent feedback notification to teacher');
     } catch (notifError) {
-      console.error('Error sending feedback notification:', notifError);
+      logger.error('Error sending feedback notification:', notifError);
     }
 
     res.status(201).json({
@@ -101,7 +102,7 @@ exports.submitFeedback = async (req, res) => {
       feedback
     });
   } catch (error) {
-    console.error('Submit feedback error:', error);
+    logger.error('Submit feedback error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -137,7 +138,7 @@ exports.getClassFeedback = async (req, res) => {
       distribution
     });
   } catch (error) {
-    console.error('Get feedback error:', error);
+    logger.error('Get feedback error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -158,7 +159,7 @@ exports.getMyFeedback = async (req, res) => {
 
     res.json({ feedback });
   } catch (error) {
-    console.error('Get my feedback error:', error);
+    logger.error('Get my feedback error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -194,7 +195,7 @@ exports.respondToFeedback = async (req, res) => {
       feedback
     });
   } catch (error) {
-    console.error('Respond to feedback error:', error);
+    logger.error('Respond to feedback error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

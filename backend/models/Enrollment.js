@@ -19,6 +19,41 @@ const enrollmentSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  // Progress tracking
+  viewedMaterials: {
+    type: [String], // array of material _id strings
+    default: [],
+  },
+  progressPercent: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 100,
+  },
+  completedAt: {
+    type: Date,
+    default: null,
+  },
+  isCompleted: {
+    type: Boolean,
+    default: false,
+  },
+  courseXPEarned: {
+    type: Number,
+    default: 0,
+  },
+  certificatePath: {
+    type: String,
+    default: null,
+  },
+  certId: {
+    type: String,
+    default: null,
+  },
+  totalTimeSpentSeconds: {
+    type: Number,
+    default: 0,
+  },
 });
 
 enrollmentSchema.index({ course: 1, student: 1 }, { unique: true });

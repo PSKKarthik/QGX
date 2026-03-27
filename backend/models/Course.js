@@ -93,6 +93,31 @@ const courseSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  averageRating: {
+    type: Number,
+    default: 0,
+  },
+  totalRatings: {
+    type: Number,
+    default: 0,
+  },
+  ratings: [{
+    studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    studentName: { type: String },
+    rating: { type: Number, min: 1, max: 5 },
+    comment: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+  }],
+  thumbnail: {
+    type: String,
+    default: '',
+  },
+  prerequisites: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Course',
+    },
+  ],
   createdAt: {
     type: Date,
     default: Date.now,

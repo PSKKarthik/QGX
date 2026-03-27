@@ -99,4 +99,9 @@ const submissionSchema = new mongoose.Schema({
   },
 });
 
+// Indexes for common query patterns
+submissionSchema.index({ assignment: 1, student: 1, submittedAt: -1 });
+submissionSchema.index({ assignment: 1, status: 1 });     // teacher grading view
+submissionSchema.index({ student: 1, submittedAt: -1 });  // student history
+
 module.exports = mongoose.model('Submission', submissionSchema);

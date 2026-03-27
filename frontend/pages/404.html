@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — Not Found · QGX</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/typography.css">
+  <link rel="stylesheet" href="../css/animations.css">
+  <link rel="stylesheet" href="../css/components/button.css">
+  <style>
+    html, body {
+      height: 100%; background: var(--bg-base); color: var(--text-primary);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .err-page {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: var(--sp-6); padding: var(--sp-8); text-align: center; max-width: 440px;
+    }
+
+    /* ── Abstract circuit SVG ── */
+    .circuit-art { position: relative; width: 220px; height: 180px; }
+    .circuit-art svg { width: 100%; height: 100%; }
+    .circuit-line { stroke: var(--border-default); stroke-width: 1.5; fill: none; stroke-linecap: round; }
+    .circuit-line.broken {
+      stroke: var(--accent-border);
+      animation: flicker 2.4s ease-in-out infinite;
+    }
+    .circuit-node { fill: var(--border-default); }
+    .circuit-node.hot { fill: var(--accent); animation: pulse-node 2s ease-in-out infinite; }
+    .circuit-404 {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 68px; font-weight: 900; letter-spacing: -4px;
+      color: transparent; -webkit-text-stroke: 2px var(--border-default);
+      animation: flicker-text 4s ease-in-out infinite;
+    }
+    .spark {
+      position: absolute; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent); opacity: 0;
+      animation: spark-out 2.4s ease-in-out infinite;
+    }
+    .spark1 { top: 42%; left: 54%; animation-delay: 0s; }
+    .spark2 { top: 38%; left: 58%; animation-delay: 0.3s; }
+    .spark3 { top: 46%; left: 50%; animation-delay: 0.6s; }
+
+    @keyframes flicker {
+      0%, 100%  { opacity: 1; }
+      47%       { opacity: 1; }
+      48%       { opacity: 0.1; }
+      49%       { opacity: 1; }
+      80%       { opacity: 1; }
+      80.5%     { opacity: 0.3; }
+      81%       { opacity: 1; }
+    }
+    @keyframes flicker-text {
+      0%, 100%  { -webkit-text-stroke-color: var(--border-default); }
+      48%, 49%  { -webkit-text-stroke-color: var(--accent); }
+    }
+    @keyframes pulse-node {
+      0%, 100% { r: 4; opacity: 1; }
+      50%      { r: 6; opacity: 0.5; }
+    }
+    @keyframes spark-out {
+      0%   { opacity: 0; transform: scale(1); }
+      20%  { opacity: 1; }
+      80%  { opacity: 0; transform: scale(2.5) translate(4px,-4px); }
+      100% { opacity: 0; }
+    }
+
+    .err-title {
+      font-size: var(--text-xl); font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+    }
+    .err-desc {
+      font-size: var(--text-sm); color: var(--text-tertiary); line-height: var(--leading-relaxed);
+    }
+    .err-actions { display: flex; gap: var(--sp-3); flex-wrap: wrap; justify-content: center; }
+    .err-tip {
+      font-size: var(--text-xs); color: var(--text-quaternary);
+      border-top: 1px solid var(--border-subtle); padding-top: var(--sp-4); width: 100%;
+    }
+    .err-tip code {
+      font-family: ui-monospace, monospace; background: var(--bg-overlay);
+      padding: 1px 5px; border-radius: 3px; color: var(--text-tertiary);
+    }
+  </style>
+</head>
+<body>
+  <div class="err-page anim-page-in">
+    <div class="circuit-art" aria-hidden="true">
+      <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+        <!-- Grid lines -->
+        <path class="circuit-line" d="M20 90 H80"/>
+        <path class="circuit-line" d="M80 90 V40"/>
+        <path class="circuit-line" d="M80 40 H160"/>
+        <path class="circuit-line" d="M160 40 V90"/>
+        <path class="circuit-line" d="M160 90 H200"/>
+        <!-- Broken segment -->
+        <path class="circuit-line broken" d="M80 90 H115"/>
+        <path class="circuit-line broken" d="M125 90 H160"/>
+        <!-- Bottom traces -->
+        <path class="circuit-line" d="M40 90 V140"/>
+        <path class="circuit-line" d="M40 140 H180"/>
+        <path class="circuit-line" d="M180 140 V90"/>
+        <!-- Cross-traces -->
+        <path class="circuit-line" d="M110 40 V10"/>
+        <path class="circuit-line" d="M80 130 V160"/>
+        <path class="circuit-line" d="M80 160 H140"/>
+        <!-- Component boxes -->
+        <rect x="94" y="82" width="32" height="16" rx="2" fill="none" stroke="var(--accent-border)" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <rect x="155" y="35" width="10" height="10" rx="1" fill="var(--bg-overlay)" stroke="var(--border-default)" stroke-width="1"/>
+        <rect x="15" y="85" width="10" height="10" rx="1" fill="var(--bg-overlay)" stroke="var(--border-default)" stroke-width="1"/>
+        <!-- Nodes -->
+        <circle class="circuit-node" cx="80" cy="40" r="4"/>
+        <circle class="circuit-node" cx="160" cy="40" r="4"/>
+        <circle class="circuit-node" cx="80" cy="140" r="4"/>
+        <circle class="circuit-node" cx="180" cy="140" r="4"/>
+        <circle class="circuit-node" cx="110" cy="10" r="3"/>
+        <circle class="circuit-node" cx="140" cy="160" r="3"/>
+        <!-- Hot node at break point -->
+        <circle class="circuit-node hot" cx="110" cy="90" r="4"/>
+      </svg>
+      <!-- spark particles -->
+      <div class="spark spark1"></div>
+      <div class="spark spark2"></div>
+      <div class="spark spark3"></div>
+      <div class="circuit-404">404</div>
+    </div>
+
+    <div>
+      <h1 class="err-title">Page not found</h1>
+      <p class="err-desc">The circuit is broken — this route doesn't exist or may have moved.</p>
+    </div>
+
+    <div class="err-actions">
+      <a class="btn btn-primary" href="/frontend/index.html">Go Home</a>
+      <button class="btn btn-ghost" onclick="history.length > 1 ? history.back() : window.location.href='/frontend/index.html'">Go Back</button>
+    </div>
+
+    <p class="err-tip" id="err-path"></p>
+  </div>
+
+  <script>
+    const p = document.getElementById('err-path');
+    const path = location.pathname + location.search;
+    if (path && path !== '/') {
+      p.innerHTML = 'You tried: <code>' + path.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</code>';
+    }
+  </script>
+</body>
+</html>

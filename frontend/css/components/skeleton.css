@@ -1,0 +1,320 @@
+/* ============================================================
+   QGX Design System — Skeleton Loader Patterns
+   ============================================================ */
+
+/* ── Base skeleton utility (re-declared for clarity) ────────── */
+.skeleton,
+[class*="skeleton-"] {
+  background: linear-gradient(
+    90deg,
+    var(--bg-overlay) 25%,
+    rgba(255, 255, 255, 0.05) 50%,
+    var(--bg-overlay) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-default);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ── Text skeletons ─────────────────────────────────────────── */
+.skeleton-text {
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  width: 100%;
+}
+
+.skeleton-text.w-3 { width: 30%; }
+.skeleton-text.w-4 { width: 40%; }
+.skeleton-text.w-5 { width: 50%; }
+.skeleton-text.w-6 { width: 60%; }
+.skeleton-text.w-7 { width: 70%; }
+.skeleton-text.w-8 { width: 80%; }
+
+.skeleton-title {
+  display: block;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  width: 60%;
+  margin-bottom: var(--sp-2);
+}
+
+.skeleton-para {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.skeleton-para .skeleton-text:last-child {
+  width: 45%;
+}
+
+/* ── Avatar skeletons ───────────────────────────────────────── */
+.skeleton-avatar {
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.skeleton-avatar.sm {
+  width: 28px;
+  height: 28px;
+}
+
+.skeleton-avatar.md {
+  width: 36px;
+  height: 36px;
+}
+
+.skeleton-avatar.lg {
+  width: 48px;
+  height: 48px;
+}
+
+.skeleton-avatar.xl {
+  width: 64px;
+  height: 64px;
+}
+
+/* ── Badge skeleton ─────────────────────────────────────────── */
+.skeleton-badge {
+  display: inline-block;
+  width: 64px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+}
+
+/* ── Thumbnail skeleton ─────────────────────────────────────── */
+.skeleton-thumbnail-16-9 {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-default);
+}
+
+.skeleton-thumbnail-4-3 {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-default);
+}
+
+.skeleton-thumbnail-sq {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-default);
+}
+
+/* ── Button skeleton ────────────────────────────────────────── */
+.skeleton-btn {
+  display: inline-block;
+  height: 32px;
+  width: 80px;
+  border-radius: var(--radius-default);
+}
+
+.skeleton-btn.lg {
+  height: 40px;
+  width: 120px;
+}
+
+/* ── Card skeleton (matches .card) ─────────────────────────── */
+.skeleton-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow: hidden;
+}
+
+.skeleton-card .skeleton-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.skeleton-card .skeleton-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* Override shimmer inside skeleton-card (non-.*skeleton children) */
+.skeleton-card * {
+  background: linear-gradient(
+    90deg,
+    var(--bg-overlay) 25%,
+    rgba(255, 255, 255, 0.05) 50%,
+    var(--bg-overlay) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* ── Stat card skeleton (matches .stat-card) ────────────────── */
+.skeleton-stat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.skeleton-stat-card .skeleton-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-default);
+}
+
+.skeleton-stat-card .skeleton-value {
+  height: 28px;
+  width: 80px;
+  border-radius: var(--radius-default);
+}
+
+.skeleton-stat-card .skeleton-label {
+  height: 12px;
+  width: 60%;
+  border-radius: var(--radius-pill);
+}
+
+/* ── Course card skeleton ───────────────────────────────────── */
+.skeleton-course-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.skeleton-course-card .skeleton-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+}
+
+.skeleton-course-card .skeleton-course-body {
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* ── Table row skeleton ─────────────────────────────────────── */
+.skeleton-table-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.skeleton-table-row .skeleton-cell-sm {
+  height: 14px;
+  width: 80px;
+  border-radius: var(--radius-pill);
+}
+
+.skeleton-table-row .skeleton-cell-md {
+  height: 14px;
+  width: 140px;
+  border-radius: var(--radius-pill);
+}
+
+.skeleton-table-row .skeleton-cell-lg {
+  height: 14px;
+  width: 200px;
+  border-radius: var(--radius-pill);
+  flex: 1;
+}
+
+/* ── Nav item skeleton (sidebar) ────────────────────────────── */
+.skeleton-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.skeleton-nav-item .skeleton-nav-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.skeleton-nav-item .skeleton-nav-label {
+  height: 12px;
+  flex: 1;
+  border-radius: var(--radius-pill);
+}
+
+/* ── Message skeleton ───────────────────────────────────────── */
+.skeleton-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+
+.skeleton-message .skeleton-msg-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.skeleton-message .skeleton-msg-text {
+  height: 13px;
+  border-radius: var(--radius-pill);
+}
+
+.skeleton-message .skeleton-msg-text:last-child {
+  width: 55%;
+}
+
+/* ── List item skeleton (generic) ───────────────────────────── */
+.skeleton-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.skeleton-list-item:last-child {
+  border-bottom: none;
+}
+
+.skeleton-list-item .skeleton-list-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* Sync animation delay for a staggered feel */
+.skeleton-table-row:nth-child(2)  .skeleton,
+.skeleton-table-row:nth-child(2)  [class*="skeleton-"],
+.skeleton-card:nth-child(2)       .skeleton,
+.skeleton-card:nth-child(2)       [class*="skeleton-"] { animation-delay: 0.1s; }
+
+.skeleton-table-row:nth-child(3)  .skeleton,
+.skeleton-table-row:nth-child(3)  [class*="skeleton-"],
+.skeleton-card:nth-child(3)       .skeleton,
+.skeleton-card:nth-child(3)       [class*="skeleton-"] { animation-delay: 0.2s; }
+
+.skeleton-table-row:nth-child(4)  .skeleton,
+.skeleton-table-row:nth-child(4)  [class*="skeleton-"],
+.skeleton-card:nth-child(4)       .skeleton,
+.skeleton-card:nth-child(4)       [class*="skeleton-"] { animation-delay: 0.3s; }
+
+.skeleton-table-row:nth-child(5)  .skeleton,
+.skeleton-table-row:nth-child(5)  [class*="skeleton-"],
+.skeleton-card:nth-child(5)       .skeleton,
+.skeleton-card:nth-child(5)       [class*="skeleton-"] { animation-delay: 0.4s; }

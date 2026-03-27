@@ -78,6 +78,10 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
   lastLogin: Date,
+  mustChangePassword: {
+    type: Boolean,
+    default: false,
+  },
   isEmailVerified: {
     type: Boolean,
     default: false,

@@ -1,4 +1,5 @@
 const Question = require('../models/Question');
+const logger = require('../config/logger');
 const Test = require('../models/Test');
 const mongoose = require('mongoose');
 
@@ -20,13 +21,28 @@ const generateQuestionId = async (testId) => {
   const test = await findTestById(testId);
   if (!test) throw new Error('Test not found');
   
-  const questionCount = await Question.countDocuments({ testId: test._id });
-  const questionNumber = String(questionCount + 1).padStart(3, '0');
+  // Find the highest existing question number for this test
+  const lastQuestion = await Question.findOne({ testId: test._id })
+    .sort({ questionId: -1 })
+    .select('questionId')
+    .lean();
+  
+  let nextNumber = 1;
+  if (lastQuestion && lastQuestion.questionId) {
+    // Extract number from "Q-001" format
+    const match = lastQuestion.questionId.match(/Q-(\d+)/);
+    if (match) {
+      nextNumber = parseInt(match[1]) + 1;
+    }
+  }
+  
+  const questionNumber = String(nextNumber).padStart(3, '0');
   return `Q-${questionNumber}`;
 };
 
 // Add question to test
 exports.addQuestion = async (req, res) => {
+  let questionData = null;
   try {
     const { testId } = req.params;
     const userId = req.user.id;
@@ -60,7 +76,7 @@ exports.addQuestion = async (req, res) => {
     const order = lastQuestion ? lastQuestion.order + 1 : 1;
     
     // Create question with provided data
-    const questionData = {
+    questionData = {
       questionId,
       testId: test._id,
       type: req.body.type,
@@ -89,11 +105,13 @@ exports.addQuestion = async (req, res) => {
       questionData.correctAnswer = req.body.correctAnswer; // boolean
     } else if (req.body.type === 'blanks') {
       // Frontend sends acceptableAnswers array and caseSensitive boolean
-      questionData.correctAnswer = req.body.acceptableAnswers || req.body.correctAnswer;
+      const acceptableAnswers = req.body.acceptableAnswers || req.body.acceptedAnswers || [];
       questionData.blanksAnswers = req.body.blanksAnswers || [{ 
-        acceptableAnswers: req.body.acceptableAnswers || [],
+        blankIndex: 0,
+        acceptedAnswers: acceptableAnswers,
         caseSensitive: req.body.caseSensitive || false 
       }];
+      questionData.correctAnswer = acceptableAnswers;
     } else if (req.body.type === 'code') {
       // Frontend sends language and sampleSolution
       questionData.codingDetails = req.body.codingDetails || {
@@ -111,6 +129,9 @@ exports.addQuestion = async (req, res) => {
       questionData.maxFileSize = req.body.maxFileSize || 5; // MB
     }
     
+    // Add createdBy field
+    questionData.createdBy = userId;
+    
     const question = new Question(questionData);
     await question.save();
     
@@ -127,8 +148,16 @@ exports.addQuestion = async (req, res) => {
       question
     });
   } catch (error) {
-    console.error('Error adding question:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    logger.error('Error adding question:', error);
+    logger.error('Question data:', JSON.stringify(questionData, null, 2));
+    logger.error('Stack trace:', error.stack);
+    
+    // Send more detailed error for debugging
+    res.status(500).json({ 
+      message: 'Server error', 
+      error: error.message,
+      details: error.name === 'ValidationError' ? error.errors : undefined
+    });
   }
 };
 
@@ -152,7 +181,7 @@ exports.getQuestion = async (req, res) => {
     
     res.json(question);
   } catch (error) {
-    console.error('Error fetching question:', error);
+    logger.error('Error fetching question:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -184,7 +213,7 @@ exports.getTestQuestions = async (req, res) => {
       total: questions.length
     });
   } catch (error) {
-    console.error('Error fetching test questions:', error);
+    logger.error('Error fetching test questions:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -237,7 +266,7 @@ exports.updateQuestion = async (req, res) => {
       question
     });
   } catch (error) {
-    console.error('Error updating question:', error);
+    logger.error('Error updating question:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -299,7 +328,7 @@ exports.deleteQuestion = async (req, res) => {
     
     res.json({ message: 'Question deleted successfully' });
   } catch (error) {
-    console.error('Error deleting question:', error);
+    logger.error('Error deleting question:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -332,7 +361,7 @@ exports.reorderQuestions = async (req, res) => {
     
     res.json({ message: 'Questions reordered successfully' });
   } catch (error) {
-    console.error('Error reordering questions:', error);
+    logger.error('Error reordering questions:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -392,7 +421,7 @@ exports.duplicateQuestion = async (req, res) => {
       question: duplicate
     });
   } catch (error) {
-    console.error('Error duplicating question:', error);
+    logger.error('Error duplicating question:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -477,7 +506,7 @@ exports.bulkAddQuestions = async (req, res) => {
       questions: createdQuestions
     });
   } catch (error) {
-    console.error('Error bulk adding questions:', error);
+    logger.error('Error bulk adding questions:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

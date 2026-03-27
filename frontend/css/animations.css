@@ -1,0 +1,190 @@
+/* ============================================================
+   QGX Design System — Animations
+   Each interaction class has ONE signature motion.
+   No two classes share the same animation.
+   ============================================================ */
+
+/* ── Keyframes ──────────────────────────────────────────────── */
+
+/* Skeleton shimmer — left to right only */
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to   { background-position:  200% 0; }
+}
+
+/* Toast — spring settle in */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: translateY(0);  }
+  to   { opacity: 0; transform: translateY(8px); }
+}
+
+/* Modal open — scale + blur */
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.96) translateY(4px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0);   }
+}
+@keyframes modal-out {
+  from { opacity: 1; transform: scale(1);    }
+  to   { opacity: 0; transform: scale(0.96); }
+}
+
+/* Backdrop */
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes backdrop-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* Page enter — depth fade */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+/* Dropdown — clip-path reveal top→bottom */
+@keyframes dropdown-in {
+  from {
+    clip-path: inset(0 0 100% 0 round var(--radius-default));
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0% 0 round var(--radius-default));
+    opacity: 1;
+  }
+}
+@keyframes dropdown-out {
+  from {
+    clip-path: inset(0 0 0% 0 round var(--radius-default));
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 0 100% 0 round var(--radius-default));
+    opacity: 0;
+  }
+}
+
+/* Form error — horizontal shake, 3 cycles */
+@keyframes field-shake {
+  0%, 100% { transform: translateX(0);   }
+  20%       { transform: translateX(-6px); }
+  40%       { transform: translateX(6px);  }
+  60%       { transform: translateX(-4px); }
+  80%       { transform: translateX(4px);  }
+}
+
+/* Icon button spring */
+@keyframes icon-spring {
+  0%   { transform: scale(1);    }
+  40%  { transform: scale(0.92); }
+  70%  { transform: scale(1.04); }
+  100% { transform: scale(1);    }
+}
+
+/* Destructive pulse — red border */
+@keyframes pulse-red {
+  0%, 100% { box-shadow: 0 0 0 0   rgba(239, 68, 68, 0);    }
+  50%       { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.40); }
+}
+
+/* Scroll reveal */
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* Spin — for loading indicators only */
+@keyframes spin {
+  from { transform: rotate(0deg);   }
+  to   { transform: rotate(360deg); }
+}
+
+/* Fade in/out — generic utility */
+@keyframes fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Abstract — slow pulse for hero/empty states */
+@keyframes slow-pulse {
+  0%, 100% { opacity: 0.15; transform: scale(1);    }
+  50%       { opacity: 0.35; transform: scale(1.04); }
+}
+
+/* ── Animation utility classes ──────────────────────────────── */
+
+/* Skeleton shimmer */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-surface) 25%,
+    var(--bg-overlay) 50%,
+    var(--bg-surface) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s var(--ease-in-out) infinite;
+  border-radius: var(--radius-default);
+  color: transparent !important;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Toast animations */
+.anim-toast-in  { animation: toast-in  var(--dur-default)  var(--ease-spring) both; }
+.anim-toast-out { animation: toast-out 180ms               var(--ease-in-out) both; }
+
+/* Modal animations */
+.anim-modal-in       { animation: modal-in    var(--dur-default) var(--ease-spring) both; }
+.anim-modal-out      { animation: modal-out   180ms              var(--ease-in-out) both; }
+.anim-backdrop-in    { animation: backdrop-in var(--dur-default) var(--ease-out)    both; }
+.anim-backdrop-out   { animation: backdrop-out 180ms             var(--ease-in-out) both; }
+
+/* Dropdown */
+.anim-dropdown-in  { animation: dropdown-in  var(--dur-fast) var(--ease-out)    both; }
+.anim-dropdown-out { animation: dropdown-out var(--dur-fast) var(--ease-in-out) both; }
+
+/* Page */
+.anim-page-in { animation: page-in var(--dur-default) var(--ease-spring) both; }
+
+/* Form */
+.anim-shake { animation: field-shake 320ms var(--ease-in-out); }
+
+/* Icon */
+.anim-icon-spring { animation: icon-spring 300ms var(--ease-spring); }
+
+/* Destructive */
+.anim-pulse-red { animation: pulse-red var(--dur-deliberate) var(--ease-spring); }
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity   var(--dur-deliberate) var(--ease-spring),
+    transform var(--dur-deliberate) var(--ease-spring);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+/* Stagger via CSS custom property: style="--i: 2" */
+.reveal { transition-delay: calc(var(--i, 0) * 60ms); }
+
+/* Spin */
+.anim-spin {
+  animation: spin 800ms linear infinite;
+  transform-origin: center;
+}
+
+/* Fade */
+.anim-fade-in  { animation: fade-in  var(--dur-default) var(--ease-out) both; }
+.anim-fade-out { animation: fade-out var(--dur-fast)    var(--ease-in)  both; }
+
+/* Abstract / hero — use only in empty states, 404, heroes */
+.anim-slow-pulse {
+  animation: slow-pulse 5s var(--ease-in-out) infinite;
+}

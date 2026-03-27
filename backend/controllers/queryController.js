@@ -1,10 +1,11 @@
 const Query = require('../models/Query');
+const logger = require('../config/logger');
 const Answer = require('../models/Answer');
 const SubComment = require('../models/SubComment');
 const User = require('../models/User');
 const Course = require('../models/Course');
 const mongoose = require('mongoose');
-const { checkQueryBadges } = require('./badgeController');
+const { checkBadges } = require('./badgeController');
 
 // ===================== HELPERS =====================
 
@@ -46,12 +47,12 @@ exports.postQuery = async (req, res) => {
     });
 
     await awardXP(req.user.id, 10);
-    await checkQueryBadges(req.user.id);
+    await checkBadges(req.user.id);
 
     const populated = await query.populate('askedBy', 'fullName qgxId role');
     res.status(201).json({ query: populated });
   } catch (err) {
-    console.error('postQuery error:', err);
+    logger.error('postQuery error:', err);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -89,7 +90,7 @@ exports.getPublicForums = async (req, res) => {
 
     res.json({ queries, total, page: parseInt(page), totalPages: Math.ceil(total / parseInt(limit)) });
   } catch (err) {
-    console.error('getPublicForums error:', err);
+    logger.error('getPublicForums error:', err);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -139,7 +140,7 @@ exports.getQueries = async (req, res) => {
 
     res.json({ queries, total, page: parseInt(page), totalPages: Math.ceil(total / parseInt(limit)) });
   } catch (err) {
-    console.error('getQueries error:', err);
+    logger.error('getQueries error:', err);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -169,7 +170,7 @@ exports.getQueryById = async (req, res) => {
 
     res.json({ query });
   } catch (err) {
-    console.error('getQueryById error:', err);
+    logger.error('getQueryById error:', err);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -195,6 +196,10 @@ exports.toggleLikeQuery = async (req, res) => {
         await awardXP(query.askedBy, 20);
         query.xpAwardedToAsker = true;
       }
+      if (query.likes.length === 10 && !query.xpAwardedAt10Likes) {
+        await awardXP(query.askedBy, 30);
+        query.xpAwardedAt10Likes = true;
+      }
     }
 
     query.trendingScore = calcTrendingScore(query);
@@ -203,7 +208,7 @@ exports.toggleLikeQuery = async (req, res) => {
 
     res.json({ likes: query.likes.length, dislikes: query.dislikes.length, userLiked: !alreadyLiked });
   } catch (err) {
-    console.error('toggleLikeQuery error:', err);
+    logger.error('toggleLikeQuery error:', err);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -393,12 +398,12 @@ exports.postAnswer = async (req, res) => {
     await query.save();
 
     await awardXP(req.user.id, 15);
-    await checkQueryBadges(req.user.id);
+    await checkBadges(req.user.id);
 
     const populated = await answer.populate('answeredBy', 'fullName qgxId role');
     res.status(201).json({ answer: populated });
   } catch (err) {
-    console.error('postAnswer error:', err);
+    logger.error('postAnswer error:', err);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -491,11 +496,11 @@ exports.markBestAnswer = async (req, res) => {
 
     const bonusXP = answer.userRole === 'teacher' ? 150 : 100;
     await awardXP(answer.answeredBy, bonusXP);
-    await checkQueryBadges(answer.answeredBy);
+    await checkBadges(answer.answeredBy);
 
     res.json({ message: 'Best answer marked! +' + bonusXP + ' XP awarded.' });
   } catch (err) {
-    console.error('markBestAnswer error:', err);
+    logger.error('markBestAnswer error:', err);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -687,6 +692,6 @@ exports.recalculateTrending = async () => {
     if (bulk.length) await Query.bulkWrite(bulk);
     console.log(`[Trending] Updated ${bulk.length} queries`);
   } catch (err) {
-    console.error('[Trending] Error:', err.message);
+    logger.error('[Trending] Error:', err.message);
   }
 };

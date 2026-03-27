@@ -3,7 +3,10 @@ const router = express.Router();
 const aiController = require('../controllers/aiController');
 const { authGuard, roleGuard } = require('../middleware/auth');
 
-// All AI routes require teacher authentication
+// Student-accessible endpoint (auth only, no teacher role required)
+router.post('/explain-answer', authGuard, aiController.explainAnswer);
+
+// All other AI routes require teacher authentication
 router.use(authGuard, roleGuard('teacher'));
 
 // Generate questions from text/content

@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XP Settings — QGX Admin</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <link rel="stylesheet" href="../../css/components/modal.css">
+  <style>
+    .icon-btn {
+      width:32px;height:32px;border:none;background:none;border-radius:var(--radius-default);
+      display:flex;align-items:center;justify-content:center;color:var(--text-secondary);cursor:pointer;
+      transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+    }
+    .icon-btn:hover{background:var(--border-subtle);color:var(--text-primary);}
+    .icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+
+    /* ── Page ──────────────────────────────────── */
+    .page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);margin-bottom:var(--sp-6);}
+    .page-title{font-size:var(--text-xl);font-weight:var(--weight-semibold);color:var(--text-primary);letter-spacing:var(--tracking-tight);}
+    .page-subtitle{font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;}
+    .section-title{font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--text-primary);}
+
+    /* ── Stats row ────────────────────────────── */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-4);margin-bottom:var(--sp-6);}
+    .stat-card{
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);padding:var(--sp-4) var(--sp-5);
+    }
+    .stat-icon{width:36px;height:36px;border-radius:var(--radius-default);display:flex;align-items:center;justify-content:center;margin-bottom:var(--sp-3);}
+    .stat-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;}
+    .stat-icon.purple{background:#ede9fe;color:#7c3aed;}
+    .stat-icon.blue{background:#dbeafe;color:#2563eb;}
+    .stat-icon.green{background:#dcfce7;color:#16a34a;}
+    .stat-icon.orange{background:#fff7ed;color:#c2410c;}
+    .stat-value{font-size:var(--text-2xl);font-weight:var(--weight-bold);color:var(--text-primary);line-height:1;}
+    .stat-label{font-size:var(--text-xs);color:var(--text-secondary);margin-top:var(--sp-1);}
+
+    /* ── Two/three col grid ───────────────────── */
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);margin-bottom:var(--sp-5);}
+    @media(max-width:680px){.two-col{grid-template-columns:1fr;}}
+
+    /* ── Section card ─────────────────────────── */
+    .section-card{
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);padding:var(--sp-5);margin-bottom:var(--sp-5);
+    }
+    .section-card-header{
+      display:flex;align-items:center;justify-content:space-between;
+      margin-bottom:var(--sp-4);
+    }
+
+    /* ── Form elements ─────────────────────────── */
+    .form-group{margin-bottom:var(--sp-4);}
+    .form-label{font-size:var(--text-xs);font-weight:var(--weight-medium);color:var(--text-secondary);margin-bottom:var(--sp-1);display:block;}
+    .form-input{
+      width:100%;padding:var(--sp-3) var(--sp-3);font-size:var(--text-sm);
+      border:1px solid var(--border-subtle);border-radius:var(--radius-default);
+      background:var(--bg-base);color:var(--text-primary);font-family:inherit;outline:none;
+      transition:border-color var(--dur-fast) var(--ease-out);
+    }
+    .form-input:focus{border-color:var(--accent-border);}
+    .form-row{display:flex;gap:var(--sp-3);align-items:flex-end;}
+    .form-row .form-group{flex:1;margin-bottom:0;}
+    .form-hint{font-size:10px;color:var(--text-tertiary);margin-top:4px;}
+
+    /* ── Student search result ─────────────────── */
+    .student-result{
+      display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);
+      background:var(--bg-overlay);border-radius:var(--radius-default);margin-bottom:var(--sp-3);
+    }
+    .student-avatar{
+      width:34px;height:34px;border-radius:50%;background:var(--accent-subtle);
+      display:flex;align-items:center;justify-content:center;
+      font-size:var(--text-xs);font-weight:var(--weight-bold);color:var(--accent-text);flex-shrink:0;
+    }
+    .student-info{flex:1;}
+    .student-name{font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--text-primary);}
+    .student-meta{font-size:var(--text-xs);color:var(--text-tertiary);}
+    .student-xp{font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--accent-text);}
+
+    /* ── XP Distribution chart ──────────────────── */
+    .dist-chart{display:flex;flex-direction:column;gap:var(--sp-2);}
+    .dist-row{display:flex;align-items:center;gap:var(--sp-3);}
+    .dist-label{font-size:var(--text-xs);color:var(--text-secondary);width:90px;flex-shrink:0;}
+    .dist-bar-wrap{flex:1;height:18px;background:var(--bg-overlay);border-radius:var(--radius-pill);overflow:hidden;}
+    .dist-bar{height:100%;background:linear-gradient(90deg,#7c3aed,#a855f7);border-radius:var(--radius-pill);transition:width .5s var(--ease-out);}
+    .dist-count{font-size:var(--text-xs);color:var(--text-secondary);width:36px;text-align:right;flex-shrink:0;}
+
+    /* ── Audit log list ──────────────────────────── */
+    .audit-list{display:flex;flex-direction:column;gap:var(--sp-2);}
+    .audit-item{
+      display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);
+      background:var(--bg-overlay);border-radius:var(--radius-default);
+    }
+    .audit-action{
+      font-size:10px;font-weight:var(--weight-semibold);padding:2px 8px;border-radius:var(--radius-pill);
+      flex-shrink:0;
+    }
+    .audit-action.adjust{background:#dbeafe;color:#1d4ed8;}
+    .audit-action.award{background:#dcfce7;color:#15803d;}
+    .audit-action.set{background:#fef3c7;color:#92400e;}
+    .audit-info{flex:1;min-width:0;}
+    .audit-name{font-size:var(--text-xs);font-weight:var(--weight-medium);color:var(--text-primary);}
+    .audit-reason{font-size:10px;color:var(--text-tertiary);}
+    .audit-time{font-size:10px;color:var(--text-tertiary);flex-shrink:0;}
+
+    /* ── Settings key-value table ───────────────── */
+    .settings-kv{display:flex;flex-direction:column;gap:var(--sp-2);}
+    .settings-row{
+      display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
+      padding:var(--sp-3) var(--sp-4);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-default);background:var(--bg-overlay);
+    }
+    .settings-key{font-size:var(--text-xs);font-weight:var(--weight-medium);color:var(--text-secondary);font-family:monospace;}
+    .settings-value{font-size:var(--text-xs);color:var(--text-primary);font-family:monospace;word-break:break-all;text-align:right;}
+
+    .empty-msg{font-size:var(--text-xs);color:var(--text-tertiary);text-align:center;padding:var(--sp-4) 0;}
+
+    /* ── Tab bar ────────────────────────────────── */
+    .tab-bar{display:flex;gap:0;border-bottom:2px solid var(--border-subtle);margin-bottom:var(--sp-5);}
+    .tab-btn{
+      padding:var(--sp-3) var(--sp-4);font-size:var(--text-sm);font-weight:var(--weight-medium);
+      color:var(--text-secondary);background:none;border:none;cursor:pointer;
+      border-bottom:2px solid transparent;margin-bottom:-2px;
+      transition:color var(--dur-fast),border-color var(--dur-fast);
+    }
+    .tab-btn:hover{color:var(--text-primary);}
+    .tab-btn.active{color:var(--accent-text);border-bottom-color:var(--accent);}
+    .tab-panel{display:none;}
+    .tab-panel.active{display:block;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
+    </div>
+    <nav class="sidebar-nav" role="navigation">
+      <div class="nav-section">
+        <a href="../dashboard/admin.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </a>
+        <a href="users.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+          Users
+        </a>
+        <a href="pending.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Pending
+        </a>
+        <a href="batches.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+          Batches
+        </a>
+        <a href="announcements.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          Announcements
+        </a>
+        <a href="settings.html" class="nav-item active">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          XP & Settings
+        </a>
+        <a href="../analytics/analytics.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          Analytics
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="../profile/index.html" class="nav-item" id="sidebar-user">
+        <div class="sidebar-avatar" id="sidebar-avatar">A</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-user-name">Admin</div>
+          <div class="sidebar-user-role">Administrator</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="main-area">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="topbar-menu" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.75"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">XP &amp; Settings</span>
+    </header>
+
+    <!-- Content -->
+    <main class="main-content">
+      <div class="content-container">
+
+        <!-- Page header -->
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">XP &amp; Settings</h1>
+            <p class="page-subtitle">Manage student XP, view distributions, and configure system settings</p>
+          </div>
+        </div>
+
+        <!-- XP Stats -->
+        <div class="stats-grid" id="xp-stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon purple"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+            <div class="stat-value" id="stat-total-xp"><div class="skeleton" style="height:24px;width:70px;"></div></div>
+            <div class="stat-label">Total XP (all students)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon blue"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg></div>
+            <div class="stat-value" id="stat-avg-xp"><div class="skeleton" style="height:24px;width:60px;"></div></div>
+            <div class="stat-label">Average XP per student</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></div>
+            <div class="stat-value" id="stat-max-xp"><div class="skeleton" style="height:24px;width:60px;"></div></div>
+            <div class="stat-label">Highest student XP</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div class="stat-value" id="stat-students"><div class="skeleton" style="height:24px;width:50px;"></div></div>
+            <div class="stat-label">Total students</div>
+          </div>
+        </div>
+
+        <!-- Tab bar -->
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchTab('xp-manage', this)">XP Management</button>
+          <button class="tab-btn" onclick="switchTab('xp-dist', this)">XP Distribution</button>
+          <button class="tab-btn" onclick="switchTab('xp-leaderboard', this)">Leaderboard</button>
+          <button class="tab-btn" onclick="switchTab('system-settings', this)">System Settings</button>
+        </div>
+
+        <!-- ── TAB: XP Management ─────────────────────────────────────── -->
+        <div class="tab-panel active" id="tab-xp-manage">
+          <div class="two-col">
+            <!-- Adjust XP -->
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2 class="section-title">Adjust XP</h2>
+                <span class="badge badge-neutral" style="font-size:10px;">+/- XP</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Student (search by name / QGX ID)</label>
+                <div style="position:relative;">
+                  <input class="form-input" type="text" id="adjust-search" placeholder="Start typing..." autocomplete="off">
+                </div>
+                <div id="adjust-student-result" style="margin-top:var(--sp-2);"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Amount (use negative to deduct)</label>
+                  <input class="form-input" type="number" id="adjust-amount" placeholder="e.g. 50 or -20">
+                </div>
+              </div>
+              <div class="form-group" style="margin-top:var(--sp-3);">
+                <label class="form-label">Reason</label>
+                <input class="form-input" type="text" id="adjust-reason" placeholder="e.g. Manual correction" maxlength="200">
+              </div>
+              <button class="btn btn-primary" style="width:100%;" onclick="submitAdjustXP()">Apply XP Adjustment</button>
+            </div>
+
+            <!-- Award Bonus XP / Set XP -->
+            <div class="section-card">
+              <div class="tab-bar" style="border-bottom:1px solid var(--border-subtle);margin-bottom:var(--sp-4);">
+                <button class="tab-btn active" id="btn-bonus" onclick="switchSubTab('bonus', this)">Award Bonus</button>
+                <button class="tab-btn" id="btn-set" onclick="switchSubTab('set-xp', this)">Set XP</button>
+              </div>
+
+              <!-- Bonus XP sub-panel -->
+              <div id="subtab-bonus">
+                <p style="font-size:var(--text-xs);color:var(--text-secondary);margin-bottom:var(--sp-4);">
+                  Award bonus XP to one or more students. Enter comma-separated QGX IDs or search below.
+                </p>
+                <div class="form-group">
+                  <label class="form-label">Student QGX IDs (comma-separated)</label>
+                  <input class="form-input" type="text" id="bonus-ids" placeholder="e.g. QGX001, QGX002">
+                  <div class="form-hint">Or use "all" to award to all active students</div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Bonus Amount (XP)</label>
+                    <input class="form-input" type="number" id="bonus-amount" placeholder="e.g. 100" min="1">
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top:var(--sp-3);">
+                  <label class="form-label">Reason</label>
+                  <input class="form-input" type="text" id="bonus-reason" placeholder="e.g. Competition winner" maxlength="200">
+                </div>
+                <button class="btn btn-primary" style="width:100%;background:#16a34a;" onclick="submitBonusXP()">Award Bonus XP</button>
+              </div>
+
+              <!-- Set XP sub-panel -->
+              <div id="subtab-set-xp" style="display:none;">
+                <p style="font-size:var(--text-xs);color:var(--text-secondary);margin-bottom:var(--sp-4);">
+                  Override a student's XP to an exact value. Use with caution.
+                </p>
+                <div class="form-group">
+                  <label class="form-label">Student (search by name / QGX ID)</label>
+                  <input class="form-input" type="text" id="set-search" placeholder="Start typing..." autocomplete="off">
+                  <div id="set-student-result" style="margin-top:var(--sp-2);"></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">New XP Value</label>
+                    <input class="form-input" type="number" id="set-amount" placeholder="e.g. 1000" min="0">
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top:var(--sp-3);">
+                  <label class="form-label">Reason</label>
+                  <input class="form-input" type="text" id="set-reason" placeholder="e.g. Data correction" maxlength="200">
+                </div>
+                <button class="btn btn-primary" style="width:100%;background:#d97706;" onclick="submitSetXP()">Set XP</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent XP Activity -->
+          <div class="section-card">
+            <div class="section-card-header">
+              <h2 class="section-title">Recent XP Actions</h2>
+              <button class="btn btn-ghost btn-sm" onclick="loadRecentActivity()">Refresh</button>
+            </div>
+            <div class="audit-list" id="audit-list">
+              <div class="skeleton" style="height:48px;border-radius:var(--radius-default);margin-bottom:var(--sp-2);"></div>
+              <div class="skeleton" style="height:48px;border-radius:var(--radius-default);margin-bottom:var(--sp-2);"></div>
+              <div class="skeleton" style="height:48px;border-radius:var(--radius-default);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── TAB: XP Distribution ───────────────────────────────────── -->
+        <div class="tab-panel" id="tab-xp-dist">
+          <div class="section-card">
+            <div class="section-card-header">
+              <h2 class="section-title">XP Distribution</h2>
+              <span class="badge badge-neutral" style="font-size:10px;">All students</span>
+            </div>
+            <div class="dist-chart" id="dist-chart">
+              <div class="skeleton" style="height:18px;border-radius:var(--radius-pill);margin-bottom:var(--sp-2);"></div>
+              <div class="skeleton" style="height:18px;border-radius:var(--radius-pill);margin-bottom:var(--sp-2);"></div>
+              <div class="skeleton" style="height:18px;border-radius:var(--radius-pill);margin-bottom:var(--sp-2);"></div>
+              <div class="skeleton" style="height:18px;border-radius:var(--radius-pill);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── TAB: Leaderboard ───────────────────────────────────────── -->
+        <div class="tab-panel" id="tab-xp-leaderboard">
+          <div class="section-card">
+            <div class="section-card-header">
+              <h2 class="section-title">Top Students by XP</h2>
+              <div style="display:flex;gap:var(--sp-2);">
+                <input class="form-input" type="text" id="lb-batch-filter" placeholder="Filter by batch" style="max-width:160px;">
+                <button class="btn btn-ghost btn-sm" onclick="loadLeaderboard()">Apply</button>
+              </div>
+            </div>
+            <div id="lb-table-wrap">
+              <div class="skeleton" style="height:40px;margin-bottom:var(--sp-2);border-radius:var(--radius-default);"></div>
+              <div class="skeleton" style="height:40px;margin-bottom:var(--sp-2);border-radius:var(--radius-default);"></div>
+              <div class="skeleton" style="height:40px;border-radius:var(--radius-default);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── TAB: System Settings ──────────────────────────────────── -->
+        <div class="tab-panel" id="tab-system-settings">
+          <div class="section-card">
+            <div class="section-card-header">
+              <h2 class="section-title">System Settings</h2>
+              <button class="btn btn-ghost btn-sm" onclick="loadSettings()">Refresh</button>
+            </div>
+            <p style="font-size:var(--text-xs);color:var(--text-secondary);margin-bottom:var(--sp-4);">
+              These are the current configuration values stored in the system.
+            </p>
+            <div class="settings-kv" id="settings-kv">
+              <div class="skeleton" style="height:40px;border-radius:var(--radius-default);margin-bottom:var(--sp-2);"></div>
+              <div class="skeleton" style="height:40px;border-radius:var(--radius-default);"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+requireAuth(['admin']);
+const user = getUser();
+
+initSidebar();
+const avatarEl = document.getElementById('sidebar-avatar');
+const nameEl   = document.getElementById('sidebar-user-name');
+if (user) {
+  if (avatarEl) avatarEl.textContent = initials(user.fullName || user.name || 'A');
+  if (nameEl)   nameEl.textContent   = user.fullName || user.name || 'Admin';
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+window.switchTab = function(tab, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-bar > .tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  btn.classList.add('active');
+  // Lazy load tabs
+  if (tab === 'xp-dist' && !window._distLoaded)    { loadDistribution(); window._distLoaded = true; }
+  if (tab === 'xp-leaderboard' && !window._lbLoaded) { loadLeaderboard(); window._lbLoaded = true; }
+  if (tab === 'system-settings' && !window._settingsLoaded) { loadSettings(); window._settingsLoaded = true; }
+};
+
+window.switchSubTab = function(tab, btn) {
+  document.getElementById('subtab-bonus').style.display    = tab === 'bonus' ? '' : 'none';
+  document.getElementById('subtab-set-xp').style.display   = tab === 'set-xp' ? '' : 'none';
+  document.getElementById('btn-bonus').classList.toggle('active', tab === 'bonus');
+  document.getElementById('btn-set').classList.toggle('active', tab === 'set-xp');
+};
+
+// ── Initial load ──────────────────────────────────────────────────────────────
+async function loadPage() {
+  try {
+    const [statsRes, distRes] = await Promise.all([
+      apiCall('/admin/stats'),
+      apiCall('/admin/xp/distribution'),
+    ]);
+    renderStats(statsRes);
+    renderDistribution(distRes.distribution || []);
+    window._distLoaded = true;
+    loadRecentActivity();
+  } catch (err) {
+    toast('Failed to load page data.', 'error');
+    console.error(err);
+  }
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+function renderStats(data) {
+  const xp = data.xpStats || {};
+  setText('stat-total-xp', (xp.totalXP || 0).toLocaleString());
+  setText('stat-avg-xp',   (xp.avgXP   || 0).toLocaleString());
+  setText('stat-max-xp',   (xp.maxXP   || 0).toLocaleString());
+  setText('stat-students', (data.stats?.totalStudents || 0).toLocaleString());
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = val;
+}
+
+// ── XP Distribution chart ─────────────────────────────────────────────────────
+function renderDistribution(dist) {
+  const container = document.getElementById('dist-chart');
+  if (!dist.length) { container.innerHTML = `<div class="empty-msg">No distribution data.</div>`; return; }
+  const max = Math.max(...dist.map(d => d.count), 1);
+  container.innerHTML = dist.map(d => `
+    <div class="dist-row">
+      <div class="dist-label">${escapeHtml(d.range)}</div>
+      <div class="dist-bar-wrap">
+        <div class="dist-bar" style="width:${Math.round((d.count / max) * 100)}%;"></div>
+      </div>
+      <div class="dist-count">${d.count}</div>
+    </div>`).join('');
+}
+
+window.loadDistribution = async function() {
+  try {
+    const res = await apiCall('/admin/xp/distribution');
+    renderDistribution(res.distribution || []);
+  } catch { toast('Failed to load distribution.', 'error'); }
+};
+
+// ── Leaderboard ───────────────────────────────────────────────────────────────
+window.loadLeaderboard = async function() {
+  const batch = document.getElementById('lb-batch-filter').value.trim();
+  const wrap  = document.getElementById('lb-table-wrap');
+  wrap.innerHTML = '<div class="skeleton" style="height:200px;border-radius:var(--radius-default);"></div>';
+  try {
+    const url = batch ? `/admin/xp/leaderboard?batch=${encodeURIComponent(batch)}&limit=30` : '/admin/xp/leaderboard?limit=30';
+    const res = await apiCall(url);
+    const lb  = res.leaderboard || [];
+    if (!lb.length) { wrap.innerHTML = `<div class="empty-msg">No data found.</div>`; return; }
+
+    wrap.innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:var(--text-xs);">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border-subtle);">
+            <th style="padding:var(--sp-2) var(--sp-3);text-align:left;color:var(--text-tertiary);">Rank</th>
+            <th style="padding:var(--sp-2) var(--sp-3);text-align:left;color:var(--text-tertiary);">Student</th>
+            <th style="padding:var(--sp-2) var(--sp-3);text-align:left;color:var(--text-tertiary);">Batch</th>
+            <th style="padding:var(--sp-2) var(--sp-3);text-align:right;color:var(--text-tertiary);">XP</th>
+            <th style="padding:var(--sp-2) var(--sp-3);text-align:center;color:var(--text-tertiary);">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${lb.map(row => `
+          <tr style="border-bottom:1px solid var(--border-subtle);">
+            <td style="padding:var(--sp-3) var(--sp-3);">
+              ${row.rank <= 3
+                ? `<span style="font-size:16px;">${['🥇','🥈','🥉'][row.rank-1]}</span>`
+                : `<span style="color:var(--text-tertiary);font-weight:var(--weight-semibold);">#${row.rank}</span>`}
+            </td>
+            <td style="padding:var(--sp-3) var(--sp-3);">
+              <div style="font-weight:var(--weight-medium);color:var(--text-primary);">${escapeHtml(row.student.name)}</div>
+              <div style="color:var(--text-tertiary);font-size:10px;">${escapeHtml(row.student.qgxId || '')}</div>
+            </td>
+            <td style="padding:var(--sp-3) var(--sp-3);color:var(--text-secondary);">${escapeHtml(row.student.batch || '—')}</td>
+            <td style="padding:var(--sp-3) var(--sp-3);text-align:right;font-weight:var(--weight-semibold);color:var(--text-primary);">${(row.totalXP || 0).toLocaleString()}</td>
+            <td style="padding:var(--sp-3) var(--sp-3);text-align:center;">
+              <button class="btn btn-ghost btn-sm" onclick="viewXPAudit('${row.student.id}','${escapeHtml(row.student.name)}')">Audit</button>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch (err) {
+    wrap.innerHTML = '<div class="empty-msg">Failed to load leaderboard.</div>';
+  }
+};
+
+// ── System settings ───────────────────────────────────────────────────────────
+window.loadSettings = async function() {
+  const container = document.getElementById('settings-kv');
+  try {
+    const res = await apiCall('/admin/settings');
+    const settings = res.settings || {};
+    const keys = Object.keys(settings);
+    if (!keys.length) {
+      container.innerHTML = `<div class="empty-msg">No settings configured yet.</div>`;
+      return;
+    }
+    container.innerHTML = keys.map(k => `
+      <div class="settings-row">
+        <span class="settings-key">${escapeHtml(k)}</span>
+        <span class="settings-value">${escapeHtml(JSON.stringify(settings[k]))}</span>
+      </div>`).join('');
+  } catch { container.innerHTML = `<div class="empty-msg">Could not load settings.</div>`; }
+};
+
+// ── Recent XP activity ────────────────────────────────────────────────────────
+window.loadRecentActivity = async function() {
+  const container = document.getElementById('audit-list');
+  try {
+    const res = await apiCall('/admin/stats');
+    const logs = res.recentActivity || [];
+    const xpLogs = logs.filter(l => ['XP_ADJUST','XP_AWARD','XP_SET'].includes(l.action));
+    if (!xpLogs.length) {
+      container.innerHTML = `<div class="empty-msg">No recent XP actions.</div>`;
+      return;
+    }
+    container.innerHTML = xpLogs.map(l => `
+      <div class="audit-item">
+        <span class="audit-action ${l.action === 'XP_ADJUST' ? 'adjust' : l.action === 'XP_AWARD' ? 'award' : 'set'}">
+          ${l.action.replace('_', ' ')}
+        </span>
+        <div class="audit-info">
+          <div class="audit-name">${escapeHtml(l.targetUserName || l.targetUserId || 'Unknown')}</div>
+          <div class="audit-reason">${escapeHtml(l.reason || l.details?.reason || '—')}</div>
+        </div>
+        <span class="audit-time">${formatRelative(l.createdAt)}</span>
+      </div>`).join('');
+  } catch {
+    container.innerHTML = `<div class="empty-msg">Could not load activity.</div>`;
+  }
+};
+
+// ── Student search ────────────────────────────────────────────────────────────
+let searchDebounce = null;
+function setupSearch(inputId, resultId, onSelect) {
+  const input  = document.getElementById(inputId);
+  const result = document.getElementById(resultId);
+  input.addEventListener('input', () => {
+    clearTimeout(searchDebounce);
+    const q = input.value.trim();
+    if (q.length < 2) { result.innerHTML = ''; return; }
+    searchDebounce = setTimeout(async () => {
+      try {
+        const res = await apiCall(`/admin/users?role=student&q=${encodeURIComponent(q)}&limit=5`);
+        const users = res.users || [];
+        if (!users.length) { result.innerHTML = `<div class="form-hint">No students found.</div>`; return; }
+        result.innerHTML = users.map(u => `
+          <div class="student-result" style="cursor:pointer;" onclick="selectStudent_${inputId}('${u._id}','${escapeHtml(u.fullName)}','${u.xp || 0}')">
+            <div class="student-avatar">${initials(u.fullName || 'U')}</div>
+            <div class="student-info">
+              <div class="student-name">${escapeHtml(u.fullName)}</div>
+              <div class="student-meta">${escapeHtml(u.qgxId || '')} · Batch ${escapeHtml(u.batch || '—')}</div>
+            </div>
+            <div class="student-xp">${(u.xp || 0).toLocaleString()} XP</div>
+          </div>`).join('');
+      } catch { result.innerHTML = ''; }
+    }, 300);
+  });
+}
+
+// Adjust XP search
+setupSearch('adjust-search', 'adjust-student-result');
+let adjustSelectedUserId = null;
+window['selectStudent_adjust-search'] = function(id, name, xp) {
+  adjustSelectedUserId = id;
+  document.getElementById('adjust-search').value = `${name} (${xp} XP)`;
+  document.getElementById('adjust-student-result').innerHTML = '';
+};
+
+// Set XP search
+setupSearch('set-search', 'set-student-result');
+let setSelectedUserId = null;
+window['selectStudent_set-search'] = function(id, name, xp) {
+  setSelectedUserId = id;
+  document.getElementById('set-search').value = `${name} (${xp} XP)`;
+  document.getElementById('set-student-result').innerHTML = '';
+};
+
+// ── Submit Adjust XP ──────────────────────────────────────────────────────────
+window.submitAdjustXP = async function() {
+  const amount = parseInt(document.getElementById('adjust-amount').value);
+  const reason = document.getElementById('adjust-reason').value.trim();
+  if (!adjustSelectedUserId) { toast('Please select a student.', 'error'); return; }
+  if (isNaN(amount) || amount === 0) { toast('Please enter a non-zero amount.', 'error'); return; }
+  if (!reason) { toast('Please enter a reason.', 'error'); return; }
+
+  try {
+    const res = await apiCall('/admin/xp/adjust', 'POST', { userId: adjustSelectedUserId, amount, reason });
+    toast(`XP adjusted! New total: ${res.data.newXP.toLocaleString()} XP`, 'success');
+    clearXPForm('adjust');
+    loadRecentActivity();
+    loadPage(); // refresh stats
+  } catch (err) {
+    toast(err.message || 'Failed to adjust XP.', 'error');
+  }
+};
+
+// ── Submit Bonus XP ───────────────────────────────────────────────────────────
+window.submitBonusXP = async function() {
+  const idsRaw = document.getElementById('bonus-ids').value.trim();
+  const amount = parseInt(document.getElementById('bonus-amount').value);
+  const reason = document.getElementById('bonus-reason').value.trim();
+  if (!idsRaw) { toast('Please enter at least one student QGX ID.', 'error'); return; }
+  if (isNaN(amount) || amount <= 0) { toast('Please enter a positive amount.', 'error'); return; }
+  if (!reason) { toast('Please enter a reason.', 'error'); return; }
+
+  try {
+    // Resolve QGX IDs to user IDs
+    const qgxIds = idsRaw.split(',').map(s => s.trim()).filter(Boolean);
+    const res = await apiCall('/admin/users?limit=500&role=student');
+    const allStudents = res.users || [];
+    const userIds = allStudents
+      .filter(u => qgxIds.includes(u.qgxId))
+      .map(u => u._id);
+
+    if (!userIds.length) { toast('No matching students found for those QGX IDs.', 'error'); return; }
+
+    const result = await apiCall('/admin/xp/award-bonus', 'POST', { userIds, amount, reason });
+    toast(`Bonus XP awarded to ${result.data.length} student(s)!`, 'success');
+    clearXPForm('bonus');
+    loadRecentActivity();
+    loadPage();
+  } catch (err) {
+    toast(err.message || 'Failed to award bonus XP.', 'error');
+  }
+};
+
+// ── Submit Set XP ─────────────────────────────────────────────────────────────
+window.submitSetXP = async function() {
+  const amount = parseInt(document.getElementById('set-amount').value);
+  const reason = document.getElementById('set-reason').value.trim();
+  if (!setSelectedUserId) { toast('Please select a student.', 'error'); return; }
+  if (isNaN(amount) || amount < 0) { toast('Please enter a non-negative XP value.', 'error'); return; }
+  if (!reason) { toast('Please enter a reason.', 'error'); return; }
+
+  if (!confirm(`Set this student's XP to ${amount.toLocaleString()}? This will override their current XP.`)) return;
+
+  try {
+    const res = await apiCall('/admin/xp/set', 'POST', { userId: setSelectedUserId, amount, reason });
+    toast(`XP set to ${res.data.newXP.toLocaleString()} XP!`, 'success');
+    clearXPForm('set');
+    loadRecentActivity();
+    loadPage();
+  } catch (err) {
+    toast(err.message || 'Failed to set XP.', 'error');
+  }
+};
+
+// ── XP Audit for a student ────────────────────────────────────────────────────
+window.viewXPAudit = async function(userId, name) {
+  try {
+    const res = await apiCall(`/admin/xp/audit/${userId}?limit=20`);
+    const logs = res.logs || [];
+    const content = logs.length
+      ? logs.map(l => `<div style="padding:var(--sp-2) 0;border-bottom:1px solid var(--border-subtle);">
+          <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);">
+            <span style="font-weight:var(--weight-medium);color:var(--text-primary);">${l.action.replace('_', ' ')}</span>
+            <span style="color:var(--text-tertiary);">${formatRelative(l.createdAt)}</span>
+          </div>
+          <div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(l.reason || '—')} · ${l.details?.previousXP ?? '?'} → ${l.details?.newXP ?? '?'} XP</div>
+        </div>`).join('')
+      : '<div style="color:var(--text-tertiary);font-size:var(--text-xs);text-align:center;padding:var(--sp-4) 0;">No XP actions found.</div>';
+
+    // Inline modal-like display via toast replacement — we'll use a simple browser dialog
+    // (a real modal would need the full modal structure; for now showing in console or a confirm)
+    // Use the audit list area temporarily
+    const wrap = document.getElementById('audit-list');
+    wrap.innerHTML = `
+      <div style="margin-bottom:var(--sp-3);display:flex;align-items:center;gap:var(--sp-2);">
+        <button class="btn btn-ghost btn-sm" onclick="loadRecentActivity()">← Back</button>
+        <span style="font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--text-primary);">XP Audit: ${escapeHtml(name)}</span>
+        <span class="badge badge-neutral" style="font-size:10px;">${res.user?.currentXP?.toLocaleString() ?? '—'} XP current</span>
+      </div>
+      ${content}`;
+  } catch (err) {
+    toast('Could not load XP audit.', 'error');
+  }
+};
+
+function clearXPForm(type) {
+  if (type === 'adjust') {
+    document.getElementById('adjust-search').value = '';
+    document.getElementById('adjust-amount').value = '';
+    document.getElementById('adjust-reason').value = '';
+    document.getElementById('adjust-student-result').innerHTML = '';
+    adjustSelectedUserId = null;
+  } else if (type === 'bonus') {
+    document.getElementById('bonus-ids').value = '';
+    document.getElementById('bonus-amount').value = '';
+    document.getElementById('bonus-reason').value = '';
+  } else if (type === 'set') {
+    document.getElementById('set-search').value = '';
+    document.getElementById('set-amount').value = '';
+    document.getElementById('set-reason').value = '';
+    document.getElementById('set-student-result').innerHTML = '';
+    setSelectedUserId = null;
+  }
+}
+
+loadPage();
+</script>
+</body>
+</html>

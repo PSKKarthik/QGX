@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authGuard } = require('../middleware/auth');
+const { authGuard, roleGuard } = require('../middleware/auth');
 const {
   initializeBadges,
   getUserBadges,
@@ -8,7 +8,7 @@ const {
 } = require('../controllers/badgeController');
 
 // POST /api/badges/initialize - Initialize default badges (admin only)
-router.post('/initialize', authGuard, initializeBadges);
+router.post('/initialize', authGuard, roleGuard('admin'), initializeBadges);
 
 // GET /api/badges/my - Get current user's badges
 router.get('/my', authGuard, getUserBadges);

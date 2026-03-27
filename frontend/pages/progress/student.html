@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Progress — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    .icon-btn {
+      width:32px;height:32px;border:none;background:none;border-radius:var(--radius-default);
+      display:flex;align-items:center;justify-content:center;color:var(--text-secondary);cursor:pointer;
+      transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+    }
+    .icon-btn:hover{background:var(--border-subtle);color:var(--text-primary);}
+    .icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+
+    /* ── Page header ─────────────────────────── */
+    .page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);margin-bottom:var(--sp-6);}
+    .page-title{font-size:var(--text-xl);font-weight:var(--weight-semibold);color:var(--text-primary);letter-spacing:var(--tracking-tight);}
+    .page-subtitle{font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;}
+
+    /* ── Section heading ─────────────────────── */
+    .section-title{font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--text-primary);margin-bottom:var(--sp-4);}
+
+    /* ── Stats row ───────────────────────────── */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-4);margin-bottom:var(--sp-6);}
+    .stat-card{
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);padding:var(--sp-4) var(--sp-5);
+    }
+    .stat-icon{
+      width:36px;height:36px;border-radius:var(--radius-default);
+      display:flex;align-items:center;justify-content:center;margin-bottom:var(--sp-3);
+    }
+    .stat-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;}
+    .stat-icon.xp{background:#ede9fe;color:#7c3aed;}
+    .stat-icon.streak{background:#fef3c7;color:#d97706;}
+    .stat-icon.rank{background:#dbeafe;color:#2563eb;}
+    .stat-icon.courses{background:#dcfce7;color:#16a34a;}
+    .stat-icon.badges{background:#fce7f3;color:#be185d;}
+    .stat-icon.tests{background:#fff7ed;color:#c2410c;}
+    .stat-value{font-size:var(--text-2xl);font-weight:var(--weight-bold);color:var(--text-primary);line-height:1;}
+    .stat-label{font-size:var(--text-xs);color:var(--text-secondary);margin-top:var(--sp-1);}
+    .stat-sub{font-size:10px;color:var(--text-tertiary);margin-top:2px;}
+
+    /* ── Progress bar ────────────────────────── */
+    .prog-bar-wrap{margin-bottom:var(--sp-2);}
+    .prog-bar-label{display:flex;justify-content:space-between;font-size:var(--text-xs);color:var(--text-secondary);margin-bottom:4px;}
+    .prog-bar{height:6px;border-radius:var(--radius-pill);background:var(--bg-overlay);overflow:hidden;}
+    .prog-fill{height:100%;border-radius:var(--radius-pill);background:var(--accent);transition:width .6s var(--ease-out);}
+    .prog-fill.complete{background:var(--success);}
+
+    /* ── XP bar ──────────────────────────────── */
+    .xp-bar-row{
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);padding:var(--sp-4) var(--sp-5);margin-bottom:var(--sp-6);
+    }
+    .xp-bar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-3);}
+    .xp-bar-title{font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--text-primary);}
+    .xp-bar-value{font-size:var(--text-xs);color:var(--text-secondary);}
+    .xp-bar{height:10px;border-radius:var(--radius-pill);background:var(--bg-overlay);overflow:hidden;position:relative;}
+    .xp-fill{height:100%;border-radius:var(--radius-pill);background:linear-gradient(90deg,#7c3aed,#a855f7);transition:width .8s var(--ease-out);}
+    .xp-level-label{font-size:10px;color:var(--text-tertiary);margin-top:4px;}
+
+    /* ── Course progress list ────────────────── */
+    .course-prog-list{display:flex;flex-direction:column;gap:var(--sp-3);margin-bottom:var(--sp-6);}
+    .course-prog-item{
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);padding:var(--sp-4);
+      display:flex;align-items:center;gap:var(--sp-4);
+      text-decoration:none;transition:border-color var(--dur-fast);
+    }
+    .course-prog-item:hover{border-color:var(--accent-border);}
+    .course-prog-thumb{
+      width:40px;height:40px;border-radius:var(--radius-default);
+      background:var(--accent-subtle);display:flex;align-items:center;
+      justify-content:center;flex-shrink:0;color:var(--accent-text);
+    }
+    .course-prog-thumb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;}
+    .course-prog-info{flex:1;min-width:0;}
+    .course-prog-name{font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--text-primary);line-height:1.3;}
+    .course-prog-meta{font-size:var(--text-xs);color:var(--text-tertiary);margin-top:2px;}
+    .course-prog-right{text-align:right;flex-shrink:0;}
+    .course-prog-pct{font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--text-primary);}
+    .course-prog-xp{font-size:10px;color:var(--text-tertiary);}
+
+    /* ── Two columns layout ──────────────────── */
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);margin-bottom:var(--sp-6);}
+    @media (max-width:720px){.two-col{grid-template-columns:1fr;}}
+
+    /* ── Badge grid ──────────────────────────── */
+    .badge-grid{display:flex;flex-wrap:wrap;gap:var(--sp-3);}
+    .badge-item{
+      display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);
+      padding:var(--sp-3) var(--sp-4);text-align:center;width:88px;
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);
+    }
+    .badge-item.locked{opacity:.45;}
+    .badge-emoji{font-size:24px;line-height:1;}
+    .badge-name{font-size:10px;font-weight:var(--weight-medium);color:var(--text-primary);line-height:1.3;}
+    .badge-date{font-size:9px;color:var(--text-tertiary);}
+
+    /* ── Engagement stats ─────────────────────── */
+    .eng-row{display:flex;flex-direction:column;gap:var(--sp-3);}
+    .eng-item{display:flex;align-items:center;justify-content:space-between;}
+    .eng-label{font-size:var(--text-xs);color:var(--text-secondary);}
+    .eng-value{font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--text-primary);}
+
+    /* ── Test performance ───────────────────────── */
+    .test-list{display:flex;flex-direction:column;gap:var(--sp-2);}
+    .test-item{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:var(--sp-3) var(--sp-4);background:var(--bg-surface);
+      border:1px solid var(--border-subtle);border-radius:var(--radius-default);
+    }
+    .test-name{font-size:var(--text-xs);font-weight:var(--weight-medium);color:var(--text-primary);}
+    .test-meta{font-size:10px;color:var(--text-tertiary);}
+    .test-score{
+      font-size:var(--text-xs);font-weight:var(--weight-semibold);padding:2px 8px;
+      border-radius:var(--radius-pill);
+    }
+    .test-score.high{background:#dcfce7;color:#16a34a;}
+    .test-score.mid{background:#fefce8;color:#a16207;}
+    .test-score.low{background:#fef2f2;color:#dc2626;}
+
+    /* ── Section card ────────────────────────── */
+    .section-card{
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);padding:var(--sp-5);
+    }
+
+    /* ── Streak visual ───────────────────────── */
+    .streak-display{display:flex;align-items:center;gap:var(--sp-3);}
+    .streak-num{font-size:56px;font-weight:var(--weight-bold);color:#d97706;line-height:1;}
+    .streak-info h3{font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--text-primary);}
+    .streak-info p{font-size:var(--text-xs);color:var(--text-secondary);margin-top:2px;}
+    .streak-milestone{
+      font-size:10px;padding:2px 8px;border-radius:var(--radius-pill);
+      background:#fef3c7;color:#92400e;font-weight:var(--weight-medium);
+    }
+
+    .empty-list{font-size:var(--text-xs);color:var(--text-tertiary);text-align:center;padding:var(--sp-4) 0;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
+    </div>
+    <nav class="sidebar-nav" role="navigation">
+      <div class="nav-section">
+        <a href="../dashboard/student.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </a>
+        <a href="../courses/enrolled.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          My Courses
+        </a>
+        <a href="../assignments/student.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Assignments
+        </a>
+        <a href="../tests/student-tests.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Tests
+        </a>
+        <a href="../timetable/student.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Timetable
+        </a>
+        <a href="../leaderboard/leaderboard.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          Leaderboard
+        </a>
+        <a href="student.html" class="nav-item active">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Progress
+        </a>
+        <a href="../forum/index.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          Forum
+        </a>
+        <a href="../announcements/student.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          Announcements
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="../profile/index.html" class="nav-item" id="sidebar-user">
+        <div class="sidebar-avatar" id="sidebar-avatar">U</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-user-name">Loading...</div>
+          <div class="sidebar-user-role">Student</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="main-area">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="topbar-menu" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.75"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">My Progress</span>
+    </header>
+
+    <!-- Content -->
+    <main class="main-content">
+      <div class="content-container">
+
+        <!-- Page header -->
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">My Progress</h1>
+            <p class="page-subtitle" id="page-subtitle">Loading your stats...</p>
+          </div>
+        </div>
+
+        <!-- Overview stats -->
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon xp"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+            <div class="stat-value skeleton" style="height:28px;width:60px;" id="stat-xp">—</div>
+            <div class="stat-label">Total XP</div>
+            <div class="stat-sub" id="stat-xp-sub"></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon streak"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+            <div class="stat-value" id="stat-streak">—</div>
+            <div class="stat-label">Day Streak</div>
+            <div class="stat-sub" id="stat-streak-sub"></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon rank"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></div>
+            <div class="stat-value" id="stat-rank">—</div>
+            <div class="stat-label">Batch Rank</div>
+            <div class="stat-sub" id="stat-rank-sub"></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon courses"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div>
+            <div class="stat-value" id="stat-courses">—</div>
+            <div class="stat-label">Courses Progress</div>
+            <div class="stat-sub" id="stat-courses-sub"></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon badges"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></div>
+            <div class="stat-value" id="stat-badges">—</div>
+            <div class="stat-label">Badges Earned</div>
+            <div class="stat-sub" id="stat-badges-sub"></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon tests"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+            <div class="stat-value" id="stat-tests">—</div>
+            <div class="stat-label">Tests Taken</div>
+            <div class="stat-sub" id="stat-tests-sub"></div>
+          </div>
+        </div>
+
+        <!-- XP Level bar -->
+        <div class="xp-bar-row" id="xp-bar-row">
+          <div class="xp-bar-header">
+            <span class="xp-bar-title" id="xp-level-title">Level 1</span>
+            <span class="xp-bar-value" id="xp-level-progress"></span>
+          </div>
+          <div class="xp-bar"><div class="xp-fill" id="xp-fill" style="width:0%;"></div></div>
+          <div class="xp-level-label" id="xp-level-label"></div>
+        </div>
+
+        <!-- Course Progress -->
+        <div style="margin-bottom:var(--sp-4);">
+          <h2 class="section-title">Course Progress</h2>
+          <div class="course-prog-list" id="course-prog-list">
+            <div class="skeleton" style="height:70px;border-radius:var(--radius-xl);"></div>
+            <div class="skeleton" style="height:70px;border-radius:var(--radius-xl);"></div>
+          </div>
+        </div>
+
+        <!-- Streak & Badges row -->
+        <div class="two-col">
+          <!-- Streak card -->
+          <div class="section-card">
+            <h2 class="section-title" style="margin-bottom:var(--sp-4);">🔥 Streak</h2>
+            <div class="streak-display">
+              <div class="streak-num" id="streak-num">0</div>
+              <div class="streak-info">
+                <h3>Day Streak</h3>
+                <p>Your current attendance streak</p>
+                <div style="margin-top:var(--sp-2);display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;">
+                  <span class="streak-milestone" id="streak-longest"></span>
+                  <span style="font-size:var(--text-xs);color:var(--text-tertiary);" id="streak-percentile"></span>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--border-subtle);">
+              <div class="eng-row" id="attendance-stats">
+                <div class="skeleton" style="height:14px;margin-bottom:4px;"></div>
+                <div class="skeleton" style="height:14px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Engagement card -->
+          <div class="section-card">
+            <h2 class="section-title" style="margin-bottom:var(--sp-4);">Engagement</h2>
+            <div class="eng-row" id="engagement-stats">
+              <div class="skeleton" style="height:14px;margin-bottom:4px;"></div>
+              <div class="skeleton" style="height:14px;margin-bottom:4px;"></div>
+              <div class="skeleton" style="height:14px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Badges section -->
+        <div style="margin-bottom:var(--sp-6);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-4);">
+            <h2 class="section-title" style="margin-bottom:0;">Badges</h2>
+            <span class="badge badge-neutral" id="badge-count-label"></span>
+          </div>
+          <div class="badge-grid" id="badge-grid">
+            <div class="skeleton" style="width:88px;height:100px;border-radius:var(--radius-xl);"></div>
+            <div class="skeleton" style="width:88px;height:100px;border-radius:var(--radius-xl);"></div>
+            <div class="skeleton" style="width:88px;height:100px;border-radius:var(--radius-xl);"></div>
+          </div>
+        </div>
+
+        <!-- Test Performance -->
+        <div style="margin-bottom:var(--sp-6);">
+          <h2 class="section-title">Recent Test Performance</h2>
+          <div class="test-list" id="test-list">
+            <div class="skeleton" style="height:52px;border-radius:var(--radius-default);margin-bottom:var(--sp-2);"></div>
+            <div class="skeleton" style="height:52px;border-radius:var(--radius-default);"></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+requireAuth(['student']);
+const user = getUser();
+
+initSidebar();
+const avatarEl = document.getElementById('sidebar-avatar');
+const nameEl   = document.getElementById('sidebar-user-name');
+if (user) {
+  if (avatarEl) avatarEl.textContent = initials(user.fullName || user.name || 'U');
+  if (nameEl)   nameEl.textContent   = user.fullName || user.name || 'Student';
+}
+
+const userId = user?._id || user?.id;
+
+// ── XP leveling ───────────────────────────────────────────────────────────────
+function xpToLevel(xp) {
+  // Simple tiered: 0-499 = L1, 500-1499 = L2, 1500-2999 = L3, 3000-4999 = L4, 5000+ = L5
+  const tiers = [0, 500, 1500, 3000, 5000, Infinity];
+  let level = 1;
+  for (let i = 0; i < tiers.length - 1; i++) {
+    if (xp >= tiers[i]) level = i + 1;
+  }
+  level = Math.min(level, 5);
+  const currentThreshold = tiers[level - 1];
+  const nextThreshold    = tiers[level] === Infinity ? tiers[level - 1] + 2000 : tiers[level];
+  const progress = level < 5
+    ? Math.round(((xp - currentThreshold) / (nextThreshold - currentThreshold)) * 100)
+    : 100;
+  return { level, currentThreshold, nextThreshold, progress };
+}
+
+// ── Load page ─────────────────────────────────────────────────────────────────
+async function loadPage() {
+  try {
+    const [enrollRes, badgeRes, xpRes, engRes] = await Promise.allSettled([
+      apiCall('/courses/enrolled?limit=50'),
+      apiCall('/badges/my'),
+      apiCall(`/leaderboard/students/${userId}/xp`),
+      apiCall(`/analytics/student/${userId}/engagement`),
+    ]);
+
+    const enrollments = enrollRes.status === 'fulfilled' ? (enrollRes.value.courses || enrollRes.value.enrollments || []) : [];
+    const badgeData   = badgeRes.status  === 'fulfilled' ? badgeRes.value  : { badges: [], allBadges: [], totalEarned: 0, totalAvailable: 0 };
+    const xpData      = xpRes.status    === 'fulfilled' ? xpRes.value    : null;
+    const engData     = engRes.status   === 'fulfilled' ? engRes.value   : null;
+
+    // Use either API data or user object for XP/streak
+    const totalXP      = xpData?.student?.totalXP ?? user?.xp ?? 0;
+    const currentStreak = engData?.currentStreak ?? user?.currentStreak ?? 0;
+    const longestStreak = engData?.longestStreak ?? user?.longestStreak ?? 0;
+    const rank          = xpData?.rank ?? null;
+    const percentile    = xpData?.percentile ?? null;
+    const testAttempts  = xpData?.sources?.tests?.attempts ?? [];
+    const testsCount    = xpData?.sources?.tests?.count ?? 0;
+
+    renderStats(totalXP, currentStreak, longestStreak, rank, percentile, enrollments, badgeData, testsCount);
+    renderXPBar(totalXP);
+    renderCourseProgress(enrollments);
+    renderStreak(currentStreak, longestStreak, percentile, engData);
+    renderEngagement(engData);
+    renderBadges(badgeData);
+    renderTestPerformance(testAttempts);
+
+    document.getElementById('page-subtitle').textContent = `${user?.fullName || 'Student'} · ${user?.batch || ''} · ${totalXP.toLocaleString()} XP total`;
+  } catch (err) {
+    toast('Could not load progress data.', 'error');
+    console.error(err);
+  }
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+function renderStats(xp, streak, longestStreak, rank, percentile, enrollments, badgeData, testsCount) {
+  const completed   = enrollments.filter(e => e.isCompleted || e.progressPercent === 100).length;
+  const inProgress  = enrollments.filter(e => !e.isCompleted && e.progressPercent > 0).length;
+  const totalEarned = badgeData.totalEarned || 0;
+  const totalAvail  = badgeData.totalAvailable || 0;
+
+  setText('stat-xp',          xp.toLocaleString());
+  setText('stat-xp-sub',      `Lifetime XP earned`);
+  setText('stat-streak',      streak);
+  setText('stat-streak-sub',  `Longest: ${longestStreak} days`);
+  setText('stat-rank',        rank ? `#${rank}` : '—');
+  setText('stat-rank-sub',    percentile ? `Top ${100 - percentile}%` : 'In your batch');
+  setText('stat-courses',     `${completed}/${enrollments.length}`);
+  setText('stat-courses-sub', `${inProgress} in progress`);
+  setText('stat-badges',      totalEarned);
+  setText('stat-badges-sub',  `of ${totalAvail} available`);
+  setText('stat-tests',       testsCount);
+  setText('stat-tests-sub',   `Tests attempted`);
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ── XP Level bar ──────────────────────────────────────────────────────────────
+function renderXPBar(xp) {
+  const { level, currentThreshold, nextThreshold, progress } = xpToLevel(xp);
+  const levelNames = ['', 'Beginner', 'Learner', 'Scholar', 'Expert', 'Master'];
+  document.getElementById('xp-level-title').textContent = `Level ${level} — ${levelNames[level]}`;
+  document.getElementById('xp-level-progress').textContent = level < 5
+    ? `${xp.toLocaleString()} / ${nextThreshold.toLocaleString()} XP`
+    : `${xp.toLocaleString()} XP (Max Level)`;
+  document.getElementById('xp-fill').style.width = `${Math.min(progress, 100)}%`;
+  if (level < 5) {
+    document.getElementById('xp-level-label').textContent
+      = `${(nextThreshold - xp).toLocaleString()} XP to Level ${level + 1}`;
+  } else {
+    document.getElementById('xp-level-label').textContent = 'You have reached the maximum level!';
+  }
+}
+
+// ── Course progress list ───────────────────────────────────────────────────────
+function renderCourseProgress(enrollments) {
+  const container = document.getElementById('course-prog-list');
+  if (!enrollments.length) {
+    container.innerHTML = `<div class="empty-list">No enrolled courses yet. <a href="../courses/enrolled.html" style="color:var(--accent-text);">Browse courses</a></div>`;
+    return;
+  }
+
+  // Sort: in-progress first, then completed
+  const sorted = [...enrollments].sort((a, b) => {
+    if (a.isCompleted && !b.isCompleted) return 1;
+    if (!a.isCompleted && b.isCompleted) return -1;
+    return (b.progressPercent || 0) - (a.progressPercent || 0);
+  });
+
+  container.innerHTML = sorted.map(e => {
+    const course = e.course || e;
+    const title  = escapeHtml(course.title || course.courseName || 'Untitled');
+    const pct    = e.progressPercent || 0;
+    const done   = e.isCompleted || pct === 100;
+    const xpEarned = e.courseXPEarned || 0;
+    const courseId = course._id || e.courseId;
+
+    return `
+    <a class="course-prog-item" href="../courses/view.html?courseId=${courseId}">
+      <div class="course-prog-thumb">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      </div>
+      <div class="course-prog-info">
+        <div class="course-prog-name">${title}</div>
+        <div style="margin-top:var(--sp-2);">
+          <div class="prog-bar">
+            <div class="prog-fill${done ? ' complete' : ''}" style="width:${pct}%;"></div>
+          </div>
+        </div>
+        <div class="course-prog-meta">${e.viewedCount || 0} / ${e.totalMaterials || '—'} materials viewed</div>
+      </div>
+      <div class="course-prog-right">
+        <div class="course-prog-pct">${pct}%</div>
+        ${xpEarned ? `<div class="course-prog-xp">${xpEarned} XP</div>` : ''}
+        ${done ? `<span class="badge badge-success" style="font-size:10px;margin-top:4px;">✓ Done</span>` : ''}
+      </div>
+    </a>`;
+  }).join('');
+}
+
+// ── Streak ────────────────────────────────────────────────────────────────────
+function renderStreak(current, longest, percentile, engData) {
+  document.getElementById('streak-num').textContent = current;
+  document.getElementById('streak-longest').textContent = `Best: ${longest} days`;
+  if (percentile) {
+    document.getElementById('streak-percentile').textContent = `Top ${100 - percentile}%`;
+  }
+
+  const container = document.getElementById('attendance-stats');
+  if (engData?.attendance) {
+    const att = engData.attendance;
+    container.innerHTML = `
+      <div class="eng-item"><span class="eng-label">Total classes attended</span><span class="eng-value">${att.total}</span></div>
+      <div class="eng-item"><span class="eng-label">Late joins</span><span class="eng-value">${att.lateJoins} (${att.lateJoinPercent}%)</span></div>
+      <div class="eng-item"><span class="eng-label">First to join</span><span class="eng-value">${att.firstToJoinCount} times</span></div>`;
+  } else {
+    container.innerHTML = `<div class="empty-list">Attendance data not available.</div>`;
+  }
+}
+
+// ── Engagement ────────────────────────────────────────────────────────────────
+function renderEngagement(engData) {
+  const container = document.getElementById('engagement-stats');
+  if (engData?.engagement) {
+    const eng = engData.engagement;
+    container.innerHTML = `
+      <div class="eng-item"><span class="eng-label">Questions asked</span><span class="eng-value">${eng.queriesAsked}</span></div>
+      <div class="eng-item"><span class="eng-label">Answers given</span><span class="eng-value">${eng.answersGiven}</span></div>
+      <div class="eng-item"><span class="eng-label">Feedback submitted</span><span class="eng-value">${eng.feedbackGiven}</span></div>
+      <div class="eng-item"><span class="eng-label">Avg. feedback rating</span><span class="eng-value">${eng.avgRatingGiven ? eng.avgRatingGiven + ' / 5' : '—'}</span></div>`;
+  } else {
+    container.innerHTML = `<div class="empty-list">Engagement data not available.</div>`;
+  }
+}
+
+// ── Badges ────────────────────────────────────────────────────────────────────
+function renderBadges(badgeData) {
+  const container  = document.getElementById('badge-grid');
+  const countLabel = document.getElementById('badge-count-label');
+  const earned   = badgeData.badges || [];
+  const allBadges = badgeData.allBadges || [];
+  const earnedIds = new Set(earned.map(b => b.badgeId));
+
+  countLabel.textContent = `${badgeData.totalEarned || 0} / ${badgeData.totalAvailable || 0}`;
+
+  if (!allBadges.length && !earned.length) {
+    container.innerHTML = `<div class="empty-list" style="width:100%;">No badges found.</div>`;
+    return;
+  }
+
+  // Show earned first, then locked
+  const badgesToShow = allBadges.length ? allBadges : earned.map(b => b.badge).filter(Boolean);
+  container.innerHTML = badgesToShow.map(badge => {
+    const isEarned  = earnedIds.has(badge.badgeId);
+    const earnedRec = earned.find(b => b.badgeId === badge.badgeId);
+    return `
+    <div class="badge-item${isEarned ? '' : ' locked'}" title="${escapeHtml(badge.description || badge.name || '')}">
+      <div class="badge-emoji">${badge.icon || '🏅'}</div>
+      <div class="badge-name">${escapeHtml(badge.name || badge.badgeId || 'Badge')}</div>
+      ${isEarned && earnedRec?.earnedAt
+        ? `<div class="badge-date">${formatDate(earnedRec.earnedAt)}</div>`
+        : !isEarned ? `<div class="badge-date">Locked</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ── Test performance ──────────────────────────────────────────────────────────
+function renderTestPerformance(attempts) {
+  const container = document.getElementById('test-list');
+  if (!attempts.length) {
+    container.innerHTML = `<div class="empty-list">No test attempts yet.</div>`;
+    return;
+  }
+  const recent = attempts.slice(0, 10);
+  container.innerHTML = recent.map(a => {
+    const score = a.scorePercent ?? null;
+    const scoreClass = score === null ? '' : score >= 80 ? 'high' : score >= 50 ? 'mid' : 'low';
+    const scoreLabel = score !== null ? `${Math.round(score)}%` : `+${a.xpAwarded} XP`;
+    return `
+    <div class="test-item">
+      <div>
+        <div class="test-name">${escapeHtml(a.testName || 'Test')}</div>
+        <div class="test-meta">${a.submittedAt ? formatDate(a.submittedAt) : ''} ${a.rank ? ` · Rank #${a.rank}` : ''}</div>
+      </div>
+      <span class="test-score ${scoreClass}">${scoreLabel}</span>
+    </div>`;
+  }).join('');
+}
+
+loadPage();
+</script>
+</body>
+</html>

@@ -1,0 +1,672 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thread -- QGX</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/typography.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/animations.css">
+  <link rel="stylesheet" href="../css/components/button.css">
+  <link rel="stylesheet" href="../css/components/card.css">
+  <link rel="stylesheet" href="../css/components/badge.css">
+  <link rel="stylesheet" href="../css/components/skeleton.css">
+  <link rel="stylesheet" href="../css/components/toast.css">
+  <link rel="stylesheet" href="../css/components/modal.css">
+  <style>
+    .q-card { background: var(--bg-raised); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--sp-5); margin-bottom: var(--sp-5); }
+    .q-card.solved { border-color: var(--success); }
+    .q-title { font-size: var(--text-xl); font-weight: 800; color: var(--text-primary); line-height: 1.4; margin: var(--sp-2) 0; }
+    .q-desc  { font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.75; white-space: pre-wrap; margin: var(--sp-3) 0; }
+    .q-meta  { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; font-size: var(--text-xs); color: var(--text-tertiary); }
+    .q-tags  { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-2); }
+    .tag     { padding: 2px 8px; border-radius: 99px; background: var(--bg-overlay); color: var(--text-secondary); font-size: var(--text-xs); }
+    .tag.cat { background: var(--accent-subtle); color: var(--accent-text); }
+    .vote-col { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); min-width: 36px; }
+    .vbtn { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border-subtle); background: none; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all var(--dur-fast); }
+    .vbtn:hover { border-color: var(--accent-border); color: var(--accent-text); }
+    .vbtn.voted { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--accent-text); }
+    .vscore  { font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); text-align: center; }
+    .row-layout { display: flex; gap: var(--sp-4); }
+    .row-layout .q-body { flex: 1; min-width: 0; }
+    .act-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border-subtle); }
+    .act-btn { padding: 4px 10px; border-radius: var(--radius-default); background: none; border: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--text-xs); cursor: pointer; transition: all var(--dur-fast); font-weight: 500; }
+    .act-btn:hover { border-color: var(--accent-border); color: var(--accent-text); }
+    .act-btn.danger:hover { border-color: rgba(239,68,68,.4); color: #ef4444; }
+    .act-btn.active { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--accent-text); }
+    .section-hdr { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+    .sort-row { display: flex; gap: 4px; }
+    .sort-btn { padding: 5px 12px; border-radius: var(--radius-default); background: none; border: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--text-xs); cursor: pointer; font-weight: 500; transition: all var(--dur-fast); }
+    .sort-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ans-card { background: var(--bg-raised); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--sp-4); margin-bottom: var(--sp-3); }
+    .ans-card.best-ans { border-color: var(--success); }
+    .ans-card.teacher-ans { border-color: var(--accent-border); }
+    .best-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(34,197,94,.15); color: #22c55e; font-size: var(--text-xs); font-weight: 700; margin-bottom: var(--sp-2); }
+    .ans-meta { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; font-size: var(--text-xs); color: var(--text-tertiary); margin-bottom: var(--sp-2); }
+    .role-pill { padding: 1px 7px; border-radius: 99px; font-size: 10px; font-weight: 700; }
+    .role-teacher { background: var(--accent-subtle); color: var(--accent-text); }
+    .role-student  { background: var(--bg-overlay); color: var(--text-secondary); }
+    .ans-content { font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.75; white-space: pre-wrap; }
+    .subs-section { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border-subtle); }
+    .sub-toggle { background: none; border: none; color: var(--text-tertiary); font-size: var(--text-xs); cursor: pointer; padding: 0; margin-bottom: var(--sp-2); }
+    .sub-toggle:hover { color: var(--accent-text); }
+    .subs-list { display: none; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+    .subs-list.open { display: flex; }
+    .sub-item { display: flex; gap: var(--sp-2); font-size: var(--text-xs); padding: var(--sp-2) 0; border-bottom: 1px solid var(--border-subtle); }
+    .sub-av { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-subtle); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: var(--accent-text); flex-shrink: 0; }
+    .sub-name { font-weight: 600; color: var(--text-primary); }
+    .sub-time { color: var(--text-tertiary); }
+    .sub-text { color: var(--text-secondary); margin-top: 2px; }
+    .add-comment { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+    .add-comment input { flex: 1; padding: 6px 10px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-default); color: var(--text-primary); font-size: var(--text-xs); outline: none; }
+    .add-comment input:focus { border-color: var(--accent-border); }
+    .post-ans-box { background: var(--bg-raised); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--sp-5); margin-top: var(--sp-5); }
+    .post-ans-box textarea { width: 100%; padding: 10px 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-default); color: var(--text-primary); font-size: var(--text-sm); min-height: 130px; resize: vertical; outline: none; font-family: inherit; line-height: 1.7; }
+    .post-ans-box textarea:focus { border-color: var(--accent-border); }
+    .empty-ans { text-align: center; padding: var(--sp-8); color: var(--text-tertiary); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-4); }
+    .field label { font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); }
+    .field input, .field select, .field textarea { padding: 9px 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-default); color: var(--text-primary); font-size: var(--text-sm); outline: none; font-family: inherit; transition: border-color var(--dur-fast); }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent-border); }
+    @keyframes vpop { 0%{transform:scale(1)} 40%{transform:scale(1.4)} 100%{transform:scale(1)} }
+    .vbtn.pop { animation: vpop .25s ease; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <a href="#" class="sidebar-brand" id="brand-link">QGX</a>
+      <button class="icon-btn sidebar-close" onclick="document.getElementById('sidebar').classList.remove('open');document.querySelector('.sidebar-overlay').classList.remove('active')">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav"></nav>
+  </aside>
+  <div class="sidebar-overlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+  <div class="main-area" id="main-area">
+    <header class="topbar">
+      <button class="icon-btn sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.querySelector('.sidebar-overlay').classList.toggle('active')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title" id="topbar-title">Thread</span>
+    </header>
+    <main class="main-content">
+      <div class="content-container">
+        <div style="margin-bottom:var(--sp-4)">
+          <a href="./forum/index.html" class="btn btn-secondary btn-sm">&#8592; Forum</a>
+        </div>
+        <div id="question-area">
+          <div class="skeleton" style="height:200px;border-radius:var(--radius-card);margin-bottom:var(--sp-4)"></div>
+        </div>
+        <div id="answers-section" style="display:none">
+          <div class="section-hdr">
+            <span id="ans-count" style="font-weight:700;color:var(--text-primary)">0 Answers</span>
+            <div class="sort-row">
+              <button class="sort-btn active" data-s="best"   onclick="setSortAnswers('best')">&#10003; Best</button>
+              <button class="sort-btn"        data-s="newest" onclick="setSortAnswers('newest')">&#128197; Newest</button>
+              <button class="sort-btn"        data-s="liked"  onclick="setSortAnswers('liked')">&#128077; Liked</button>
+            </div>
+          </div>
+          <div id="answers-list"></div>
+        </div>
+        <div class="post-ans-box" id="post-ans-box">
+          <h3 class="heading-sm" style="margin-bottom:var(--sp-3)">Your Answer</h3>
+          <textarea id="answer-content" placeholder="Write a clear, helpful answer..."></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:var(--sp-3)">
+            <span style="font-size:var(--text-xs);color:#22c55e;font-weight:600">+15 XP for answering</span>
+            <button class="btn btn-primary" id="submit-ans-btn" onclick="submitAnswer()">Post Answer</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Edit Q modal -->
+<div class="modal-overlay" id="edit-q-modal" role="dialog">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <h2 class="modal-title">Edit Question</h2>
+      <button class="icon-btn modal-close" onclick="closeModal('edit-q-modal')">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Title</label><input type="text" id="eq-title"></div>
+      <div class="field"><label>Description</label><textarea id="eq-desc" rows="5"></textarea></div>
+      <div class="field"><label>Tags (comma separated)</label><input type="text" id="eq-tags"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('edit-q-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEditQ()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit A modal -->
+<div class="modal-overlay" id="edit-a-modal" role="dialog">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <h2 class="modal-title">Edit Answer</h2>
+      <button class="icon-btn modal-close" onclick="closeModal('edit-a-modal')">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ea-id">
+      <div class="field"><label>Answer</label><textarea id="ea-content" rows="6"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('edit-a-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEditA()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Report modal -->
+<div class="modal-overlay" id="report-modal" role="dialog">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <h2 class="modal-title">Report</h2>
+      <button class="icon-btn modal-close" onclick="closeModal('report-modal')">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:var(--sp-3)">Why are you reporting this?</p>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--sp-2)">
+        <button class="act-btn reason-pill" onclick="selectReason(this)" data-reason="spam">Spam</button>
+        <button class="act-btn reason-pill" onclick="selectReason(this)" data-reason="inappropriate">Inappropriate</button>
+        <button class="act-btn reason-pill" onclick="selectReason(this)" data-reason="harassment">Harassment</button>
+        <button class="act-btn reason-pill" onclick="selectReason(this)" data-reason="misinformation">Misinformation</button>
+        <button class="act-btn reason-pill" onclick="selectReason(this)" data-reason="other">Other</button>
+      </div>
+      <input type="hidden" id="report-reason" value="">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('report-modal')">Cancel</button>
+      <button class="btn btn-primary" id="report-submit-btn" onclick="submitReport()">Submit Report</button>
+    </div>
+  </div>
+</div>
+
+<!-- Make Public modal -->
+<div class="modal-overlay" id="make-public-modal" role="dialog">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <h2 class="modal-title">Make Public</h2>
+      <button class="icon-btn modal-close" onclick="closeModal('make-public-modal')">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Forum Category</label>
+        <select id="mp-category">
+          <option value="general">General</option>
+          <option value="academics">Academics</option>
+          <option value="resources">Resources</option>
+          <option value="offtopic">Off Topic</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:var(--text-sm);cursor:pointer">
+        <input type="checkbox" id="mp-anon"> Keep original author anonymous
+      </label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('make-public-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmMakePublic()">Make Public</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../js/core.js"></script>
+<script>
+'use strict';
+requireAuth(['student', 'teacher', 'admin']);
+const user    = getUser();
+const queryId = new URLSearchParams(location.search).get('id');
+if (!queryId) { location.href = './forum/index.html'; }
+
+let currentQuery = null;
+let sortMode     = 'best';
+const aCache     = {};
+
+/* SIDEBAR */
+(function buildSidebar() {
+  const role    = user ? user.role : 'student';
+  const dashUrl = `./dashboard/${role}.html`;
+  document.getElementById('brand-link').href = dashUrl;
+  const forumUrl = './forum/index.html';
+  const navSets = {
+    student: [
+      { href: dashUrl,                              label: 'Dashboard',   icon: 'grid'    },
+      { href: './tests/student-tests.html',         label: 'Tests',       icon: 'file'    },
+      { href: './assignments/student.html',          label: 'Assignments', icon: 'check'   },
+      { href: './courses/enrolled.html',             label: 'Courses',     icon: 'book'    },
+      { href: forumUrl,                              label: 'Forum',       icon: 'message', active: true },
+      { href: './leaderboard/leaderboard.html',      label: 'Leaderboard', icon: 'star'    },
+    ],
+    teacher: [
+      { href: dashUrl,                              label: 'Dashboard',   icon: 'grid'    },
+      { href: './tests/teacher-dashboard.html',     label: 'Tests',       icon: 'file'    },
+      { href: './assignments/teacher.html',          label: 'Assignments', icon: 'check'   },
+      { href: './courses/teacher.html',              label: 'Courses',     icon: 'book'    },
+      { href: forumUrl,                              label: 'Forum',       icon: 'message', active: true },
+    ],
+    admin: [
+      { href: dashUrl,                              label: 'Dashboard',   icon: 'grid'    },
+      { href: './admin/users.html',                  label: 'Users',       icon: 'user'    },
+      { href: forumUrl,                              label: 'Forum',       icon: 'message', active: true },
+    ],
+  };
+  const svgPaths = {
+    grid:    '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+    file:    '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+    check:   '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    book:    '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    star:    '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    user:    '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
+  };
+  const nav = document.getElementById('sidebar-nav');
+  (navSets[role] || navSets.student).forEach(item => {
+    const a = document.createElement('a');
+    a.className = 'nav-item' + (item.active ? ' active' : '');
+    a.href = item.href;
+    a.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2">${svgPaths[item.icon]||''}</svg><span>${item.label}</span>`;
+    nav.appendChild(a);
+  });
+})();
+
+/* LOAD */
+async function loadQuery() {
+  try {
+    const data    = await apiCall('/queries/' + queryId);
+    currentQuery  = data.query || data;
+    const short   = currentQuery.title.length > 40 ? currentQuery.title.slice(0, 40) + '...' : currentQuery.title;
+    document.title = short + ' -- QGX';
+    document.getElementById('topbar-title').textContent = short;
+    renderQuestion(currentQuery);
+    renderAnswers(currentQuery.answers || []);
+    document.getElementById('answers-section').style.display = 'block';
+  } catch (e) {
+    document.getElementById('question-area').innerHTML =
+      '<div style="text-align:center;padding:var(--sp-12);color:var(--text-tertiary)">' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+/* RENDER QUESTION */
+function renderQuestion(q) {
+  const myId        = user ? (user.id || user._id || '') : '';
+  const score       = (q.likes ? q.likes.length : 0) - (q.dislikes ? q.dislikes.length : 0);
+  const isOwner     = myId && String(q.askedBy ? q.askedBy._id : '') === myId;
+  const isPriv      = user && (user.role === 'teacher' || user.role === 'admin');
+  const userLiked   = myId && (q.likes   || []).map(String).includes(myId);
+  const userDis     = myId && (q.dislikes || []).map(String).includes(myId);
+  const userHearted = myId && (q.hearts  || []).map(String).includes(myId);
+  const userBmark   = myId && (q.bookmarkedBy || []).map(String).includes(myId);
+  const author      = q.isAnonymous ? 'Anonymous' : (q.askedBy ? (q.askedBy.fullName || q.askedBy.name || 'Unknown') : 'Unknown');
+  const tags        = (q.tags || []).map(function(t) { return '<span class="tag">' + escapeHtml(t) + '</span>'; }).join('');
+  const catTag      = q.forumCategory ? '<span class="tag cat">' + escapeHtml(q.forumCategory) + '</span>' : '';
+  const pBadge      = q.isPinned  ? '<span class="tag cat">Pinned</span>'   : '';
+  const fBadge      = q.isFeatured? '<span class="tag cat">Featured</span>' : '';
+  document.getElementById('question-area').innerHTML = [
+    '<div class="q-card' + (q.bestAnswer ? ' solved' : '') + '">',
+    '  <div class="row-layout">',
+    '    <div class="vote-col">',
+    '      <button class="vbtn' + (userLiked ? ' voted' : '') + '" id="qvup" onclick="voteQ(\'like\',this)">&#9650;</button>',
+    '      <div class="vscore" id="q-score">' + score + '</div>',
+    '      <button class="vbtn' + (userDis   ? ' voted' : '') + '" id="qvdn" onclick="voteQ(\'dislike\',this)">&#9660;</button>',
+    '    </div>',
+    '    <div class="q-body">',
+    '      <div class="q-tags">' + catTag + pBadge + fBadge + tags + '</div>',
+    '      <div class="q-title">' + escapeHtml(q.title) + '</div>',
+    '      <div class="q-meta">',
+    '        <span>By ' + escapeHtml(author) + '</span>',
+    '        <span>' + formatRelative(q.createdAt) + '</span>',
+    '        <span>' + (q.views || 0) + ' views</span>',
+    '        <span>' + (q.bestAnswer ? 'Solved' : 'Unsolved') + '</span>',
+    q.isAnonymous ? '        <span>Anonymous</span>' : '',
+    q.isEdited    ? '        <span>Edited ' + formatRelative(q.editedAt) + '</span>' : '',
+    '      </div>',
+    '      <div class="q-desc">' + escapeHtml(q.description || '') + '</div>',
+    '      <div class="act-row">',
+    '        <button class="act-btn' + (userHearted ? ' active' : '') + '" id="heart-q-btn" onclick="heartQ(this)">&#9829; <span id="q-hearts">' + (q.hearts ? q.hearts.length : 0) + '</span></button>',
+    '        <button class="act-btn' + (userBmark  ? ' active' : '') + '" id="bmark-btn"   onclick="bookmarkQ(this)">' + (userBmark ? 'Saved' : 'Save') + '</button>',
+    '        <button class="act-btn" onclick="shareQ()">Share</button>',
+    '        <button class="act-btn" onclick="openReportModal()">Report</button>',
+    isPriv   ? '<button class="act-btn" onclick="togglePin()">Pin/Unpin</button>' : '',
+    isPriv && user.role === 'admin' ? '<button class="act-btn" onclick="toggleFeature()">Feature</button>' : '',
+    isPriv   ? '<button class="act-btn" onclick="openMakePublicModal()">Make Public</button>' : '',
+    isOwner || isPriv ? '<button class="act-btn" onclick="openEditQModal()">Edit</button>' : '',
+    isOwner || isPriv ? '<button class="act-btn danger" onclick="deleteQ()">Delete</button>' : '',
+    '      </div>',
+    '    </div>',
+    '  </div>',
+    '</div>'
+  ].join('\n');
+}
+
+/* RENDER ANSWERS */
+function setSortAnswers(s) {
+  sortMode = s;
+  document.querySelectorAll('.sort-btn').forEach(function(b) { b.classList.toggle('active', b.dataset.s === s); });
+  if (currentQuery) renderAnswers(currentQuery.answers || []);
+}
+
+function renderAnswers(answers) {
+  const n = answers.length;
+  document.getElementById('ans-count').textContent = n + ' Answer' + (n !== 1 ? 's' : '');
+  if (!n) {
+    document.getElementById('answers-list').innerHTML = '<div class="empty-ans">No answers yet. Be the first!</div>';
+    return;
+  }
+  var sorted = answers.slice();
+  if (sortMode === 'best')   sorted.sort(function(a,b){ return (b.isBestAnswer?1:0) - (a.isBestAnswer?1:0) || ((b.likes?b.likes.length:0) - (b.dislikes?b.dislikes.length:0)) - ((a.likes?a.likes.length:0) - (a.dislikes?a.dislikes.length:0)); });
+  if (sortMode === 'newest') sorted.sort(function(a,b){ return new Date(b.createdAt) - new Date(a.createdAt); });
+  if (sortMode === 'liked')  sorted.sort(function(a,b){ return (b.likes?b.likes.length:0) - (a.likes?a.likes.length:0); });
+  document.getElementById('answers-list').innerHTML = sorted.map(renderAnsCard).join('');
+}
+
+function renderAnsCard(a) {
+  aCache[a._id] = a.content;
+  const myId      = user ? (user.id || user._id || '') : '';
+  const score     = (a.likes ? a.likes.length : 0) - (a.dislikes ? a.dislikes.length : 0);
+  const isOwner   = myId && String(a.answeredBy ? a.answeredBy._id : '') === myId;
+  const isPriv    = user && (user.role === 'teacher' || user.role === 'admin');
+  const isQOwner  = myId && String(currentQuery && currentQuery.askedBy ? currentQuery.askedBy._id : '') === myId;
+  const canBest   = (isQOwner || isPriv) && !a.isBestAnswer && !currentQuery.bestAnswer;
+  const uLiked    = myId && (a.likes   || []).map(String).includes(myId);
+  const uDis      = myId && (a.dislikes || []).map(String).includes(myId);
+  const uHeart    = myId && (a.hearts  || []).map(String).includes(myId);
+  const roleClass = (a.userRole === 'teacher' || a.userRole === 'admin') ? 'role-teacher' : 'role-student';
+  const roleLabel = a.userRole === 'teacher' ? 'Teacher' : a.userRole === 'admin' ? 'Admin' : 'Student';
+  const cardClass = a.isBestAnswer ? 'ans-card best-ans' : ((a.userRole === 'teacher' || a.userRole === 'admin') ? 'ans-card teacher-ans' : 'ans-card');
+  const subs      = (a.subComments || []).filter(function(s){ return !s.isDeleted; });
+  const subsHtml  = subs.map(function(s) {
+    const canDel = myId && (String(s.postedBy ? s.postedBy._id : '') === myId || isPriv);
+    return [
+      '<div class="sub-item" id="sub-' + s._id + '">',
+      '  <div class="sub-av">' + (s.postedBy && s.postedBy.fullName ? s.postedBy.fullName[0].toUpperCase() : 'U') + '</div>',
+      '  <div>',
+      '    <span class="sub-name">' + escapeHtml(s.postedBy ? (s.postedBy.fullName || '') : '') + '</span>',
+      '    <span class="sub-time"> ' + formatRelative(s.createdAt) + '</span>',
+      '    <div class="sub-text">' + escapeHtml(s.content || '') + '</div>',
+      canDel ? '    <button style="font-size:10px;color:var(--text-tertiary);background:none;border:none;cursor:pointer;margin-top:2px" onclick="deleteSub(\'' + s._id + '\')">Delete</button>' : '',
+      '  </div>',
+      '</div>'
+    ].join('');
+  }).join('');
+  return [
+    '<div class="' + cardClass + '" id="ans-' + a._id + '">',
+    '  <div class="row-layout">',
+    '    <div class="vote-col">',
+    '      <button class="vbtn' + (uLiked ? ' voted' : '') + '" onclick="voteA(\'' + a._id + '\',\'like\',this)">&#9650;</button>',
+    '      <div class="vscore" id="ascore-' + a._id + '">' + score + '</div>',
+    '      <button class="vbtn' + (uDis   ? ' voted' : '') + '" onclick="voteA(\'' + a._id + '\',\'dislike\',this)">&#9660;</button>',
+    '    </div>',
+    '    <div style="flex:1;min-width:0">',
+    a.isBestAnswer ? '      <div class="best-badge">Best Answer</div>' : '',
+    '      <div class="ans-meta">',
+    '        <span class="role-pill ' + roleClass + '">' + roleLabel + '</span>',
+    '        <span>' + escapeHtml(a.answeredBy ? (a.answeredBy.fullName || 'Unknown') : 'Unknown') + '</span>',
+    '        <span>' + formatRelative(a.createdAt) + '</span>',
+    a.isEdited ? '        <span>Edited</span>' : '',
+    '      </div>',
+    '      <div class="ans-content">' + escapeHtml(a.content || '') + '</div>',
+    '      <div class="act-row">',
+    '        <button class="act-btn' + (uHeart ? ' active' : '') + '" onclick="heartA(\'' + a._id + '\',this)">&#9829; <span id="ahearts-' + a._id + '">' + (a.hearts ? a.hearts.length : 0) + '</span></button>',
+    canBest  ? '<button class="act-btn" style="color:#22c55e;border-color:rgba(34,197,94,.3)" onclick="markBest(\'' + a._id + '\')">Mark Best</button>' : '',
+    isOwner || isPriv ? '<button class="act-btn" onclick="openEditAModal(\'' + a._id + '\')">Edit</button>'   : '',
+    isOwner || isPriv ? '<button class="act-btn danger" onclick="deleteA(\'' + a._id + '\')">Delete</button>' : '',
+    '      </div>',
+    '      <div class="subs-section">',
+    subs.length ? '<button class="sub-toggle" onclick="toggleSubs(\'' + a._id + '\')">' + subs.length + ' comment' + (subs.length !== 1 ? 's' : '') + '</button>' : '',
+    '        <div class="subs-list" id="subs-' + a._id + '">' + subsHtml + '</div>',
+    '        <div class="add-comment">',
+    '          <input id="cinput-' + a._id + '" type="text" placeholder="Add a comment..." onkeydown="if(event.key===\'Enter\')postSub(\'' + a._id + '\')">',
+    '          <button class="btn btn-secondary btn-sm" onclick="postSub(\'' + a._id + '\')">Send</button>',
+    '        </div>',
+    '      </div>',
+    '    </div>',
+    '  </div>',
+    '</div>'
+  ].join('\n');
+}
+
+function toggleSubs(id) {
+  var el = document.getElementById('subs-' + id);
+  if (el) el.classList.toggle('open');
+}
+
+/* VOTE Q */
+async function voteQ(type, btn) {
+  try {
+    const d = await apiCall('/queries/' + queryId + '/' + type, 'PATCH');
+    document.getElementById('q-score').textContent = (d.likes || 0) - (d.dislikes || 0);
+    var up = document.getElementById('qvup'), dn = document.getElementById('qvdn');
+    up.classList.remove('voted'); dn.classList.remove('voted');
+    if (type === 'like'    && d.userLiked)    up.classList.add('voted');
+    if (type === 'dislike' && d.userDisliked) dn.classList.add('voted');
+    btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* VOTE A */
+async function voteA(id, type, btn) {
+  try {
+    const d = await apiCall('/queries/answers/' + id + '/' + type, 'PATCH');
+    document.getElementById('ascore-' + id).textContent = (d.likes || 0) - (d.dislikes || 0);
+    btn.parentElement.querySelectorAll('.vbtn').forEach(function(b){ b.classList.remove('voted'); });
+    if ((type === 'like' && d.userLiked) || (type === 'dislike' && d.userDisliked)) btn.classList.add('voted');
+    btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* HEART / BOOKMARK */
+async function heartQ(btn) {
+  try {
+    const d = await apiCall('/queries/' + queryId + '/heart', 'PATCH');
+    btn.classList.toggle('active', !!d.userHearted);
+    document.getElementById('q-hearts').textContent = d.hearts || 0;
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function heartA(id, btn) {
+  try {
+    const d = await apiCall('/queries/answers/' + id + '/heart', 'PATCH');
+    btn.classList.toggle('active', !!d.userHearted);
+    document.getElementById('ahearts-' + id).textContent = d.hearts || 0;
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function bookmarkQ(btn) {
+  try {
+    const d = await apiCall('/queries/' + queryId + '/bookmark', 'PATCH');
+    btn.classList.toggle('active', !!d.bookmarked);
+    btn.textContent = d.bookmarked ? 'Saved' : 'Save';
+    toast(d.bookmarked ? 'Bookmarked!' : 'Bookmark removed.', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function shareQ() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(location.href).then(function(){ toast('Link copied!', 'success'); });
+  } else {
+    toast('Copy from the address bar.', 'info');
+  }
+}
+
+/* MARK BEST */
+async function markBest(answerId) {
+  if (!await confirmDialog({ title: 'Mark as Best Answer', message: 'Mark this as the accepted answer?', confirmLabel: 'Mark Best' })) return;
+  try {
+    await apiCall('/queries/answers/' + answerId + '/best', 'PATCH');
+    toast('Best answer marked!', 'success');
+    await loadQuery();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* PIN / FEATURE / MAKE PUBLIC */
+async function togglePin() {
+  try {
+    const d = await apiCall('/queries/' + queryId + '/pin', 'PATCH');
+    toast(d.message || 'Done.', 'success');
+    await loadQuery();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function toggleFeature() {
+  try {
+    const d = await apiCall('/queries/' + queryId + '/feature', 'PATCH');
+    toast(d.message || 'Done.', 'success');
+    await loadQuery();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openMakePublicModal() { openModal('make-public-modal'); }
+
+async function confirmMakePublic() {
+  const forumCategory = document.getElementById('mp-category').value;
+  const keepAnonymous = document.getElementById('mp-anon').checked;
+  try {
+    await apiCall('/queries/' + queryId + '/make-public', 'PATCH', { forumCategory, keepAnonymous });
+    closeModal('make-public-modal');
+    toast('Question made public!', 'success');
+    await loadQuery();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* DELETE */
+async function deleteQ() {
+  if (!await confirmDialog({ title: 'Delete Question', message: 'This will permanently delete the question and all answers.', type: 'danger', confirmLabel: 'Delete' })) return;
+  try {
+    await apiCall('/queries/' + queryId, 'DELETE');
+    toast('Question deleted.', 'success');
+    setTimeout(function(){ location.href = './forum/index.html'; }, 800);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteA(id) {
+  if (!await confirmDialog({ title: 'Delete Answer', message: 'This action cannot be undone.', type: 'danger', confirmLabel: 'Delete' })) return;
+  try {
+    await apiCall('/queries/answers/' + id, 'DELETE');
+    var el = document.getElementById('ans-' + id);
+    if (el) el.remove();
+    toast('Answer deleted.', 'success');
+    await loadQuery();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* EDIT Q */
+function openEditQModal() {
+  document.getElementById('eq-title').value = currentQuery.title || '';
+  document.getElementById('eq-desc').value  = currentQuery.description || '';
+  document.getElementById('eq-tags').value  = (currentQuery.tags || []).join(', ');
+  openModal('edit-q-modal');
+}
+
+async function submitEditQ() {
+  const title       = document.getElementById('eq-title').value.trim();
+  const description = document.getElementById('eq-desc').value.trim();
+  const tags        = document.getElementById('eq-tags').value.trim();
+  if (!title) { toast('Title is required.', 'error'); return; }
+  try {
+    await apiCall('/queries/' + queryId + '/edit', 'PATCH', { title, description, tags });
+    closeModal('edit-q-modal');
+    toast('Question updated.', 'success');
+    await loadQuery();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* EDIT A */
+function openEditAModal(id) {
+  document.getElementById('ea-id').value      = id;
+  document.getElementById('ea-content').value = aCache[id] || '';
+  openModal('edit-a-modal');
+}
+
+async function submitEditA() {
+  const id      = document.getElementById('ea-id').value;
+  const content = document.getElementById('ea-content').value.trim();
+  if (!content) { toast('Answer cannot be empty.', 'error'); return; }
+  try {
+    await apiCall('/queries/answers/' + id + '/edit', 'PATCH', { content });
+    closeModal('edit-a-modal');
+    toast('Answer updated.', 'success');
+    await loadQuery();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* POST ANSWER */
+async function submitAnswer() {
+  const content = document.getElementById('answer-content').value.trim();
+  if (!content) { toast('Write your answer first.', 'error'); return; }
+  var btn = document.getElementById('submit-ans-btn');
+  btn.disabled = true; btn.textContent = 'Posting...';
+  try {
+    await apiCall('/queries/' + queryId + '/answer', 'POST', { content });
+    document.getElementById('answer-content').value = '';
+    toast('+15 XP! Answer posted.', 'success');
+    await loadQuery();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Post Answer'; }
+}
+
+/* SUBCOMMENTS */
+async function postSub(answerId) {
+  var input   = document.getElementById('cinput-' + answerId);
+  var content = input ? input.value.trim() : '';
+  if (!content) return;
+  try {
+    await apiCall('/queries/answers/' + answerId + '/subcomment', 'POST', { content });
+    input.value = '';
+    await loadQuery();
+    var subs = document.getElementById('subs-' + answerId);
+    if (subs) subs.classList.add('open');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteSub(subId) {
+  try {
+    await apiCall('/queries/subcomments/' + subId, 'DELETE');
+    var el = document.getElementById('sub-' + subId);
+    if (el) el.remove();
+    toast('Comment deleted.', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* REPORT */
+function openReportModal() {
+  document.getElementById('report-reason').value = '';
+  document.querySelectorAll('.reason-pill').forEach(function(b){ b.classList.remove('active'); });
+  openModal('report-modal');
+}
+
+function selectReason(btn) {
+  document.querySelectorAll('.reason-pill').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById('report-reason').value = btn.dataset.reason;
+}
+
+async function submitReport() {
+  const reason = document.getElementById('report-reason').value;
+  if (!reason) { toast('Select a reason.', 'error'); return; }
+  try {
+    await apiCall('/queries/' + queryId + '/report', 'PATCH', { reason });
+    closeModal('report-modal');
+    toast('Report submitted. Thank you.', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* INIT */
+initSidebar();
+loadQuery();
+</script>
+</body>
+</html>

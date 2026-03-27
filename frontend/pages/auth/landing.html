@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QGX — Knowledge. Speed. Results.</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <style>
+    body { background: var(--bg-base); }
+
+    .landing-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .landing-bg::before {
+      content: '';
+      position: absolute;
+      top: -25%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 900px;
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.12) 0%, transparent 65%);
+    }
+    .landing-bg::after {
+      content: '';
+      position: absolute;
+      bottom: -20%;
+      right: -10%;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.05) 0%, transparent 70%);
+    }
+
+    .landing-main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--sp-10) var(--sp-4) var(--sp-16);
+      text-align: center;
+    }
+
+    .landing-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      margin-bottom: var(--sp-12);
+    }
+    .brand-mark-hero {
+      width: 52px;
+      height: 52px;
+      background: var(--accent);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: var(--weight-semibold);
+      color: #fff;
+      box-shadow: 0 0 40px rgba(124, 58, 237, 0.45);
+      flex-shrink: 0;
+      animation: icon-spring 0.6s var(--ease-spring) 0.2s both;
+    }
+    .brand-name-hero {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-semibold);
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .landing-heading {
+      font-size: clamp(2.2rem, 6vw, 3.75rem);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      max-width: 640px;
+      margin-bottom: var(--sp-5);
+    }
+    .landing-heading em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .landing-sub {
+      font-size: var(--text-md);
+      color: var(--text-secondary);
+      max-width: 460px;
+      line-height: var(--leading-normal);
+      margin-bottom: var(--sp-9);
+    }
+
+    .landing-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: var(--sp-14);
+    }
+
+    .landing-divider {
+      display: block;
+      width: 40px;
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 0 var(--sp-2);
+    }
+
+    .landing-stats {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-8);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .landing-stat-item {
+      text-align: center;
+    }
+    .landing-stat-value {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .landing-stat-label {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: var(--tracking-widest);
+      margin-top: 3px;
+    }
+
+    .landing-footer {
+      position: fixed;
+      bottom: var(--sp-5);
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+
+    @media (max-width: 480px) {
+      .landing-actions { flex-direction: column; width: 100%; max-width: 320px; }
+      .landing-actions .btn { width: 100%; justify-content: center; }
+      .landing-divider { display: none; }
+      .landing-stats { gap: var(--sp-6); }
+    }
+  </style>
+</head>
+<body>
+  <div class="landing-bg" aria-hidden="true"></div>
+
+  <main class="landing-main anim-page-in">
+    <div class="landing-brand">
+      <div class="brand-mark-hero" aria-hidden="true">Q</div>
+      <span class="brand-name-hero">QGX</span>
+    </div>
+
+    <h1 class="landing-heading">
+      Knowledge.<br><em>Speed.</em> Results.
+    </h1>
+    <p class="landing-sub">
+      The adaptive learning platform for modern classrooms — tests, analytics, leaderboards, and direct messaging all in one place.
+    </p>
+
+    <div class="landing-actions">
+      <a href="role-select.html" class="btn btn-primary btn-lg">Get Started</a>
+      <span class="landing-divider" aria-hidden="true"></span>
+      <a href="login.html" class="btn btn-secondary btn-lg">Sign In</a>
+    </div>
+
+    <div class="landing-stats" aria-label="Platform statistics">
+      <div class="landing-stat-item">
+        <div class="landing-stat-value">120+</div>
+        <div class="landing-stat-label">API Endpoints</div>
+      </div>
+      <div class="landing-stat-item">
+        <div class="landing-stat-value">25</div>
+        <div class="landing-stat-label">Data Models</div>
+      </div>
+      <div class="landing-stat-item">
+        <div class="landing-stat-value">3</div>
+        <div class="landing-stat-label">User Roles</div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="landing-footer">© 2026 QGX. All rights reserved.</footer>
+
+  <div id="toast-container"></div>
+  <script src="../../js/core.js"></script>
+  <script>
+    // Redirect if already authenticated
+    if (isLoggedIn()) {
+      const u = getUser();
+      const dest = {
+        student: '../dashboard/student.html',
+        teacher: '../dashboard/teacher.html',
+        admin:   '../dashboard/admin.html',
+      }[u?.role];
+      if (dest) window.location.replace(dest);
+    }
+  </script>
+</body>
+</html>

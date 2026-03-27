@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Courses — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <link rel="stylesheet" href="../../css/components/modal.css">
+  <style>
+    .page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-6); }
+    .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-4); }
+    .course-item { background: var(--bg-raised); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-card); overflow: hidden; display: flex; flex-direction: column; }
+    .course-thumb { height: 130px; background: linear-gradient(135deg, var(--accent) 0%, #4c1d95 100%); display: flex; align-items: center; justify-content: center; font-size: 40px; color: rgba(255,255,255,.3); }
+    .course-body { padding: var(--sp-4); flex: 1; display: flex; flex-direction: column; gap: var(--sp-2); }
+    .course-name { font-size: var(--text-base); font-weight: 700; color: var(--text-primary); }
+    .course-desc { font-size: var(--text-sm); color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+    .course-meta { display: flex; gap: var(--sp-3); font-size: var(--text-xs); color: var(--text-tertiary); }
+    .course-actions { padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border-subtle); display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+    .empty-state { text-align: center; padding: var(--sp-16); color: var(--text-tertiary); }
+    .modal-fields { display: flex; flex-direction: column; gap: var(--sp-4); }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); }
+    .field input, .field select, .field textarea { padding: 9px 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-default); color: var(--text-primary); font-size: var(--text-sm); outline: none; font-family: inherit; transition: border-color var(--dur-fast); }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent-border); }
+    .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+
+    /* Students drawer */
+    .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; display: none; }
+    .drawer { position: fixed; right: 0; top: 0; bottom: 0; width: 360px; background: var(--bg-raised); border-left: 1px solid var(--border-subtle); z-index: 201; display: flex; flex-direction: column; transform: translateX(100%); transition: transform var(--dur-normal); }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header { padding: var(--sp-4); border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: var(--sp-4); }
+    .student-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--radius-default); }
+    .student-row:hover { background: var(--bg-overlay); }
+    .avatar-sm { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-subtle); color: var(--accent-text); font-size: var(--text-xs); font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .student-name { font-size: var(--text-sm); color: var(--text-primary); font-weight: 500; }
+    .student-email { font-size: var(--text-xs); color: var(--text-tertiary); }
+
+    /* Materials section */
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-3); }
+    .mat-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+    .mat-item { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); background: var(--bg-surface); border-radius: var(--radius-default); font-size: var(--text-sm); color: var(--text-primary); }
+    .mat-icon { font-size: 20px; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header"><a href="../dashboard/teacher.html" class="sidebar-brand">QGX</a>
+      <button class="icon-btn sidebar-close" onclick="document.getElementById('sidebar').classList.remove('open');document.querySelector('.sidebar-overlay').classList.remove('active')"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="../dashboard/teacher.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></a>
+      <a class="nav-item" href="../tests/teacher-dashboard.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Tests</span></a>
+      <a class="nav-item" href="../tests/grading-dashboard.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg><span>Grading</span></a>
+      <a class="nav-item" href="../assignments/teacher.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Assignments</span></a>
+      <a class="nav-item active" href="teacher.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Courses</span></a>
+      <a class="nav-item" href="../timetable/teacher.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Timetable</span></a>
+      <a class="nav-item" href="../profile/index.html"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></a>
+    </nav>
+  </aside>
+  <div class="sidebar-overlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+  <div class="main-area" id="main-area">
+    <header class="topbar">
+      <button class="icon-btn sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.querySelector('.sidebar-overlay').classList.toggle('active')"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <span class="topbar-title">My Courses</span>
+      <div class="topbar-actions"><span id="topbar-user" style="font-size:var(--text-sm);color:var(--text-secondary)"></span></div>
+    </header>
+    <main class="main-content"><div class="content-container">
+      <div class="page-header">
+        <h1 class="heading-lg">My Courses</h1>
+        <button class="btn btn-primary" onclick="openModal('create-course-modal')">+ Create Course</button>
+      </div>
+      <div class="courses-grid" id="courses-grid">
+        <div class="skeleton" style="height:260px;border-radius:var(--radius-card)"></div>
+        <div class="skeleton" style="height:260px;border-radius:var(--radius-card)"></div>
+      </div>
+    </div></main>
+  </div>
+</div>
+
+<!-- Create course modal -->
+<div class="modal-overlay" id="create-course-modal" role="dialog">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><h2 class="modal-title">Create Course</h2><button class="icon-btn modal-close" onclick="closeModal('create-course-modal')"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body"><div class="modal-fields">
+      <div class="field"><label>Course Name *</label><input type="text" id="f-name" placeholder="e.g. Advanced Mathematics"></div>
+      <div class="field"><label>Description</label><textarea id="f-desc" rows="3" placeholder="What this course covers…"></textarea></div>
+      <div class="modal-row">
+        <div class="field"><label>Subject</label><input type="text" id="f-subject" placeholder="Mathematics"></div>
+        <div class="field"><label>Thumbnail Emoji</label><input type="text" id="f-emoji" placeholder="📚" maxlength="2"></div>
+      </div>
+      <div class="field"><label>Thumbnail URL (optional)</label><input type="url" id="f-thumb" placeholder="https://..."></div>
+    </div></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('create-course-modal')">Cancel</button>
+      <button class="btn btn-primary" id="create-course-submit">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Upload material modal -->
+<div class="modal-overlay" id="material-modal" role="dialog">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><h2 class="modal-title">Add Material</h2><button class="icon-btn modal-close" onclick="closeModal('material-modal')"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body"><div class="modal-fields">
+      <div class="field"><label>Title *</label><input type="text" id="mat-title" placeholder="Material title"></div>
+      <div class="field"><label>Type</label>
+        <select id="mat-type"><option value="link">Link</option><option value="pdf">PDF</option><option value="video">Video</option><option value="note">Note</option></select>
+      </div>
+      <div class="field"><label>URL *</label><input type="url" id="mat-url" placeholder="https://..."></div>
+    </div></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('material-modal')">Cancel</button>
+      <button class="btn btn-primary" id="mat-submit">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Students drawer -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="students-drawer">
+  <div class="drawer-header">
+    <h3 class="heading-sm">Students</h3>
+    <button class="icon-btn" onclick="closeDrawer()"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../../js/core.js"></script>
+<script src="../../js/unsaved-guard.js"></script>
+<script>
+'use strict';
+requireAuth('teacher');
+const user = getUser();
+document.getElementById('topbar-user').textContent = user?.name || '';
+let courses = [], activeMaterialCourseId = null;
+
+async function load() {
+  try {
+    const data = await apiCall('/courses/mine');
+    courses = Array.isArray(data) ? data : data.courses || [];
+    renderGrid();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function renderGrid() {
+  const grid = document.getElementById('courses-grid');
+  if (!courses.length) { grid.innerHTML = '<div class="empty-state">No courses yet. Create your first course!</div>'; return; }
+  grid.innerHTML = courses.map(c => {
+    const emoji = c.emoji || '📚';
+    return `<div class="course-item">
+      <div class="course-thumb" style="${c.thumbnail ? `background-image:url('${c.thumbnail}');background-size:cover` : ''}">${c.thumbnail ? '' : emoji}</div>
+      <div class="course-body">
+        <div class="course-name">${escapeHtml(c.courseName || c.title || '')}</div>
+        ${c.description ? `<div class="course-desc">${escapeHtml(c.description)}</div>` : ''}
+        <div class="course-meta">
+          <span>${c.studentCount || 0} students</span>
+          <span>${c.materialCount || (c.materials || []).length || 0} materials</span>
+        </div>
+      </div>
+      <div class="course-actions">
+        <button class="btn btn-secondary btn-sm" onclick="viewStudents('${c._id}')">Students</button>
+        <button class="btn btn-secondary btn-sm" onclick="openMaterialModal('${c._id}')">+ Material</button>
+        <button class="btn btn-secondary btn-sm" onclick="deleteCourse('${c._id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function viewStudents(courseId) {
+  document.getElementById('drawer-body').innerHTML = '<div class="skeleton" style="height:40px;margin-bottom:8px"></div>'.repeat(5);
+  document.getElementById('drawer-overlay').style.display = 'block';
+  document.getElementById('students-drawer').classList.add('open');
+  try {
+    const data = await apiCall(`/courses/${courseId}/students`);
+    const students = Array.isArray(data) ? data : data.students || [];
+    if (!students.length) { document.getElementById('drawer-body').innerHTML = '<p style="color:var(--text-tertiary)">No students enrolled.</p>'; return; }
+    document.getElementById('drawer-body').innerHTML = students.map(s =>
+      `<div class="student-row"><div class="avatar-sm">${initials(s.name || s.fullName || '?')}</div>
+      <div><div class="student-name">${escapeHtml(s.name || s.fullName || '')}</div><div class="student-email">${escapeHtml(s.email || '')}</div></div></div>`
+    ).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function closeDrawer() { document.getElementById('students-drawer').classList.remove('open'); document.getElementById('drawer-overlay').style.display = 'none'; }
+
+function openMaterialModal(courseId) { activeMaterialCourseId = courseId; openModal('material-modal'); }
+
+document.getElementById('mat-submit').addEventListener('click', async () => {
+  const title = document.getElementById('mat-title').value.trim();
+  const type  = document.getElementById('mat-type').value;
+  const url   = document.getElementById('mat-url').value.trim();
+  if (!title || !url) { toast('Title and URL are required.', 'error'); return; }
+  try {
+    await apiCall(`/courses/${activeMaterialCourseId}/materials`, 'POST', { title, type, url });
+    closeModal('material-modal');
+    document.getElementById('mat-title').value = '';
+    document.getElementById('mat-url').value = '';
+    toast('Material added.', 'success');
+    const c = courses.find(x => x._id === activeMaterialCourseId);
+    if (c) { c.materialCount = (c.materialCount || 0) + 1; renderGrid(); }
+  } catch (e) { toast(e.message, 'error'); }
+});
+
+document.getElementById('create-course-submit').addEventListener('click', async () => {
+  const name    = document.getElementById('f-name').value.trim();
+  const desc    = document.getElementById('f-desc').value.trim();
+  const subject = document.getElementById('f-subject').value.trim();
+  const emoji   = document.getElementById('f-emoji').value.trim();
+  const thumb   = document.getElementById('f-thumb').value.trim();
+  if (!name) { toast('Course name is required.', 'error'); return; }
+  try {
+    const res = await apiCall('/courses', 'POST', { courseName: name, description: desc, subject, emoji, thumbnail: thumb || undefined });
+    courses.unshift(res.course || res);
+    renderGrid();
+    closeModal('create-course-modal');
+    ['f-name','f-desc','f-subject','f-emoji','f-thumb'].forEach(id => document.getElementById(id).value = '');
+    unsavedGuard.clear();
+    toast('Course created.', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+});
+
+async function deleteCourse(id) {
+  if (!await confirmDialog({ title: 'Delete Course', message: 'Delete this course and all its materials?', type: 'danger', confirmLabel: 'Delete' })) return;
+  try {
+    await apiCall(`/courses/${id}`, 'DELETE');
+    courses = courses.filter(c => c._id !== id);
+    renderGrid();
+    toast('Course deleted.', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+document.getElementById('create-course-modal').addEventListener('input', () => unsavedGuard.mark());
+unsavedGuard.init();
+load();
+</script>
+</body>
+</html>

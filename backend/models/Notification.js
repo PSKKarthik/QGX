@@ -18,7 +18,11 @@ const notificationSchema = new mongoose.Schema({
       'xp_awarded',
       'streak_milestone',
       'query_answered',
-      'reply_received'
+      'reply_received',
+      'test_opened',
+      'test_closed',
+      'assignment_closed',
+      'new_message'
     ]
   },
 

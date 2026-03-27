@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { body } = require('express-validator');
 const { authGuard, roleGuard } = require('../middleware/auth');
+const validate = require('../middleware/validate');
 const authController = require('../controllers/authController');
 
 // Validation middleware
@@ -28,7 +29,7 @@ router.post('/send-phone-otp', authController.sendPhoneOtp);
 router.post('/verify-phone-otp', authController.verifyPhoneOtp);
 
 // Register new user
-router.post('/register', registerValidation, authController.register);
+router.post('/register', registerValidation, validate, authController.register);
 
 // Verify email OTP
 router.post('/verify-email', authController.verifyEmailOtp);
@@ -37,7 +38,7 @@ router.post('/verify-email', authController.verifyEmailOtp);
 router.post('/resend-otp', authController.resendEmailOtp);
 
 // Login (Student / Teacher)
-router.post('/login', loginValidation, authController.login);
+router.post('/login', loginValidation, validate, authController.login);
 
 // Admin Login
 router.post('/admin-login', authController.adminLogin);
@@ -61,6 +62,9 @@ router.put('/profile', authGuard, authController.updateProfile);
 
 // Change password
 router.put('/change-password', authGuard, authController.changePassword);
+
+// Logout — clears the httpOnly cookie
+router.post('/logout', authController.logout);
 
 // ==================== ADMIN ROUTES ====================
 

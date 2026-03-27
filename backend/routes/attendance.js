@@ -10,7 +10,8 @@ const {
   getTeacherReport,
   getCourseReport,
   getPlatformStats,
-  notifyAbsentees
+  notifyAbsentees,
+  exportAttendancePDF
 } = require('../controllers/attendanceController');
 
 // ===================== MARK ATTENDANCE =====================
@@ -39,6 +40,9 @@ router.get('/course/:id/report', authGuard, roleGuard('teacher', 'admin'), getCo
 
 // GET /api/attendance/admin/platform-stats
 router.get('/admin/platform-stats', authGuard, roleGuard('admin'), getPlatformStats);
+
+// GET /api/attendance/export-pdf  (student: download own attendance report as PDF)
+router.get('/export-pdf', authGuard, roleGuard('student'), exportAttendancePDF);
 
 // ===================== NOTIFY ABSENTEES =====================
 // POST /api/attendance/notify-absentees

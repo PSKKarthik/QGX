@@ -1,4 +1,5 @@
 const TimetableEntry = require('../models/TimetableEntry');
+const logger = require('../config/logger');
 const Attendance = require('../models/Attendance');
 const User = require('../models/User');
 const Course = require('../models/Course');
@@ -101,7 +102,7 @@ exports.createEntry = async (req, res) => {
       entry
     });
   } catch (error) {
-    console.error('Create entry error:', error);
+    logger.error('Create entry error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -144,13 +145,13 @@ exports.createRecurringClasses = async (req, res) => {
     
     const start = new Date(startDate);
     const end = new Date(endDate);
-    const createdEntries = [];
     const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
     // Generate entries based on pattern
     let currentDate = new Date(start);
     let counter = 0;
     const maxEntries = 100; // Safety limit
+    const entriesToInsert = []; // Accumulate all docs, then insertMany in one round-trip
 
     while (currentDate <= end && counter < maxEntries) {
       let shouldCreate = false;
@@ -214,14 +215,18 @@ exports.createRecurringClasses = async (req, res) => {
           };
         }
 
-        const entry = await TimetableEntry.create(entryData);
-        createdEntries.push(entry);
+        entriesToInsert.push(entryData);
       }
 
       // Move to next day
       currentDate.setDate(currentDate.getDate() + 1);
       counter++;
     }
+
+    // Single bulk insert instead of one DB round-trip per entry
+    const createdEntries = entriesToInsert.length > 0
+      ? await TimetableEntry.insertMany(entriesToInsert, { ordered: false })
+      : [];
 
     res.status(201).json({
       message: `Successfully created ${createdEntries.length} recurring classes`,
@@ -230,7 +235,7 @@ exports.createRecurringClasses = async (req, res) => {
       entries: createdEntries
     });
   } catch (error) {
-    console.error('Create recurring classes error:', error);
+    logger.error('Create recurring classes error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -273,7 +278,7 @@ exports.cancelRecurringSeries = async (req, res) => {
       cancelledCount: result.modifiedCount
     });
   } catch (error) {
-    console.error('Cancel series error:', error);
+    logger.error('Cancel series error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -310,7 +315,7 @@ exports.deleteRecurringSeries = async (req, res) => {
       deletedCount: result.modifiedCount
     });
   } catch (error) {
-    console.error('Delete series error:', error);
+    logger.error('Delete series error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -325,15 +330,8 @@ exports.getStudentEntries = async (req, res) => {
       return res.status(404).json({ message: 'Student not found' });
     }
 
-    console.log('🔍 Student timetable request:', {
-      studentId: student._id,
-      batch: student.batch,
-      date: req.query.date
-    });
-
     // Check if student has a batch assigned
     if (!student.batch) {
-      console.log('❌ Student has no batch assigned!');
       return res.status(400).json({ 
         message: 'Your account does not have a batch assigned. Please contact your administrator.',
         error: 'NO_BATCH_ASSIGNED'
@@ -349,7 +347,7 @@ exports.getStudentEntries = async (req, res) => {
       batch: student.batch,
       isDeleted: false,
       $or: [
-        { visibleTo: [] }, // Empty array - visible to all in batch
+        { visibleTo: { $size: 0 } }, // Empty array - visible to all in batch
         { visibleTo: student._id } // Student ID is in the visibleTo array
       ]
     };
@@ -366,13 +364,9 @@ exports.getStudentEntries = async (req, res) => {
       };
     }
 
-    console.log('📋 Query:', JSON.stringify(query, null, 2));
-
     const entries = await TimetableEntry.find(query)
       .populate('courseId', 'title courseCode')
       .sort({ date: 1, startTime: 1 });
-
-    console.log(`✅ Found ${entries.length} timetable entries`);
 
     // Get attendance records for this student
     const attendanceRecords = await Attendance.find({ studentId: student._id });
@@ -390,7 +384,7 @@ exports.getStudentEntries = async (req, res) => {
 
     res.json({ entries: enrichedEntries });
   } catch (error) {
-    console.error('Get student entries error:', error);
+    logger.error('Get student entries error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -419,7 +413,7 @@ exports.getTeacherEntries = async (req, res) => {
 
     res.json({ entries: enrichedEntries });
   } catch (error) {
-    console.error('Get teacher entries error:', error);
+    logger.error('Get teacher entries error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -441,7 +435,7 @@ exports.getAllEntries = async (req, res) => {
 
     res.json({ entries });
   } catch (error) {
-    console.error('Get all entries error:', error);
+    logger.error('Get all entries error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -485,7 +479,7 @@ exports.getEntriesInRange = async (req, res) => {
       // 2. Either visibleTo is empty (visible to all) OR student ID is in visibleTo array
       query.batch = user.batch;
       query.$or = [
-        { visibleTo: [] }, // Empty array - visible to all in batch
+        { visibleTo: { $size: 0 } }, // Empty array - visible to all in batch
         { visibleTo: user._id } // Student ID is in the visibleTo array
       ];
     } else if (user.role === 'teacher') {
@@ -522,7 +516,7 @@ exports.getEntriesInRange = async (req, res) => {
     // For teacher/admin
     res.json({ entries });
   } catch (error) {
-    console.error('Get entries in range error:', error);
+    logger.error('Get entries in range error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -555,7 +549,7 @@ exports.updateEntry = async (req, res) => {
 
     res.json({ message: 'Entry updated successfully', entry });
   } catch (error) {
-    console.error('Update entry error:', error);
+    logger.error('Update entry error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -576,11 +570,22 @@ exports.cancelClass = async (req, res) => {
     entry.cancelledAt = new Date();
     await entry.save();
 
-    // TODO: Send notification to all students in batch
+    // Notify all students in the batch
+    const students = await User.find({ batch: entry.batch, role: 'student', isApproved: true }).select('_id').lean();
+    for (const student of students) {
+      createNotification({
+        type: 'class_cancelled',
+        priority: 'high',
+        recipient: student._id,
+        title: 'Class Cancelled',
+        message: `"${entry.topic}" on ${new Date(entry.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${entry.startTime} has been cancelled. ${entry.cancelReason}`,
+        metadata: { link: '/dashboard/student.html#timetable', entryId: entry._id },
+      }).catch(err => logger.error('Notification error (cancel):', err));
+    }
 
     res.json({ message: 'Class cancelled successfully', entry });
   } catch (error) {
-    console.error('Cancel class error:', error);
+    logger.error('Cancel class error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -610,11 +615,23 @@ exports.rescheduleClass = async (req, res) => {
 
     await entry.save();
 
-    // TODO: Send notification to all students
+    // Notify all students in the batch
+    const students = await User.find({ batch: entry.batch, role: 'student', isApproved: true }).select('_id').lean();
+    const newDateStr = new Date(newDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    for (const student of students) {
+      createNotification({
+        type: 'class_rescheduled',
+        priority: 'high',
+        recipient: student._id,
+        title: 'Class Rescheduled',
+        message: `"${entry.topic}" has been rescheduled to ${newDateStr} at ${newStartTime}`,
+        metadata: { link: '/dashboard/student.html#timetable', entryId: entry._id },
+      }).catch(err => logger.error('Notification error (reschedule):', err));
+    }
 
     res.json({ message: 'Class rescheduled successfully', entry });
   } catch (error) {
-    console.error('Reschedule class error:', error);
+    logger.error('Reschedule class error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -660,6 +677,12 @@ exports.markComplete = async (req, res) => {
         xpToAward += 20;
       }
 
+      // Attendance streak bonus: every 5th class attended → +50 XP
+      const attendedCount = await Attendance.countDocuments({ studentId: attendance.studentId });
+      if ((attendedCount + 1) % 5 === 0) {
+        xpToAward += 50;
+      }
+
       // Award XP to student
       const student = await User.findById(attendance.studentId);
       if (student) {
@@ -674,6 +697,9 @@ exports.markComplete = async (req, res) => {
       await attendance.save();
     }
 
+    // Award +25 XP to the teacher for conducting the class
+    await User.findByIdAndUpdate(entry.teacherId, { $inc: { xp: 25 } });
+
     entry.xpAwarded = true;
     entry.xpAwardedAt = new Date();
     await entry.save();
@@ -684,7 +710,7 @@ exports.markComplete = async (req, res) => {
       xpAwardedTo: attendances.length
     });
   } catch (error) {
-    console.error('Mark complete error:', error);
+    logger.error('Mark complete error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -745,7 +771,7 @@ exports.cancelClass = async (req, res) => {
       await Promise.all(notificationPromises);
       console.log(`✓ Sent ${students.length} cancellation notifications`);
     } catch (notifError) {
-      console.error('Error sending notifications:', notifError);
+      logger.error('Error sending notifications:', notifError);
       // Don't fail the request if notifications fail
     }
 
@@ -754,7 +780,7 @@ exports.cancelClass = async (req, res) => {
       entry
     });
   } catch (error) {
-    console.error('Cancel class error:', error);
+    logger.error('Cancel class error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -831,7 +857,7 @@ exports.rescheduleClass = async (req, res) => {
       await Promise.all(notificationPromises);
       console.log(`✓ Sent ${students.length} reschedule notifications`);
     } catch (notifError) {
-      console.error('Error sending notifications:', notifError);
+      logger.error('Error sending notifications:', notifError);
       // Don't fail the request if notifications fail
     }
 
@@ -840,7 +866,7 @@ exports.rescheduleClass = async (req, res) => {
       entry
     });
   } catch (error) {
-    console.error('Reschedule class error:', error);
+    logger.error('Reschedule class error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -865,7 +891,7 @@ exports.regenerateCode = async (req, res) => {
 
     res.json({ message: 'New code generated', code: newCode });
   } catch (error) {
-    console.error('Regenerate code error:', error);
+    logger.error('Regenerate code error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -894,15 +920,36 @@ exports.uploadClassNotes = async (req, res) => {
     entry.notesUploadedAt = new Date();
     await entry.save();
 
-    // TODO: Send notifications to all batch students
-    // This would integrate with the notification system when implemented
+    // Notify all batch students that notes are available
+    try {
+      const students = await User.find({
+        role: 'student',
+        batch: entry.batch,
+        institution: entry.institution,
+        isApproved: true,
+        isDeleted: false,
+      }).select('_id');
+      await Promise.all(students.map(s =>
+        createNotification({
+          type: 'notes_uploaded',
+          priority: 'medium',
+          recipient: s._id,
+          sender: req.user.id,
+          title: 'Class Notes Available',
+          message: `Notes for "${entry.topic}" have been uploaded.`,
+          metadata: { entryId: entry._id, link: '/pages/dashboard/student.html?section=timetable' },
+        })
+      ));
+    } catch (notifError) {
+      logger.error('Error sending notes notifications:', notifError);
+    }
 
     res.json({
       message: 'Class notes uploaded successfully',
       entry
     });
   } catch (error) {
-    console.error('Upload notes error:', error);
+    logger.error('Upload notes error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -962,7 +1009,7 @@ exports.addRecordingLink = async (req, res) => {
       await Promise.all(notificationPromises);
       console.log(`✓ Sent ${students.length} recording notifications`);
     } catch (notifError) {
-      console.error('Error sending notifications:', notifError);
+      logger.error('Error sending notifications:', notifError);
       // Don't fail the request if notifications fail
     }
 
@@ -971,7 +1018,7 @@ exports.addRecordingLink = async (req, res) => {
       entry
     });
   } catch (error) {
-    console.error('Add recording error:', error);
+    logger.error('Add recording error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -995,7 +1042,7 @@ exports.getJitsiUrl = async (req, res) => {
       jitsiRoom: entry.online.jitsiRoom
     });
   } catch (error) {
-    console.error('Get Jitsi URL error:', error);
+    logger.error('Get Jitsi URL error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -1019,7 +1066,7 @@ exports.deleteEntry = async (req, res) => {
 
     res.json({ message: 'Entry deleted successfully' });
   } catch (error) {
-    console.error('Delete entry error:', error);
+    logger.error('Delete entry error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -1056,7 +1103,7 @@ exports.getEntry = async (req, res) => {
 
     res.json({ entry: entryObj });
   } catch (error) {
-    console.error('Get entry error:', error);
+    logger.error('Get entry error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

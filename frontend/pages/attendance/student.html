@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    /* ── stats row ────────────────────────────────────────── */
+    .att-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: var(--sp-4); margin-bottom: var(--sp-7);
+    }
+    .att-stat-card {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-default); padding: var(--sp-4) var(--sp-5);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .att-stat-label { font-size: var(--text-xs); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: var(--tracking-wide); }
+    .att-stat-value { font-size: var(--text-2xl); font-weight: var(--weight-bold); color: var(--text-primary); line-height: 1; }
+    .att-stat-sub   { font-size: var(--text-xs); color: var(--text-tertiary); }
+
+    /* ── ring gauge ───────────────────────────────────────── */
+    .att-gauge-card {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-default); padding: var(--sp-5);
+      display: flex; align-items: center; gap: var(--sp-6);
+    }
+    .gauge-wrap { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+    .gauge-svg { transform: rotate(-90deg); }
+    .gauge-track { fill: none; stroke: var(--bg-overlay); stroke-width: 8; }
+    .gauge-fill  { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.8s var(--ease-spring); }
+    .gauge-label {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .gauge-pct { font-size: var(--text-xl); font-weight: var(--weight-bold); color: var(--text-primary); }
+    .gauge-pct-sub { font-size: 10px; color: var(--text-tertiary); margin-top: 1px; }
+    .gauge-info h3 { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--text-primary); }
+    .gauge-info p  { font-size: var(--text-sm); color: var(--text-secondary); margin-top: 4px; }
+    .gauge-status { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+
+    /* ── heatmap calendar ─────────────────────────────────── */
+    .heat-section { margin-bottom: var(--sp-6); }
+    .heat-section h2 { font-size: var(--text-base); font-weight: var(--weight-semibold); margin-bottom: var(--sp-4); }
+    .heat-grid-wrap {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-default); padding: var(--sp-5); overflow-x: auto;
+    }
+    .heat-month-labels { display: flex; margin-bottom: 4px; padding-left: 28px; }
+    .heat-month-label { font-size: 11px; color: var(--text-tertiary); }
+    .heat-day-labels { display: flex; flex-direction: column; gap: 3px; padding-right: 6px; }
+    .heat-day-label { font-size: 10px; color: var(--text-tertiary); height: 12px; display: flex; align-items: center; }
+    .heat-row { display: flex; gap: 3px; }
+    .heat-cell {
+      width: 12px; height: 12px; border-radius: 2px;
+      cursor: pointer; flex-shrink: 0;
+      transition: transform 80ms, box-shadow 80ms;
+    }
+    .heat-cell:hover { transform: scale(1.4); box-shadow: 0 0 0 2px var(--accent-border); z-index: 1; position: relative; }
+    .heat-empty { background: var(--bg-overlay); }
+    .heat-attended { background: var(--success); }
+    .heat-absent   { background: var(--error); opacity: 0.55; }
+    .heat-holiday  { background: var(--bg-overlay); opacity: 0.4; }
+    .heat-future   { background: var(--bg-overlay); opacity: 0.25; }
+    .heat-legend {
+      display: flex; align-items: center; gap: var(--sp-4);
+      margin-top: var(--sp-3); flex-wrap: wrap;
+    }
+    .heat-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-tertiary); }
+    .heat-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    /* ── records table ───────────────────────────────────── */
+    .records-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: var(--sp-4);
+    }
+    .records-header h2 { font-size: var(--text-base); font-weight: var(--weight-semibold); }
+    .att-table { width: 100%; border-collapse: collapse; }
+    .att-table th, .att-table td {
+      text-align: left; padding: var(--sp-3) var(--sp-4);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: var(--text-sm);
+    }
+    .att-table th { color: var(--text-tertiary); font-weight: var(--weight-medium); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); background: var(--bg-surface); }
+    .att-table td { color: var(--text-secondary); }
+    .att-table tr:last-child td { border-bottom: none; }
+    .att-table tr:hover td { background: var(--bg-raised); color: var(--text-primary); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--radius-pill);
+      font-size: var(--text-xs); font-weight: var(--weight-semibold);
+    }
+    .status-present { background: var(--success-subtle); color: var(--success-text); }
+    .status-absent  { background: var(--error-subtle);   color: var(--error-text); }
+    .status-late    { background: var(--warning-subtle);  color: var(--warning-text); }
+    .att-table-wrap {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-default); overflow: hidden;
+    }
+    .att-empty-row td {
+      text-align: center; color: var(--text-tertiary);
+      padding: var(--sp-8) !important;
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
+    </div>
+    <nav class="sidebar-nav" role="navigation">
+      <div class="nav-section-label">Main</div>
+      <a href="../dashboard/student.html" class="nav-item">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+        <span class="nav-item-label">Dashboard</span>
+      </a>
+      <a href="../courses/enrolled.html" class="nav-item">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="nav-item-label">Courses</span>
+      </a>
+      <a href="../tests/student-tests.html" class="nav-item">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
+        <span class="nav-item-label">Tests</span>
+      </a>
+      <a href="../timetable/student.html" class="nav-item">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        <span class="nav-item-label">Timetable</span>
+      </a>
+      <a href="student.html" class="nav-item active">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span class="nav-item-label">Attendance</span>
+      </a>
+      <div class="nav-section-label">Community</div>
+      <a href="../notifications/index.html" class="nav-item">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+        <span class="nav-item-label">Notifications</span>
+      </a>
+      <a href="../messages/index.html" class="nav-item">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="nav-item-label">Messages</span>
+      </a>
+      <a href="../badges/index.html" class="nav-item">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></span>
+        <span class="nav-item-label">Badges</span>
+      </a>
+      <div class="nav-section-label">Account</div>
+      <a href="../profile/index.html" class="nav-item">
+        <span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span class="nav-item-label">Profile</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <a class="sidebar-user" href="../profile/index.html">
+        <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">…</div>
+          <div class="sidebar-user-role" id="sidebar-role">Student</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" role="presentation"></div>
+
+  <div class="main-area" id="main-area">
+    <header class="topbar" role="banner">
+      <button class="sidebar-toggle icon-btn" aria-label="Toggle sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">Attendance</span>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" id="export-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export PDF
+        </button>
+        <button class="icon-btn" id="logout-btn" aria-label="Sign out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content" role="main">
+      <div class="content-container">
+
+        <!-- Stats + Gauge -->
+        <div id="stats-section">
+          <div class="att-stats" id="stats-grid">
+            <div class="att-stat-card"><div class="att-stat-label">Total Classes</div><div class="skeleton" style="height:28px;width:50px;border-radius:4px;margin:4px 0"></div></div>
+            <div class="att-stat-card"><div class="att-stat-label">Attended</div><div class="skeleton" style="height:28px;width:40px;border-radius:4px;margin:4px 0"></div></div>
+            <div class="att-stat-card"><div class="att-stat-label">Absent</div><div class="skeleton" style="height:28px;width:40px;border-radius:4px;margin:4px 0"></div></div>
+            <div class="att-gauge-card" id="gauge-card">
+              <div class="gauge-wrap">
+                <svg class="gauge-svg" width="96" height="96" viewBox="0 0 96 96">
+                  <circle class="gauge-track" cx="48" cy="48" r="40"/>
+                  <circle class="gauge-fill" id="gauge-fill" cx="48" cy="48" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke="var(--success)"/>
+                </svg>
+                <div class="gauge-label">
+                  <span class="gauge-pct" id="gauge-pct">—</span>
+                  <span class="gauge-pct-sub">%</span>
+                </div>
+              </div>
+              <div class="gauge-info">
+                <h3>Attendance Rate</h3>
+                <p id="gauge-desc" class="skeleton" style="height:12px;width:120px;border-radius:4px"></p>
+                <div class="gauge-status" id="gauge-status"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Heatmap calendar -->
+        <div class="heat-section anim-page-in">
+          <h2>6-Month Calendar</h2>
+          <div class="heat-grid-wrap">
+            <div id="heatmap-container" style="display:flex;gap:3px">
+              <!-- skeleton -->
+              <div style="display:flex;gap:3px;flex-wrap:nowrap" id="heat-skel">
+                ${Array(26).fill('<div style="display:flex;flex-direction:column;gap:3px">' + Array(7).fill('<div class="skeleton" style="width:12px;height:12px;border-radius:2px"></div>').join('') + '</div>').join('')}
+              </div>
+            </div>
+            <div class="heat-legend" id="heat-legend" style="display:none">
+              <span class="heat-legend-item"><span class="heat-dot" style="background:var(--bg-overlay)"></span> No class</span>
+              <span class="heat-legend-item"><span class="heat-dot" style="background:var(--success)"></span> Present</span>
+              <span class="heat-legend-item"><span class="heat-dot" style="background:var(--error);opacity:0.6"></span> Absent</span>
+              <span class="heat-legend-item"><span class="heat-dot" style="background:var(--warning)"></span> Late</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent records -->
+        <div class="records-header">
+          <h2 style="font-size:var(--text-base);font-weight:var(--weight-semibold)">Recent Records</h2>
+          <div style="display:flex;gap:8px">
+            <select class="search-input" id="status-filter" style="width:auto;padding:6px 10px;font-size:var(--text-sm)">
+              <option value="">All Statuses</option>
+              <option value="present">Present</option>
+              <option value="absent">Absent</option>
+              <option value="late">Late</option>
+            </select>
+          </div>
+        </div>
+        <div class="att-table-wrap">
+          <table class="att-table" id="records-table">
+            <thead><tr>
+              <th>Date</th>
+              <th>Subject / Class</th>
+              <th>Teacher</th>
+              <th>Status</th>
+              <th>Notes</th>
+            </tr></thead>
+            <tbody id="records-body">
+              <tr><td colspan="5" style="text-align:center;padding:var(--sp-8)"><div class="skeleton" style="height:12px;width:200px;margin:0 auto;border-radius:4px"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+requireAuth('student');
+const user = getUser();
+document.getElementById('sidebar-avatar').textContent = initials(user?.fullName || user?.name || '?');
+document.getElementById('sidebar-name').textContent   = user?.fullName || user?.name || 'Student';
+initSidebar();
+document.getElementById('logout-btn').addEventListener('click', () => {
+  confirmDialog({ title: 'Sign Out', message: 'Are you sure?', type: 'warning', confirmLabel: 'Sign out', onConfirm: logout });
+});
+
+let allRecords = [];
+
+// ── Load data ─────────────────────────────────────────────────
+async function init() {
+  const sid = user?._id;
+  const [statsRes, recordsRes] = await Promise.allSettled([
+    apiCall(`/attendance/student/${sid}/stats`),
+    apiCall(`/attendance/student/${sid}`),
+  ]);
+
+  if (statsRes.status === 'fulfilled') renderStats(statsRes.value);
+  if (recordsRes.status === 'fulfilled') {
+    allRecords = Array.isArray(recordsRes.value) ? recordsRes.value : (recordsRes.value?.records || recordsRes.value?.attendance || []);
+    renderHeatmap(allRecords);
+    renderTable(allRecords);
+  } else {
+    document.getElementById('records-body').innerHTML = `<tr class="att-empty-row"><td colspan="5">${escapeHtml(recordsRes.reason?.message || 'Failed to load records')}</td></tr>`;
+  }
+}
+
+function renderStats(stats) {
+  const total   = stats?.totalClasses ?? 0;
+  const attended = stats?.attended ?? 0;
+  const absent  = total - attended;
+  const pct     = total > 0 ? Math.round((attended / total) * 100) : 0;
+  const streak  = stats?.streak ?? 0;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="att-stat-card anim-page-in">
+      <div class="att-stat-label">Total Classes</div>
+      <div class="att-stat-value">${total}</div>
+      <div class="att-stat-sub">all time</div>
+    </div>
+    <div class="att-stat-card anim-page-in">
+      <div class="att-stat-label">Attended</div>
+      <div class="att-stat-value" style="color:var(--success-text)">${attended}</div>
+      <div class="att-stat-sub">classes attended</div>
+    </div>
+    <div class="att-stat-card anim-page-in">
+      <div class="att-stat-label">Missed</div>
+      <div class="att-stat-value" style="color:var(--error-text)">${absent}</div>
+      <div class="att-stat-sub">classes absent</div>
+    </div>
+    <div class="att-stat-card anim-page-in">
+      <div class="att-stat-label">Current Streak</div>
+      <div class="att-stat-value" style="color:var(--warning-text)">${streak}</div>
+      <div class="att-stat-sub">consecutive days</div>
+    </div>
+    <div class="att-gauge-card anim-page-in" style="grid-column:span 2">
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" width="96" height="96" viewBox="0 0 96 96">
+          <circle class="gauge-track" cx="48" cy="48" r="40"/>
+          <circle class="gauge-fill" id="gauge-fill" cx="48" cy="48" r="40"
+            stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * pct / 100)}"
+            stroke="${pct >= 75 ? 'var(--success)' : pct >= 60 ? 'var(--warning)' : 'var(--error)'}"/>
+        </svg>
+        <div class="gauge-label">
+          <span class="gauge-pct">${pct}</span>
+          <span class="gauge-pct-sub">%</span>
+        </div>
+      </div>
+      <div class="gauge-info">
+        <h3>Attendance Rate</h3>
+        <p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:4px">${attended} of ${total} classes attended</p>
+        <div class="gauge-status" style="color:${pct >= 75 ? 'var(--success-text)' : pct >= 60 ? 'var(--warning-text)' : 'var(--error-text)'}">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+          ${pct >= 75 ? 'Good standing' : pct >= 60 ? 'Needs improvement' : 'At risk — contact advisor'}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderHeatmap(records) {
+  // Build a date lookup
+  const dateMap = {};
+  for (const r of records) {
+    const d = new Date(r.date || r.createdAt);
+    if (isNaN(d)) continue;
+    const key = d.toISOString().slice(0, 10);
+    const s = (r.status || '').toLowerCase();
+    if (!dateMap[key] || s === 'absent') dateMap[key] = s; // absent wins
+  }
+
+  const today = new Date();
+  const sixMonthsAgo = new Date(today);
+  sixMonthsAgo.setMonth(today.getMonth() - 5);
+  sixMonthsAgo.setDate(1);
+
+  // Align to Sunday
+  const start = new Date(sixMonthsAgo);
+  start.setDate(start.getDate() - start.getDay());
+
+  // Build week columns
+  const weeks = [];
+  const cursor = new Date(start);
+  while (cursor <= today) {
+    const week = [];
+    for (let d = 0; d < 7; d++) {
+      week.push(new Date(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    weeks.push(week);
+  }
+
+  // Month labels
+  const monthsCovered = [];
+  let lastMonth = -1;
+  weeks.forEach((week, wi) => {
+    const firstDay = week[0];
+    if (firstDay.getMonth() !== lastMonth) {
+      lastMonth = firstDay.getMonth();
+      monthsCovered.push({ idx: wi, label: firstDay.toLocaleString('en-US', { month: 'short' }) });
+    }
+  });
+
+  let monthHtml = '<div style="display:flex;margin-bottom:4px;padding-left:0">';
+  let lastIdx = 0;
+  for (const m of monthsCovered) {
+    const gap = (m.idx - lastIdx) * 15; // 12px cell + 3px gap
+    monthHtml += `<span style="font-size:11px;color:var(--text-tertiary);margin-left:${lastIdx === 0 ? 0 : gap}px;white-space:nowrap">${m.label}</span>`;
+    lastIdx = m.idx;
+  }
+  monthHtml += '</div>';
+
+  // Week columns
+  let gridHtml = '<div style="display:flex;gap:3px">';
+  for (const week of weeks) {
+    gridHtml += '<div style="display:flex;flex-direction:column;gap:3px">';
+    for (const day of week) {
+      const key = day.toISOString().slice(0, 10);
+      const isFuture = day > today;
+      const status = dateMap[key];
+      let cls = 'heat-empty';
+      let title = formatDate(day);
+      if (isFuture) { cls = 'heat-future'; title += ' (upcoming)'; }
+      else if (status === 'present') { cls = 'heat-attended'; title += ' — Present'; }
+      else if (status === 'absent')  { cls = 'heat-absent';   title += ' — Absent'; }
+      else if (status === 'late')    { cls = 'heat-attended'; title += ' — Late'; }
+      gridHtml += `<div class="heat-cell ${cls}" title="${title}" data-date="${key}"></div>`;
+    }
+    gridHtml += '</div>';
+  }
+  gridHtml += '</div>';
+
+  document.getElementById('heatmap-container').innerHTML = monthHtml + gridHtml;
+  document.getElementById('heat-legend').style.display = 'flex';
+}
+
+function renderTable(records) {
+  if (!records.length) {
+    document.getElementById('records-body').innerHTML = `<tr class="att-empty-row"><td colspan="5">No attendance records found</td></tr>`;
+    return;
+  }
+  const sorted = [...records].sort((a, b) => new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt));
+  document.getElementById('records-body').innerHTML = sorted.slice(0, 100).map(r => {
+    const s = (r.status || '').toLowerCase();
+    const cls = s === 'present' ? 'status-present' : s === 'absent' ? 'status-absent' : 'status-late';
+    return `<tr>
+      <td>${formatDate(r.date || r.createdAt)}</td>
+      <td>${escapeHtml(r.subject || r.courseName || r.class || '—')}</td>
+      <td>${escapeHtml(r.teacher?.name || r.teacherName || '—')}</td>
+      <td><span class="status-badge ${cls}">${s.charAt(0).toUpperCase() + s.slice(1) || '—'}</span></td>
+      <td style="color:var(--text-tertiary)">${escapeHtml(r.notes || r.remark || '—')}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Filters ─────────────────────────────────────────────────
+document.getElementById('status-filter').addEventListener('change', function() {
+  const v = this.value;
+  renderTable(v ? allRecords.filter(r => (r.status || '').toLowerCase() === v) : allRecords);
+});
+
+// ── Export ──────────────────────────────────────────────────
+document.getElementById('export-btn').addEventListener('click', async () => {
+  try {
+    const sid = user?._id;
+    const res = await fetch(`http://localhost:5000/api/attendance/export-pdf?studentId=${sid}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    if (!res.ok) throw new Error('Export failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'attendance.pdf'; a.click();
+    URL.revokeObjectURL(url);
+    toast('PDF downloaded', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+init().catch(err => toast(err.message, 'error'));
+</script>
+</body>
+</html>

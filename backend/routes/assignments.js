@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
+const { body } = require('express-validator');
 const { authGuard, roleGuard } = require('../middleware/auth');
+const validate = require('../middleware/validate');
 const { submissionUpload } = require('../middleware/upload');
 const assignmentController = require('../controllers/assignmentController');
 const submissionController = require('../controllers/submissionController');
@@ -48,8 +50,14 @@ router.get('/submissions/:id', submissionController.getStudentSubmission);
 
 // ==================== NAMED ASSIGNMENT ROUTES (BEFORE GENERIC :ID) ====================
 
+const assignmentCreateValidation = [
+  body('title').trim().notEmpty().withMessage('Title is required').isLength({ max: 300 }).withMessage('Title cannot exceed 300 characters'),
+  body('deadline').optional().isISO8601().withMessage('deadline must be a valid ISO 8601 date'),
+  body('maxMarks').optional().isInt({ min: 1 }).withMessage('maxMarks must be a positive integer'),
+];
+
 // Teacher: Create assignment
-router.post('/', roleGuard('teacher', 'admin'), assignmentController.create);
+router.post('/', roleGuard('teacher', 'admin'), assignmentCreateValidation, validate, assignmentController.create);
 
 // Teacher: Get own assignments
 router.get('/teacher/:id', roleGuard('teacher', 'admin'), assignmentController.getTeacherAssignments);

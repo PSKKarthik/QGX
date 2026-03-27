@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Courses — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    .icon-btn {
+      width: 32px; height: 32px; border: none; background: none;
+      border-radius: var(--radius-default);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); cursor: pointer; position: relative;
+      transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    }
+    .icon-btn:hover { background: var(--border-subtle); color: var(--text-primary); }
+    .icon-btn svg { width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round; }
+    .notif-dot {
+      position:absolute;top:5px;right:5px;width:7px;height:7px;
+      border-radius:var(--radius-pill);background:var(--error);border:1.5px solid var(--bg-raised);
+    }
+
+    /* ── Filter bar ───────────────────────────── */
+    .filter-bar { display:flex; gap:var(--sp-2); flex-wrap:wrap; margin-bottom:var(--sp-5); }
+    .filter-btn {
+      padding:6px 14px; font-size:var(--text-xs); font-weight:var(--weight-medium);
+      border-radius:var(--radius-pill); border:1px solid var(--border-subtle);
+      background:var(--bg-surface); color:var(--text-secondary); cursor:pointer;
+      transition:all var(--dur-fast) var(--ease-out);
+    }
+    .filter-btn:hover { border-color:var(--accent-border); color:var(--text-primary); }
+    .filter-btn.active { background:var(--accent-subtle); border-color:var(--accent-border); color:var(--accent-text); }
+
+    /* ── Course grid ──────────────────────────── */
+    .courses-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:var(--sp-4); }
+
+    /* ── Course card ──────────────────────────── */
+    .course-card-item {
+      background:var(--bg-surface); border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl); overflow:hidden; display:flex; flex-direction:column;
+      transition:border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+      text-decoration:none;
+    }
+    .course-card-item:hover { border-color:var(--accent-border); transform:translateY(-2px); }
+    .course-thumb {
+      width:100%; height:140px; background:var(--bg-overlay);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden; flex-shrink:0;
+    }
+    .course-thumb img { width:100%; height:100%; object-fit:cover; }
+    .course-thumb-placeholder {
+      width:48px; height:48px; border-radius:var(--radius-default);
+      background:var(--accent-subtle); display:flex; align-items:center;
+      justify-content:center; color:var(--accent-text);
+    }
+    .course-thumb-placeholder svg { width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.5; }
+    .course-card-body { padding:var(--sp-4); flex:1; display:flex; flex-direction:column; gap:var(--sp-2); }
+    .course-card-title { font-size:var(--text-base); font-weight:var(--weight-semibold); color:var(--text-primary); line-height:1.3; }
+    .course-card-meta { font-size:var(--text-xs); color:var(--text-tertiary); }
+    .progress-wrap { margin-top:auto; padding-top:var(--sp-3); }
+    .progress-label { display:flex; justify-content:space-between; font-size:var(--text-xs);
+                      color:var(--text-secondary); margin-bottom:var(--sp-1); }
+    .progress-bar { height:4px; border-radius:var(--radius-pill); background:var(--bg-overlay); overflow:hidden; }
+    .progress-fill { height:100%; border-radius:var(--radius-pill); background:var(--accent);
+                     transition:width var(--dur-slow) var(--ease-out); }
+    .progress-fill.complete { background:var(--success); }
+    .course-card-footer { padding:0 var(--sp-4) var(--sp-4); }
+
+    /* ── Page header ──────────────────────────── */
+    .page-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+                   gap:var(--sp-3); margin-bottom:var(--sp-5); }
+    .page-title { font-size:var(--text-xl); font-weight:var(--weight-semibold);
+                  color:var(--text-primary); letter-spacing:var(--tracking-tight); }
+    .page-subtitle { font-size:var(--text-sm); color:var(--text-secondary); margin-top:2px; }
+
+    .empty-state { display:flex; flex-direction:column; align-items:center; text-align:center;
+                   padding:var(--sp-10) var(--sp-4); gap:var(--sp-3); }
+    .empty-state svg { width:48px;height:48px;stroke:var(--text-tertiary);fill:none;stroke-width:1.2; }
+    .empty-state h3 { font-size:var(--text-base); font-weight:var(--weight-medium); color:var(--text-secondary); }
+    .empty-state p  { font-size:var(--text-sm); color:var(--text-tertiary); }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
+    </div>
+    <nav class="sidebar-nav" role="navigation">
+      <div class="nav-section-label">Main</div>
+      <a href="../dashboard/student.html" class="nav-item">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+        <span class="nav-item-label">Dashboard</span>
+      </a>
+      <a href="enrolled.html" class="nav-item" aria-current="page">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="nav-item-label">Courses</span>
+      </a>
+      <a href="../tests/student-tests.html" class="nav-item">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
+        <span class="nav-item-label">Tests</span>
+      </a>
+      <a href="../assignments/student.html" class="nav-item">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg></span>
+        <span class="nav-item-label">Assignments</span>
+      </a>
+      <a href="../timetable/student.html" class="nav-item">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        <span class="nav-item-label">Timetable</span>
+      </a>
+      <div class="nav-section-label">Community</div>
+      <a href="../forum/index.html" class="nav-item">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="nav-item-label">Forum</span>
+      </a>
+      <a href="../leaderboard/leaderboard.html" class="nav-item">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span class="nav-item-label">Leaderboard</span>
+      </a>
+      <div class="nav-section-label">Account</div>
+      <a href="../profile/index.html" class="nav-item">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span class="nav-item-label">Profile</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <a class="sidebar-user" href="../profile/index.html">
+        <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">Loading…</div>
+          <div class="sidebar-user-role">Student</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" role="presentation"></div>
+
+  <!-- Main -->
+  <div class="main-area" id="main-area">
+    <header class="topbar" role="banner">
+      <button class="sidebar-toggle icon-btn" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">My Courses</span>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="notif-btn" aria-label="Notifications">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot" id="notif-dot" hidden></span>
+        </button>
+        <button class="icon-btn" id="logout-btn" aria-label="Sign out">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content" role="main">
+      <div class="content-container">
+        <div class="page-header reveal">
+          <div>
+            <h1 class="page-title">My Courses</h1>
+            <p class="page-subtitle" id="courses-count">Loading…</p>
+          </div>
+        </div>
+
+        <div class="filter-bar reveal" id="filter-bar">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="in-progress">In Progress</button>
+          <button class="filter-btn" data-filter="completed">Completed</button>
+          <button class="filter-btn" data-filter="not-started">Not Started</button>
+        </div>
+
+        <div class="courses-grid" id="courses-grid">
+          <!-- skeleton cards -->
+          <div class="card" style="height:260px"><div class="skeleton" style="height:140px;border-radius:0"></div><div style="padding:var(--sp-4)"><div class="skeleton" style="height:18px;width:70%"></div><div class="skeleton mt-2" style="height:12px;width:45%"></div></div></div>
+          <div class="card" style="height:260px"><div class="skeleton" style="height:140px;border-radius:0"></div><div style="padding:var(--sp-4)"><div class="skeleton" style="height:18px;width:60%"></div><div class="skeleton mt-2" style="height:12px;width:50%"></div></div></div>
+          <div class="card" style="height:260px"><div class="skeleton" style="height:140px;border-radius:0"></div><div style="padding:var(--sp-4)"><div class="skeleton" style="height:18px;width:75%"></div><div class="skeleton mt-2" style="height:12px;width:40%"></div></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+requireAuth('student');
+const user = getUser();
+
+(function seedUI() {
+  if (!user) return;
+  const av = document.getElementById('sidebar-avatar');
+  const nm = document.getElementById('sidebar-name');
+  if (av) av.textContent = initials(user.fullName || '?');
+  if (nm) nm.textContent = user.fullName || 'Student';
+})();
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  confirmDialog({ title:'Sign Out', message:'Sign out of QGX?', type:'warning',
+    confirmLabel:'Sign out', onConfirm:logout });
+});
+
+let allCourses = [];
+let currentFilter = 'all';
+
+function getStatus(c) {
+  const pct = getProgress(c);
+  if (pct >= 100) return 'completed';
+  if (pct > 0)    return 'in-progress';
+  return 'not-started';
+}
+
+function getProgress(c) {
+  if (!c.progress) return 0;
+  if (typeof c.progress === 'number') return Math.min(100, Math.round(c.progress));
+  if (c.progress.percentage != null) return Math.min(100, Math.round(c.progress.percentage));
+  const viewed = c.progress.viewedMaterials || 0;
+  const total  = c.totalMaterials || c.materialsCount || 1;
+  return Math.min(100, Math.round((viewed / total) * 100));
+}
+
+function renderCourses(courses) {
+  const grid  = document.getElementById('courses-grid');
+  const count = document.getElementById('courses-count');
+  const filtered = currentFilter === 'all' ? courses : courses.filter(c => getStatus(c) === currentFilter);
+
+  count.textContent = `${courses.length} enrolled course${courses.length !== 1 ? 's' : ''}`;
+
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <h3>No courses found</h3>
+      <p>${currentFilter === 'all' ? 'You haven\'t enrolled in any courses yet.' : 'No ' + currentFilter.replace('-', ' ') + ' courses.'}</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(c => {
+    const pct      = getProgress(c);
+    const status   = getStatus(c);
+    const teacher  = c.teacher?.fullName || c.teacherName || 'QGX';
+    const thumb    = c.thumbnail;
+    const statusLabel = status === 'completed' ? 'Completed' : status === 'in-progress' ? 'In Progress' : 'Not Started';
+    const statusCls   = status === 'completed' ? 'badge-success' : status === 'in-progress' ? 'badge-info' : 'badge-default';
+
+    return `<a href="course-detail.html?id=${encodeURIComponent(c._id)}" class="course-card-item reveal">
+      <div class="course-thumb">
+        ${thumb
+          ? `<img src="${escapeHtml(thumb)}" alt="${escapeHtml(c.title)}" loading="lazy">`
+          : `<div class="course-thumb-placeholder"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>`
+        }
+      </div>
+      <div class="course-card-body">
+        <div class="course-card-title">${escapeHtml(c.title)}</div>
+        <div class="course-card-meta">${escapeHtml(c.code || '')} · ${escapeHtml(teacher)}</div>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span class="badge ${statusCls}" style="font-size:10px;padding:1px 7px">${statusLabel}</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill ${status === 'completed' ? 'complete' : ''}" style="width:${pct}%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="course-card-footer">
+        <span class="btn btn-primary btn-sm" style="width:100%;justify-content:center;display:flex">
+          ${status === 'not-started' ? 'Start Course' : status === 'completed' ? 'Review' : 'Continue'}
+        </span>
+      </div>
+    </a>`;
+  }).join('');
+  initReveal();
+}
+
+document.getElementById('filter-bar').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = btn.dataset.filter;
+  renderCourses(allCourses);
+});
+
+async function init() {
+  try {
+    const data = await apiCall('/courses/enrolled');
+    allCourses  = Array.isArray(data) ? data : (data?.courses || []);
+    renderCourses(allCourses);
+  } catch (err) {
+    toast(err.message, 'error');
+    document.getElementById('courses-grid').innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <h3>Couldn't load courses</h3><p>${escapeHtml(err.message)}</p></div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

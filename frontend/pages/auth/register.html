@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/form.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    body { background: var(--bg-base); }
+
+    .auth-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .auth-bg::before {
+      content: '';
+      position: absolute;
+      top: -25%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.09) 0%, transparent 65%);
+    }
+
+    .auth-main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--sp-6) var(--sp-4);
+    }
+
+    .auth-wrap {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      animation: page-in var(--dur-deliberate) var(--ease-spring) both;
+    }
+
+    .auth-back {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-1);
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color var(--dur-fast) var(--ease-out);
+      align-self: flex-start;
+    }
+    .auth-back:hover { color: var(--text-secondary); }
+
+    .auth-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-8);
+      box-shadow: var(--shadow-floating);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-7);
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: var(--radius-default);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: var(--weight-semibold);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: var(--text-md);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    /* ── Step progress ─────────────────────────────────────── */
+    .step-progress {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-6);
+    }
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: var(--border-default);
+      transition: background var(--dur-default) var(--ease-spring),
+                  width var(--dur-default) var(--ease-spring);
+    }
+    .step-dot.active {
+      width: 24px;
+      background: var(--accent);
+    }
+    .step-dot.done {
+      background: var(--success);
+    }
+    .step-label {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      margin-left: var(--sp-1);
+    }
+
+    .auth-title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      margin-bottom: var(--sp-1);
+    }
+    .auth-sub {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      line-height: var(--leading-normal);
+      margin-bottom: var(--sp-6);
+    }
+
+    /* ── Steps ─────────────────────────────────────────────── */
+    .step { display: none; }
+    .step.active { display: block; }
+
+    .form-step {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+    }
+
+    .step-actions {
+      display: flex;
+      gap: var(--sp-3);
+      margin-top: var(--sp-2);
+    }
+    .step-actions .btn { flex: 1; }
+
+    /* ── Password strength ─────────────────────────────────── */
+    .pw-strength {
+      display: flex;
+      gap: 4px;
+      margin-top: var(--sp-2);
+    }
+    .pw-strength-bar {
+      height: 3px;
+      flex: 1;
+      border-radius: var(--radius-pill);
+      background: var(--border-subtle);
+      transition: background var(--dur-default) var(--ease-out);
+    }
+    .pw-strength-bar.weak   { background: var(--error); }
+    .pw-strength-bar.medium { background: var(--warning); }
+    .pw-strength-bar.strong { background: var(--success); }
+
+    .pw-strength-label {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+
+    .pw-wrap {
+      position: relative;
+    }
+    .pw-wrap .form-input { padding-right: 40px; }
+    .pw-toggle {
+      position: absolute;
+      right: var(--sp-3);
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: var(--sp-1);
+      border-radius: var(--radius-sm);
+      transition: color var(--dur-fast) var(--ease-out);
+    }
+    .pw-toggle:hover { color: var(--text-secondary); }
+
+    @media (max-width: 480px) {
+      .auth-card { padding: var(--sp-6); }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-bg" aria-hidden="true"></div>
+
+  <main class="auth-main">
+    <div class="auth-wrap">
+      <a href="role-select.html" class="auth-back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Back
+      </a>
+
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="brand-mark" aria-hidden="true">Q</div>
+          <span class="brand-name">QGX</span>
+        </div>
+
+        <div class="step-progress" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+          <div class="step-dot active" id="dot-1"></div>
+          <div class="step-dot" id="dot-2"></div>
+          <div class="step-dot" id="dot-3"></div>
+          <span class="step-label" id="step-label">Step 1 of 3</span>
+        </div>
+
+        <!-- ── Step 1: Profile info ───────────────────────── -->
+        <div class="step active" id="step-1">
+          <h1 class="auth-title">Create your account</h1>
+          <p class="auth-sub">Tell us a bit about yourself to get started.</p>
+
+          <div class="form-step">
+            <div class="form-group">
+              <label class="form-label" for="fullName">Full Name</label>
+              <div class="form-field">
+                <input type="text" id="fullName" name="fullName" class="form-input"
+                  placeholder="Sai Kumar" autocomplete="name" required>
+              </div>
+              <span class="form-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="email">Email</label>
+              <div class="form-field">
+                <input type="email" id="email" name="email" class="form-input"
+                  placeholder="you@email.com" autocomplete="email" required>
+              </div>
+              <span class="form-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="phone">Phone Number</label>
+              <div class="form-field">
+                <input type="tel" id="phone" name="phone" class="form-input"
+                  placeholder="+91 98765 43210" autocomplete="tel">
+              </div>
+              <span class="form-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="institution">Institution</label>
+              <div class="form-field">
+                <input type="text" id="institution" name="institution" class="form-input"
+                  placeholder="Your school or college name" autocomplete="organization">
+              </div>
+              <span class="form-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="role">I am a</label>
+              <div class="form-field">
+                <select id="role" name="role" class="form-select" required>
+                  <option value="">Select your role</option>
+                  <option value="student">Student</option>
+                  <option value="teacher">Teacher</option>
+                </select>
+              </div>
+              <span class="form-error" role="alert"></span>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-full" id="next-btn">
+              Continue
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- ── Step 2: Phone Verification ───────────────── -->
+        <div class="step" id="step-2">
+          <h1 class="auth-title">Verify your phone</h1>
+          <p class="auth-sub">We've sent a 6-digit code to your email for phone <strong id="phone-display"></strong>.</p>
+
+          <div class="form-step">
+            <div class="form-group">
+              <label class="form-label">Verification Code</label>
+              <div class="form-field">
+                <input type="text" id="phone-otp" class="form-input" placeholder="6-digit code"
+                  inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code">
+              </div>
+              <span class="form-error" role="alert" id="phone-otp-error"></span>
+            </div>
+
+            <div class="step-actions">
+              <button type="button" class="btn btn-secondary" id="phone-back-btn">Back</button>
+              <button type="button" class="btn btn-primary" id="verify-phone-btn" style="flex:2">Verify Phone</button>
+            </div>
+            <p style="text-align:center;font-size:var(--text-sm);color:var(--text-tertiary);margin-top:var(--sp-2)">
+              Didn't receive it? <button type="button" class="btn" style="background:none;border:none;color:var(--accent-text);font-size:var(--text-sm);font-weight:var(--weight-medium);cursor:pointer;padding:0" id="resend-phone-otp-btn">Resend</button>
+            </p>
+          </div>
+        </div>
+
+        <!-- ── Step 3: Password ──────────────────────────── -->
+        <div class="step" id="step-3">
+          <h1 class="auth-title">Set your password</h1>
+          <p class="auth-sub">Choose a strong password to secure your account.</p>
+
+          <div class="form-step">
+            <div class="form-group">
+              <label class="form-label" for="password">Password</label>
+              <div class="form-field pw-wrap">
+                <input type="password" id="password" name="password" class="form-input"
+                  placeholder="Min. 8 characters" autocomplete="new-password" required>
+                <button type="button" class="pw-toggle" data-target="password" aria-label="Toggle password visibility">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="pw-strength" id="pw-strength" aria-hidden="true">
+                <div class="pw-strength-bar" id="bar-1"></div>
+                <div class="pw-strength-bar" id="bar-2"></div>
+                <div class="pw-strength-bar" id="bar-3"></div>
+              </div>
+              <span class="pw-strength-label" id="pw-strength-label"></span>
+              <span class="form-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="confirmPassword">Confirm Password</label>
+              <div class="form-field pw-wrap">
+                <input type="password" id="confirmPassword" name="confirmPassword" class="form-input"
+                  placeholder="Repeat password" autocomplete="new-password" required>
+                <button type="button" class="pw-toggle" data-target="confirmPassword" aria-label="Toggle confirmation visibility">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+              <span class="form-error" role="alert"></span>
+            </div>
+
+            <div class="step-actions">
+              <button type="button" class="btn btn-secondary" id="back-btn">Back</button>
+              <button type="button" class="btn btn-primary" id="submit-btn" style="flex:2">
+                Create Account
+              </button>
+            </div>
+          </div>
+        </div><!-- end step-3 -->
+      </div>
+
+      <p style="text-align:center;font-size:var(--text-sm);color:var(--text-tertiary);">
+        Already have an account?
+        <a href="login.html" style="color:var(--accent-text);text-decoration:none;font-weight:var(--weight-medium);">Sign in</a>
+      </p>
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+  <script src="../../js/core.js"></script>
+  <script>
+    'use strict';
+
+    // Pre-fill role from URL
+    const params = new URLSearchParams(location.search);
+    const preRole = params.get('role');
+    if (preRole && (preRole === 'student' || preRole === 'teacher')) {
+      document.getElementById('role').value = preRole;
+    }
+
+    // ── State ──────────────────────────────────────────────────
+    let currentStep = 1;
+    let phoneOtpToken   = null; // token returned by /auth/send-phone-otp
+    let phoneVerifiedToken = null; // token returned by /auth/verify-phone-otp
+
+    // ── Step navigation ────────────────────────────────────────
+    function goToStep(n) {
+      document.getElementById(`step-${currentStep}`).classList.remove('active');
+      document.getElementById(`dot-${currentStep}`).classList.remove('active');
+      document.getElementById(`dot-${currentStep}`).classList.add('done');
+
+      currentStep = n;
+      document.getElementById(`step-${currentStep}`).classList.add('active');
+      document.getElementById(`dot-${currentStep}`).classList.add('active');
+      document.getElementById('step-label').textContent = `Step ${currentStep} of 3`;
+    }
+
+    // ── Step 1 → Step 2 (send phone OTP) ──────────────────────
+    document.getElementById('next-btn').addEventListener('click', async () => {
+      const fields = ['fullName', 'email', 'role'];
+      let valid = true;
+      fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el.value.trim()) {
+          setFieldError(el, 'This field is required.');
+          valid = false;
+        }
+      });
+      const emailEl = document.getElementById('email');
+      if (emailEl.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value)) {
+        setFieldError(emailEl, 'Enter a valid email address.');
+        valid = false;
+      }
+      const phoneEl = document.getElementById('phone');
+      const phone = phoneEl.value.trim().replace(/\s/g, '');
+      if (!phone) {
+        setFieldError(phoneEl, 'Phone number is required.');
+        valid = false;
+      } else if (!/^\+91\d{10}$/.test(phone)) {
+        setFieldError(phoneEl, 'Enter a valid Indian phone number (+91XXXXXXXXXX).');
+        valid = false;
+      }
+      if (!valid) return;
+
+      const btn = document.getElementById('next-btn');
+      btn.classList.add('loading'); btn.disabled = true;
+      try {
+        const res = await apiCall('/auth/send-phone-otp', 'POST', {
+          email: emailEl.value.trim().toLowerCase(),
+          phone,
+        }, { skipAuth: true });
+        phoneOtpToken = res.otpToken;
+        document.getElementById('phone-display').textContent = phone;
+        goToStep(2);
+      } catch (err) {
+        toast(err.message, 'error');
+      } finally {
+        btn.classList.remove('loading'); btn.disabled = false;
+      }
+    });
+
+    // ── Step 2 back ────────────────────────────────────────────
+    document.getElementById('phone-back-btn').addEventListener('click', () => {
+      document.getElementById('step-2').classList.remove('active');
+      document.getElementById('dot-2').classList.remove('active', 'done');
+      document.getElementById('dot-1').classList.remove('done');
+      document.getElementById('dot-1').classList.add('active');
+      currentStep = 1;
+      document.getElementById('step-1').classList.add('active');
+      document.getElementById('step-label').textContent = 'Step 1 of 3';
+    });
+
+    // ── Resend phone OTP ───────────────────────────────────────
+    document.getElementById('resend-phone-otp-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('resend-phone-otp-btn');
+      btn.disabled = true;
+      try {
+        const phone = document.getElementById('phone').value.trim().replace(/\s/g, '');
+        const email = document.getElementById('email').value.trim().toLowerCase();
+        const res = await apiCall('/auth/send-phone-otp', 'POST', { email, phone }, { skipAuth: true });
+        phoneOtpToken = res.otpToken;
+        toast('New code sent to your email.', 'success');
+      } catch (err) {
+        toast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ── Step 2 verify phone OTP → Step 3 ──────────────────────
+    document.getElementById('verify-phone-btn').addEventListener('click', async () => {
+      const otp = document.getElementById('phone-otp').value.trim();
+      const errEl = document.getElementById('phone-otp-error');
+      if (otp.length !== 6 || !/^\d{6}$/.test(otp)) {
+        errEl.textContent = 'Enter the 6-digit code.';
+        return;
+      }
+      errEl.textContent = '';
+      const btn = document.getElementById('verify-phone-btn');
+      btn.classList.add('loading'); btn.disabled = true;
+      try {
+        const res = await apiCall('/auth/verify-phone-otp', 'POST', {
+          otpToken: phoneOtpToken,
+          otp,
+        }, { skipAuth: true });
+        phoneVerifiedToken = res.phoneVerifiedToken;
+        goToStep(3);
+      } catch (err) {
+        errEl.textContent = err.message;
+      } finally {
+        btn.classList.remove('loading'); btn.disabled = false;
+      }
+    });
+
+    // ── Step 3 back ────────────────────────────────────────────
+    document.getElementById('back-btn').addEventListener('click', () => {
+      document.getElementById('step-3').classList.remove('active');
+      document.getElementById('dot-3').classList.remove('active', 'done');
+      document.getElementById('dot-2').classList.remove('done');
+      document.getElementById('dot-2').classList.add('active');
+      currentStep = 2;
+      document.getElementById('step-2').classList.add('active');
+      document.getElementById('step-label').textContent = 'Step 2 of 3';
+    });
+
+    // ── Password strength ──────────────────────────────────────
+    document.getElementById('password').addEventListener('input', updateStrength);
+
+    function updateStrength() {
+      const pw  = document.getElementById('password').value;
+      const lbl = document.getElementById('pw-strength-label');
+      const bars = [
+        document.getElementById('bar-1'),
+        document.getElementById('bar-2'),
+        document.getElementById('bar-3'),
+      ];
+      bars.forEach(b => b.className = 'pw-strength-bar');
+
+      if (!pw) { lbl.textContent = ''; return; }
+
+      let score = 0;
+      if (pw.length >= 8)   score++;
+      if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+      if (/\d/.test(pw) || /[^a-zA-Z0-9]/.test(pw)) score++;
+
+      const color = ['weak', 'medium', 'strong'][score - 1] || 'weak';
+      for (let i = 0; i < score; i++) bars[i].classList.add(color);
+      lbl.textContent = ['', 'Weak', 'Medium', 'Strong'][score];
+      lbl.style.color = `var(--${score === 1 ? 'error' : score === 2 ? 'warning' : 'success'}-text)`;
+    }
+
+    // ── Password toggles ───────────────────────────────────────
+    document.querySelectorAll('.pw-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        const input = document.getElementById(targetId);
+        input.type = input.type === 'text' ? 'password' : 'text';
+      });
+    });
+
+    // ── Submit (Step 3) ────────────────────────────────────────
+    document.getElementById('submit-btn').addEventListener('click', async () => {
+      const pw   = document.getElementById('password').value;
+      const cpw  = document.getElementById('confirmPassword').value;
+      const btn  = document.getElementById('submit-btn');
+
+      if (!pw || pw.length < 8) {
+        setFieldError(document.getElementById('password'), 'Password must be at least 8 characters.');
+        return;
+      }
+      if (pw !== cpw) {
+        setFieldError(document.getElementById('confirmPassword'), 'Passwords do not match.');
+        return;
+      }
+
+      btn.classList.add('loading');
+      btn.disabled = true;
+
+      try {
+        const body = {
+          fullName:    document.getElementById('fullName').value.trim(),
+          email:       document.getElementById('email').value.trim().toLowerCase(),
+          phone:       document.getElementById('phone').value.trim().replace(/\s/g, ''),
+          institution: document.getElementById('institution').value.trim(),
+          role:        document.getElementById('role').value,
+          password:    pw,
+          phoneVerifiedToken,
+        };
+
+        const res = await apiCall('/auth/register', 'POST', body, { skipAuth: true });
+
+        // Redirect to email OTP verification, passing userId from the response
+        window.location.href = `verify-otp.html?userId=${encodeURIComponent(res.userId)}&email=${encodeURIComponent(body.email)}`;
+      } catch (err) {
+        toast(err.message, 'error');
+      } finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+      }
+    });
+
+    // Clear errors on input
+    document.querySelectorAll('.form-input, .form-select').forEach(el => {
+      el.addEventListener('input', () => clearFieldError(el));
+    });
+  </script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 const Groq = require('groq-sdk');
+const logger = require('../config/logger');
 const Test = require('../models/Test');
 const Question = require('../models/Question');
 
@@ -134,7 +135,7 @@ exports.generateFromText = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('AI Generation Error:', error);
+    logger.error('AI Generation Error:', error);
     res.status(500).json({ 
       message: 'Failed to generate questions', 
       error: error.message 
@@ -289,7 +290,7 @@ Requirements:
     });
 
   } catch (error) {
-    console.error('AI Generation Error:', error);
+    logger.error('AI Generation Error:', error);
     res.status(500).json({ 
       message: 'Failed to generate questions', 
       error: error.message 
@@ -438,7 +439,7 @@ Return JSON:
     });
 
   } catch (error) {
-    console.error('Ghost Question Generation Error:', error);
+    logger.error('Ghost Question Generation Error:', error);
     res.status(500).json({ 
       message: 'Failed to generate ghost questions', 
       error: error.message 
@@ -546,7 +547,7 @@ Return improved version in JSON:
     });
 
   } catch (error) {
-    console.error('Question Improvement Error:', error);
+    logger.error('Question Improvement Error:', error);
     res.status(500).json({ 
       message: 'Failed to improve question', 
       error: error.message 
@@ -607,11 +608,77 @@ exports.getAIStats = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('AI Stats Error:', error);
+    logger.error('AI Stats Error:', error);
     res.status(500).json({ 
       message: 'Failed to fetch AI stats', 
       error: error.message 
     });
+  }
+};
+
+// ========== STUDENT ENDPOINTS ==========
+
+/**
+ * Explain why a student got a question wrong using AI
+ * POST /api/ai/explain-answer
+ * Accessible by any authenticated user (student or teacher)
+ */
+exports.explainAnswer = async (req, res) => {
+  try {
+    const { questionId } = req.body;
+    if (!questionId) return res.status(400).json({ message: 'questionId is required' });
+
+    const question = await Question.findById(questionId);
+    if (!question) return res.status(404).json({ message: 'Question not found' });
+
+    // Format correct answer for display
+    let correctAnswerText = '';
+    if ((question.type === 'mcq' || question.type === 'tf') && question.options) {
+      const idx = question.correctAnswer;
+      correctAnswerText = `Option ${String.fromCharCode(65 + idx)}: ${question.options[idx]}`;
+    } else if (question.type === 'msq' && question.options) {
+      correctAnswerText = question.correctAnswer.map(i => question.options[i]).join(', ');
+    } else {
+      correctAnswerText = String(question.correctAnswer || '');
+    }
+
+    const prompt = `A student answered a quiz question incorrectly. Explain why the correct answer is right in a clear, educational way.
+
+Question: ${question.questionText}
+Question Type: ${question.type}
+Correct Answer: ${correctAnswerText}
+${question.explanation ? `Official Explanation: ${question.explanation}` : ''}
+
+Provide a concise, helpful explanation (2-3 sentences) and one practical study tip.
+
+Return ONLY a JSON object:
+{
+  "explanation": "Clear explanation of why the correct answer is right",
+  "tip": "One practical study tip to remember this concept",
+  "correctAnswerSummary": "Brief one-line summary of the correct answer"
+}`;
+
+    const completion = await groq.chat.completions.create({
+      messages: [
+        { role: 'system', content: 'You are a helpful educational tutor. Explain quiz answers clearly and encouragingly. Return only valid JSON.' },
+        { role: 'user', content: prompt }
+      ],
+      model: 'llama-3.3-70b-versatile',
+      temperature: 0.5,
+      max_tokens: 512,
+      response_format: { type: 'json_object' }
+    });
+
+    const result = JSON.parse(completion.choices[0].message.content);
+    res.json({
+      explanation: result.explanation || 'No explanation available.',
+      tip: result.tip || '',
+      correctAnswerSummary: result.correctAnswerSummary || correctAnswerText
+    });
+
+  } catch (error) {
+    logger.error('Explain Answer Error:', error);
+    res.status(500).json({ message: 'Failed to generate explanation', error: error.message });
   }
 };
 

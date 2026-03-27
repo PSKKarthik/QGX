@@ -1,6 +1,12 @@
 const cron = require('node-cron');
+const logger = require('../config/logger');
 const TimetableEntry = require('../models/TimetableEntry');
 const User = require('../models/User');
+const Test = require('../models/Test');
+const Assignment = require('../models/Assignment');
+const Notification = require('../models/Notification');
+const Enrollment = require('../models/Enrollment');
+const socketModule = require('../socket');
 
 /**
  * Class Reminder Cron Job
@@ -38,36 +44,37 @@ function startClassReminderCron() {
 
         // Check if class starts in 15 minutes
         if (classStart >= startOfWindow && classStart <= endOfWindow) {
-          console.log(`📅 Class reminder: ${entry.topic} at ${entry.startTime}`);
+          logger.info(`📅 Class reminder: ${entry.topic} at ${entry.startTime}`);
 
           // Get all students in batch
           const students = await User.find({
             batch: entry.batch,
             role: 'student',
-            isActive: true
+            status: 'active',
+            isApproved: true,
           });
 
-          // TODO: Send notification to each student
-          // This would integrate with your notification system
-          // For now, just log
-          console.log(`   → Reminding ${students.length} students`);
-
-          // You can add notification creation here:
-          // await Notification.create({
-          //   userId: student._id,
-          //   type: 'class-reminder',
-          //   title: 'Class Starting Soon',
-          //   message: `${entry.topic} starts in 15 minutes at ${entry.startTime}`,
-          //   ...
-          // });
+          const io = socketModule.getIO();
+          for (const student of students) {
+            const notif = await Notification.create({
+              type: 'class_reminder',
+              priority: 'high',
+              recipient: student._id,
+              title: 'Class Starting Soon',
+              message: `"${entry.topic}" starts in 15 minutes at ${entry.startTime}`,
+              metadata: { link: '/dashboard/student.html#timetable' }
+            });
+            if (io) socketModule.emitToUser(String(student._id), 'notification', notif);
+          }
+          logger.info(`   ✓ Sent class reminder to ${students.length} students`);
         }
       }
     } catch (error) {
-      console.error('Class reminder cron error:', error);
+      logger.error('Class reminder cron error:', error);
     }
   });
 
-  console.log('✓ Class reminder cron started (every minute)');
+  logger.info('✓ Class reminder cron started (every minute)');
 }
 
 /**
@@ -93,17 +100,134 @@ function startAutoArchiveCron() {
       );
 
       if (result.modifiedCount > 0) {
-        console.log(`📚 Auto-archived ${result.modifiedCount} courses`);
+        logger.info(`📚 Auto-archived ${result.modifiedCount} courses`);
       }
     } catch (error) {
-      console.error('Auto-archive cron error:', error);
+      logger.error('Auto-archive cron error:', error);
     }
   });
 
-  console.log('✓ Auto-archive cron started (daily at midnight)');
+  logger.info('✓ Auto-archive cron started (daily at midnight)');
+}
+
+/**
+ * Test Scheduler Cron Job
+ * Runs every minute to auto-activate/deactivate tests based on availableFrom/availableTill
+ */
+async function notifyEnrolledStudents(courseId, type, title, message, metadata) {
+  try {
+    const enrollments = await Enrollment.find({ course: courseId }).select('student');
+    const io = socketModule.getIO();
+    for (const enr of enrollments) {
+      const notif = await Notification.create({
+        type,
+        priority: 'medium',
+        recipient: enr.student,
+        title,
+        message,
+        metadata
+      });
+      if (io) socketModule.emitToUser(String(enr.student), 'notification', notif);
+    }
+  } catch (err) {
+    logger.error('notifyEnrolledStudents error:', err);
+  }
+}
+
+function startTestSchedulerCron() {
+  cron.schedule('* * * * *', async () => {
+    try {
+      const now = new Date();
+
+      // Activate tests whose availableFrom has arrived and are still draft
+      const toActivate = await Test.find({
+        availableFrom: { $lte: now },
+        status: 'draft',
+        isDeleted: { $ne: true }
+      }).select('_id testName courseId');
+
+      for (const t of toActivate) {
+        await Test.findByIdAndUpdate(t._id, { status: 'active' });
+        if (t.courseId) {
+          await notifyEnrolledStudents(
+            t.courseId,
+            'test_opened',
+            'Test Now Available',
+            `"${t.testName}" is now open. Good luck!`,
+            { link: '/dashboard/student.html#tests' }
+          );
+        }
+        logger.info(`✓ Test activated: ${t.testName}`);
+      }
+
+      // Close tests whose availableTill has passed and are still active
+      const toClose = await Test.find({
+        availableTill: { $lte: now },
+        status: 'active',
+        isDeleted: { $ne: true }
+      }).select('_id testName courseId');
+
+      for (const t of toClose) {
+        await Test.findByIdAndUpdate(t._id, { status: 'inactive' });
+        if (t.courseId) {
+          await notifyEnrolledStudents(
+            t.courseId,
+            'test_closed',
+            'Test Closed',
+            `"${t.testName}" has closed and is no longer accepting submissions.`,
+            { link: '/dashboard/student.html#tests' }
+          );
+        }
+        logger.info(`✓ Test closed: ${t.testName}`);
+      }
+    } catch (error) {
+      logger.error('Test scheduler cron error:', error);
+    }
+  });
+
+  logger.info('✓ Test scheduler cron started (every minute)');
+}
+
+/**
+ * Assignment Deadline Cron Job
+ * Runs every 5 minutes to auto-close published assignments past their deadline (when allowLate=false)
+ */
+function startAssignmentDeadlineCron() {
+  cron.schedule('*/5 * * * *', async () => {
+    try {
+      const now = new Date();
+
+      const toClose = await Assignment.find({
+        deadline: { $lte: now },
+        status: 'published',
+        allowLate: false,
+        isDeleted: { $ne: true }
+      }).select('_id title course');
+
+      for (const a of toClose) {
+        await Assignment.findByIdAndUpdate(a._id, { status: 'closed' });
+        if (a.course) {
+          await notifyEnrolledStudents(
+            a.course,
+            'assignment_closed',
+            'Assignment Closed',
+            `"${a.title}" has passed its deadline and is now closed.`,
+            { link: '/dashboard/student.html#assignments' }
+          );
+        }
+        logger.info(`✓ Assignment auto-closed: ${a.title}`);
+      }
+    } catch (error) {
+      logger.error('Assignment deadline cron error:', error);
+    }
+  });
+
+  logger.info('✓ Assignment deadline cron started (every 5 minutes)');
 }
 
 module.exports = {
   startClassReminderCron,
-  startAutoArchiveCron
+  startAutoArchiveCron,
+  startTestSchedulerCron,
+  startAssignmentDeadlineCron
 };

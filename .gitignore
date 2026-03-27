@@ -19,6 +19,8 @@ desktop.ini
 tmpclaude-*
 *.tmp
 *.log
+*.OLD
+*.old
 
 # Build output
 dist/

@@ -9,100 +9,6 @@ THE MAIN IDEA IS TO BUILD AN LMS PORTAL WITH FOLLOWING FEATURESTHREE ROLES - STU
 🎓 QGX — Query Gen X
 LMS Portal | Final Year Project Plan
 
-🏗️ PROJECT OVERVIEW
-QGX is a Learning Management System (LMS) web portal with role-based access for Students, Teachers, and Admins. Built with a clean UI, it manages courses, queries, assessments, and user activity.
-
-🖥️ PAGE FLOW (Navigation Map)
-[ FRONT PAGE — QGX Landing ]
-        |           |
-   [ START ]    [ REGISTER ]
-        |               |
-[ Role Selection ]   [ Register Form ]
-   /    |    \
-STU  TEACH  ADMIN
- |     |      |
-Login Login  Login
- |     |      |
-Dashboard Dashboard Dashboard
-
-👥 THREE ROLES & THEIR PURPOSE
-1. Student
-
-View enrolled courses
-Submit assignments
-Ask queries / view answers
-Take quizzes & see results
-Track progress
-
-2. Teacher
-
-Create & manage courses
-Upload study material
-Post assignments
-Answer student queries
-View class performance
-
-3. Admin
-
-Manage all users (add/remove/edit)
-Assign teachers to courses
-Monitor platform activity
-Generate reports
-System settings
-
-
-📄 PAGES NEEDED (Full List)
-PageDescriptionindex.htmlLanding — QGX logo, START + REGISTERrole-select.htmlChoose: Student / Teacher / Adminlogin-student.htmlStudent login formlogin-teacher.htmlTeacher login formlogin-admin.htmlAdmin login formregister.htmlRegistration form (role selection inside)dashboard-student.htmlStudent home after logindashboard-teacher.htmlTeacher home after logindashboard-admin.htmlAdmin home after login
-
-🛠️ TECH STACK OPTIONS
-Since you're using VS Code + GitHub Copilot, here are two solid approaches:
-Option A — Simple & Fast (No backend framework)
-
-HTML + CSS + Vanilla JS (Frontend)
-Node.js + Express (Backend)
-MySQL or MongoDB (Database)
-JWT for authentication
-
-Option B — Full Stack Framework
-
-React.js (Frontend)
-Node.js + Express (Backend)
-MongoDB + Mongoose (Database)
-JWT + bcrypt for auth
-
-
-📁 SUGGESTED FOLDER STRUCTURE
-QGX/
-├── frontend/
-│   ├── index.html
-│   ├── role-select.html
-│   ├── register.html
-│   ├── login/
-│   │   ├── student.html
-│   │   ├── teacher.html
-│   │   └── admin.html
-│   ├── dashboard/
-│   │   ├── student.html
-│   │   ├── teacher.html
-│   │   └── admin.html
-│   ├── css/
-│   │   └── style.css
-│   └── js/
-│       └── main.js
-├── backend/
-│   ├── server.js
-│   ├── routes/
-│   ├── models/
-│   └── controllers/
-└── README.md
-
-🔐 AUTH PLAN
-
-Register → Select Role → Fill Form → Save to DB
-Login → Verify credentials → Check role → Redirect to correct dashboard
-Sessions via JWT tokens stored in localStorage
-Passwords hashed with bcrypt
-
 
 ⏭️ WHAT'S NEXT?
 Whenever you're ready, we can move to the next stages. Let me know what you want to plan next:Take your time — this is your project, we'll build it step by step! 🚀Q: What would you like to plan next?
@@ -2495,7 +2401,7 @@ MODEL        →  Claude Sonnet 4.5
 ══════════════════════════════════════════
 COST         →  ₹0 / $0 🎉
 ══════════════════════════════════════════
-
+!@#
 Digital Doorman ✅ Unified Identity Vault ✅ DB stays clean. Platform stays fast. 👑
 Drop Feature 3! 🚀EXPLAIN TO ME WHAT ARE THE ADMIN FESTURES TILL NOWFeb 19🛡️ QGX ADMIN — All Features Till Now
 

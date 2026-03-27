@@ -105,7 +105,7 @@ const seedDatabase = async () => {
         console.log(`⚠️  User ${userData.email} already exists, skipping...`);
       } else {
         const user = await User.create(userData);
-        console.log(`✓ Created ${user.role}: ${user.name} (${user.email})`);
+        console.log(`✓ Created ${user.role}: ${user.fullName} (${user.email})`);
       }
     }
 

@@ -1,4 +1,5 @@
 const Attempt = require('../models/Attempt');
+const logger = require('../config/logger');
 const Test = require('../models/Test');
 const Question = require('../models/Question');
 const User = require('../models/User');
@@ -7,11 +8,11 @@ const Counter = require('../models/Counter');
 // Helper: Generate unique attempt ID
 const generateAttemptId = async () => {
   const counter = await Counter.findOneAndUpdate(
-    { name: 'attemptId' },
-    { $inc: { value: 1 } },
+    { key: 'attemptId' },
+    { $inc: { seq: 1 } },
     { new: true, upsert: true }
   );
-  return `ATT-${String(counter.value).padStart(5, '0')}`;
+  return `ATT-${String(counter.seq).padStart(5, '0')}`;
 };
 
 // Helper: Shuffle array using seed for reproducibility
@@ -32,7 +33,7 @@ const seededShuffle = (array, seed) => {
 exports.startAttempt = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     // Get student info
     const student = await User.findById(userId);
@@ -131,7 +132,7 @@ exports.startAttempt = async (req, res) => {
       attemptId,
       testId,
       studentId: userId,
-      studentName: student.name,
+      studentName: student.fullName,
       studentQgxId: student.qgxId,
       startedAt: new Date(),
       shuffleSeed,
@@ -180,7 +181,7 @@ exports.startAttempt = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error starting attempt:', error);
+    logger.error('Error starting attempt:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -189,7 +190,7 @@ exports.startAttempt = async (req, res) => {
 exports.getCurrentAttempt = async (req, res) => {
   try {
     const { attemptId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId)
       .populate('testId', '-questions -ghostQuestions');
@@ -259,7 +260,7 @@ exports.getCurrentAttempt = async (req, res) => {
       questions: orderedQuestions
     });
   } catch (error) {
-    console.error('Error fetching attempt:', error);
+    logger.error('Error fetching attempt:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -269,7 +270,7 @@ exports.submitAnswer = async (req, res) => {
   try {
     const { attemptId } = req.params;
     const { questionId, answer, timeSpent } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId);
     
@@ -325,7 +326,7 @@ exports.submitAnswer = async (req, res) => {
       answer: answerEntry
     });
   } catch (error) {
-    console.error('Error submitting answer:', error);
+    logger.error('Error submitting answer:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -335,7 +336,7 @@ exports.submitGhostAnswer = async (req, res) => {
   try {
     const { attemptId } = req.params;
     const { questionId, answer } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId);
     
@@ -372,7 +373,7 @@ exports.submitGhostAnswer = async (req, res) => {
     
     res.json({ message: 'Ghost answer recorded' });
   } catch (error) {
-    console.error('Error submitting ghost answer:', error);
+    logger.error('Error submitting ghost answer:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -382,7 +383,7 @@ exports.logTabSwitch = async (req, res) => {
   try {
     const { attemptId } = req.params;
     const { duration } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId).populate('testId');
     
@@ -394,8 +395,10 @@ exports.logTabSwitch = async (req, res) => {
     await attempt.save();
     
     // Check if auto-submit threshold reached
-    if (attempt.testId.antiCheat.autoSubmit && 
-        attempt.tabSwitchCount >= attempt.testId.antiCheat.autoSubmit) {
+    const autoSubmitThreshold = typeof attempt.testId.antiCheat.autoSubmit === 'number'
+      ? attempt.testId.antiCheat.autoSubmit : 5;
+    if (attempt.testId.antiCheat.autoSubmit &&
+        attempt.tabSwitchCount >= autoSubmitThreshold) {
       return res.json({ 
         message: 'Tab switch logged',
         forceSubmit: true,
@@ -405,7 +408,7 @@ exports.logTabSwitch = async (req, res) => {
     
     res.json({ message: 'Tab switch logged', count: attempt.tabSwitchCount });
   } catch (error) {
-    console.error('Error logging tab switch:', error);
+    logger.error('Error logging tab switch:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -415,7 +418,7 @@ exports.logFullscreenExit = async (req, res) => {
   try {
     const { attemptId } = req.params;
     const { duration } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId).populate('testId');
     
@@ -431,7 +434,7 @@ exports.logFullscreenExit = async (req, res) => {
       count: attempt.fullscreenExitCount 
     });
   } catch (error) {
-    console.error('Error logging fullscreen exit:', error);
+    logger.error('Error logging fullscreen exit:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -440,7 +443,7 @@ exports.logFullscreenExit = async (req, res) => {
 exports.submitTest = async (req, res) => {
   try {
     const { attemptId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId).populate('testId');
     
@@ -540,7 +543,7 @@ exports.submitTest = async (req, res) => {
     attempt.rank = higherScores + 1;
     
     // Calculate XP (will be awarded after manual grading if needed)
-    const xpBreakdown = attempt.calculateXP(test);
+    const xpBreakdown = await attempt.calculateXP(test);
     attempt.xpBreakdown = xpBreakdown;
     attempt.xpAwarded = xpBreakdown.total;
     attempt.xpStatus = pendingManual ? 'pending' : 'awarded';
@@ -549,7 +552,7 @@ exports.submitTest = async (req, res) => {
     if (!pendingManual) {
       const student = await User.findById(attempt.studentId);
       if (student) {
-        student.totalXP = (student.totalXP || 0) + attempt.xpAwarded;
+        student.xp = (student.xp || 0) + attempt.xpAwarded;
         await student.save();
         attempt.xpCollected = true;
       }
@@ -572,7 +575,11 @@ exports.submitTest = async (req, res) => {
     test.stats.passRate = (allAttempts.filter(a => a.isPassed).length / allAttempts.length) * 100;
     
     await test.save();
-    
+
+    // Check badges for test-related achievements (non-blocking)
+    const { checkBadges } = require('./badgeController');
+    checkBadges(attempt.studentId.toString()).catch(e => logger.error('Badge check error (test):', e));
+
     res.json({
       message: 'Test submitted successfully',
       result: {
@@ -591,7 +598,7 @@ exports.submitTest = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error submitting test:', error);
+    logger.error('Error submitting test:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -600,7 +607,7 @@ exports.submitTest = async (req, res) => {
 exports.reviewTest = async (req, res) => {
   try {
     const { attemptId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId).populate('testId');
     
@@ -683,16 +690,49 @@ exports.reviewTest = async (req, res) => {
       revealAnswers
     });
   } catch (error) {
-    console.error('Error reviewing test:', error);
+    logger.error('Error reviewing test:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
 // Get student's attempts for a test
+// Get all attempts for current student across all tests
+exports.getAllMyAttempts = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    const attempts = await Attempt.find({
+      studentId: userId,
+      submittedAt: { $ne: null }
+    })
+    .populate('testId', 'testName')
+    .sort({ submittedAt: -1 })
+    .lean();
+    
+    const summary = attempts.map(attempt => ({
+      _id: attempt._id,
+      attemptId: attempt.attemptId,
+      testTitle: attempt.testId?.testName || 'Unknown Test',
+      startedAt: attempt.startedAt,
+      submittedAt: attempt.submittedAt,
+      status: attempt.status,
+      totalScore: attempt.totalScore,
+      maxScore: attempt.maxScore,
+      scorePercentage: attempt.scorePercent,
+      xpEarned: attempt.xpAwarded || 0
+    }));
+    
+    res.json({ attempts: summary });
+  } catch (error) {
+    logger.error('Get all my attempts error:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 exports.getMyAttempts = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempts = await Attempt.find({
       testId,
@@ -717,8 +757,175 @@ exports.getMyAttempts = async (req, res) => {
     
     res.json({ attempts: summary });
   } catch (error) {
-    console.error('Error fetching attempts:', error);
+    logger.error('Error fetching attempts:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Upload webcam photo during test
+exports.uploadWebcamPhoto = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const { photoData } = req.body; // Base64 image data
+    const userId = req.user.id;
+
+    const attempt = await Attempt.findOne({ 
+      _id: attemptId, 
+      studentId: userId 
+    });
+
+    if (!attempt) {
+      return res.status(404).json({ message: 'Attempt not found' });
+    }
+
+    if (attempt.submittedAt) {
+      return res.status(400).json({ message: 'Test already submitted' });
+    }
+
+    // Store photo data (in production, upload to cloud storage like AWS S3)
+    // For now, we'll store locally as base64 (not recommended for production)
+    const fs = require('fs');
+    const path = require('path');
+    const uploadsDir = path.join(__dirname, '../../uploads/webcam');
+    
+    // Create directory if it doesn't exist
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    // Generate filename with timestamp
+    const timestamp = Date.now();
+    const filename = `${attemptId}_${timestamp}.jpg`;
+    const filepath = path.join(uploadsDir, filename);
+
+    // Convert base64 to buffer and save
+    const base64Data = photoData.replace(/^data:image\/\w+;base64,/, '');
+    const buffer = Buffer.from(base64Data, 'base64');
+    fs.writeFileSync(filepath, buffer);
+
+    // Store photo reference in attempt
+    const photoUrl = `/uploads/webcam/${filename}`;
+    
+    if (!attempt.webcamPhotos) {
+      attempt.webcamPhotos = [];
+    }
+    
+    attempt.webcamPhotos.push({
+      timestamp: new Date(),
+      photoUrl
+    });
+
+    await attempt.save();
+
+    res.json({ 
+      message: 'Photo captured successfully',
+      photoCount: attempt.webcamPhotos.length
+    });
+
+  } catch (error) {
+    logger.error('Webcam photo upload error:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// ===================== DOWNLOAD COMPLETION CERTIFICATE =====================
+exports.downloadCertificate = async (req, res) => {
+  try {
+    const { attemptId } = req.params;
+    const userId = req.user.id;
+
+    const attempt = await Attempt.findOne({ attemptId })
+      .populate('testId', 'title subject passingScore')
+      .populate('studentId', 'name qgxId');
+
+    if (!attempt) return res.status(404).json({ message: 'Attempt not found' });
+    if (attempt.studentId._id.toString() !== userId) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const passingScore = attempt.testId?.passingScore ?? 40;
+    if ((attempt.scorePercent || 0) < passingScore) {
+      return res.status(400).json({ message: 'Certificate is only available for passing attempts' });
+    }
+
+    const PDFDocument = require('pdfkit');
+    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 60 });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="certificate-${attemptId}.pdf"`);
+    doc.pipe(res);
+
+    const pageWidth = doc.page.width;
+    const pageHeight = doc.page.height;
+    const cx = pageWidth / 2;
+
+    // Decorative border
+    doc.rect(20, 20, pageWidth - 40, pageHeight - 40).lineWidth(3).strokeColor('#4F46E5').stroke();
+    doc.rect(28, 28, pageWidth - 56, pageHeight - 56).lineWidth(1).strokeColor('#818CF8').stroke();
+
+    // Title
+    doc.moveDown(0.5);
+    doc.fontSize(36).font('Helvetica-Bold').fillColor('#4F46E5')
+      .text('Certificate of Achievement', { align: 'center' });
+    doc.moveDown(0.3);
+    doc.fontSize(14).font('Helvetica').fillColor('#6B7280')
+      .text('QGX Learning Management System', { align: 'center' });
+    doc.moveDown(0.5);
+
+    // Divider
+    doc.moveTo(cx - 150, doc.y).lineTo(cx + 150, doc.y).lineWidth(1).strokeColor('#4F46E5').stroke();
+    doc.moveDown(0.8);
+
+    // Body
+    doc.fontSize(13).font('Helvetica').fillColor('#374151')
+      .text('This is to certify that', { align: 'center' });
+    doc.moveDown(0.4);
+
+    const studentName = attempt.studentId?.fullName || attempt.studentName || 'Student';
+    doc.fontSize(28).font('Helvetica-Bold').fillColor('#1E1B4B')
+      .text(studentName, { align: 'center' });
+    doc.moveDown(0.4);
+
+    doc.fontSize(13).font('Helvetica').fillColor('#374151')
+      .text('has successfully completed the assessment', { align: 'center' });
+    doc.moveDown(0.4);
+
+    const testTitle = attempt.testId?.testName || 'Assessment';
+    doc.fontSize(20).font('Helvetica-Bold').fillColor('#4F46E5')
+      .text(`"${testTitle}"`, { align: 'center' });
+    doc.moveDown(0.5);
+
+    const scorePercent = Math.round(attempt.scorePercent || 0);
+    const totalScore = attempt.totalScore || 0;
+    const maxScore = attempt.maxScore || 0;
+    doc.fontSize(13).font('Helvetica').fillColor('#374151')
+      .text(`Score: ${totalScore} / ${maxScore}  (${scorePercent}%)`, { align: 'center' });
+    doc.moveDown(0.4);
+
+    const submittedDate = attempt.submittedAt
+      ? new Date(attempt.submittedAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })
+      : new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+    doc.fontSize(12).font('Helvetica').fillColor('#6B7280')
+      .text(`Date of Completion: ${submittedDate}`, { align: 'center' });
+    doc.moveDown(0.3);
+
+    const studentQgxId = attempt.studentId?.qgxId || attempt.studentQgxId || '';
+    if (studentQgxId) {
+      doc.fontSize(10).fillColor('#9CA3AF').text(`Student ID: ${studentQgxId}  |  Certificate Ref: ${attemptId}`, { align: 'center' });
+    }
+    doc.moveDown(0.6);
+
+    // Bottom divider
+    doc.moveTo(cx - 150, doc.y).lineTo(cx + 150, doc.y).lineWidth(1).strokeColor('#4F46E5').stroke();
+    doc.moveDown(0.6);
+
+    doc.fontSize(10).font('Helvetica-Oblique').fillColor('#9CA3AF')
+      .text('This certificate is generated electronically by QGX LMS and is valid without a signature.', { align: 'center' });
+
+    doc.end();
+  } catch (error) {
+    logger.error('Certificate generation error:', error);
+    if (!res.headersSent) res.status(500).json({ message: 'Failed to generate certificate', error: error.message });
   }
 };
 

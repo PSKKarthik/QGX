@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Choose Your Role — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <style>
+    body { background: var(--bg-base); }
+
+    .auth-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .auth-bg::before {
+      content: '';
+      position: absolute;
+      top: -25%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.08) 0%, transparent 65%);
+    }
+
+    .rs-main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--sp-6) var(--sp-4);
+    }
+
+    .rs-wrap {
+      width: 100%;
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      animation: page-in var(--dur-deliberate) var(--ease-spring) both;
+    }
+
+    .rs-back {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-1);
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color var(--dur-fast) var(--ease-out);
+      align-self: flex-start;
+    }
+    .rs-back:hover { color: var(--text-secondary); }
+    .rs-back svg { opacity: 0.6; }
+
+    .rs-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-8);
+      box-shadow: var(--shadow-floating);
+    }
+
+    .rs-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-7);
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: var(--radius-default);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: var(--weight-semibold);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: var(--text-md);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .rs-title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      margin-bottom: var(--sp-1);
+    }
+    .rs-sub {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      margin-bottom: var(--sp-6);
+    }
+
+    .role-grid {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    .role-card {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-4);
+      padding: var(--sp-4) var(--sp-5);
+      background: var(--bg-overlay);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: border-color var(--dur-fast) var(--ease-out),
+                  background var(--dur-fast) var(--ease-out),
+                  transform var(--dur-fast) var(--ease-spring);
+      text-decoration: none;
+      color: inherit;
+      user-select: none;
+    }
+    .role-card:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      transform: translateY(-1px);
+    }
+    .role-card:active { transform: scale(0.99); }
+
+    .role-card.card-student:hover { border-color: var(--info-border); background: var(--info-subtle); }
+    .role-card.card-teacher:hover { border-color: var(--accent-border); background: var(--accent-subtle); }
+    .role-card.card-admin:hover   { border-color: var(--border-strong); }
+
+    .role-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-default);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .role-icon-student { background: var(--info-subtle);    color: var(--info-text);    }
+    .role-icon-teacher { background: var(--accent-subtle);  color: var(--accent-text);  }
+    .role-icon-admin   { background: var(--bg-surface);     color: var(--text-secondary); border: 1px solid var(--border-default); }
+
+    .role-info { flex: 1; min-width: 0; }
+    .role-name {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+    .role-desc {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      line-height: var(--leading-snug);
+    }
+
+    .role-arrow {
+      color: var(--text-tertiary);
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity var(--dur-fast) var(--ease-out),
+                  transform var(--dur-fast) var(--ease-spring);
+    }
+    .role-card:hover .role-arrow {
+      opacity: 1;
+      transform: translateX(2px);
+    }
+
+    @media (max-width: 480px) {
+      .rs-card { padding: var(--sp-6); }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-bg" aria-hidden="true"></div>
+
+  <main class="rs-main">
+    <div class="rs-wrap">
+      <a href="landing.html" class="rs-back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Back
+      </a>
+
+      <div class="rs-card">
+        <div class="rs-brand">
+          <div class="brand-mark" aria-hidden="true">Q</div>
+          <span class="brand-name">QGX</span>
+        </div>
+
+        <h1 class="rs-title">Who are you?</h1>
+        <p class="rs-sub">Choose your role to continue to the right place.</p>
+
+        <div class="role-grid" role="list">
+          <a href="login.html?role=student" class="role-card card-student" role="listitem" aria-label="Continue as Student">
+            <div class="role-icon role-icon-student" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </div>
+            <div class="role-info">
+              <div class="role-name">Student</div>
+              <div class="role-desc">Access courses, take tests, track your progress and climb the leaderboard.</div>
+            </div>
+            <svg class="role-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+
+          <a href="login.html?role=teacher" class="role-card card-teacher" role="listitem" aria-label="Continue as Teacher">
+            <div class="role-icon role-icon-teacher" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="role-info">
+              <div class="role-name">Teacher</div>
+              <div class="role-desc">Create and manage courses, build tests, review submissions, and monitor analytics.</div>
+            </div>
+            <svg class="role-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+
+          <a href="login.html?role=admin" class="role-card card-admin" role="listitem" aria-label="Continue as Admin">
+            <div class="role-icon role-icon-admin" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </div>
+            <div class="role-info">
+              <div class="role-name">Admin</div>
+              <div class="role-desc">Manage users, approve accounts, oversee platform activity and system settings.</div>
+            </div>
+            <svg class="role-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <p style="text-align:center;font-size:var(--text-sm);color:var(--text-tertiary);">
+        New to QGX?
+        <a href="register.html" style="color:var(--accent-text);text-decoration:none;font-weight:var(--weight-medium);">Create an account</a>
+      </p>
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+  <script src="../../js/core.js"></script>
+  <script>
+    if (isLoggedIn()) {
+      const u = getUser();
+      const dest = { student: '../dashboard/student.html', teacher: '../dashboard/teacher.html', admin: '../dashboard/admin.html' }[u?.role];
+      if (dest) window.location.replace(dest);
+    }
+  </script>
+</body>
+</html>

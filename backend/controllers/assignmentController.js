@@ -1,7 +1,9 @@
 const Assignment = require('../models/Assignment');
+const logger = require('../config/logger');
 const Submission = require('../models/Submission');
 const User = require('../models/User');
 const Course = require('../models/Course');
+const { createNotification } = require('./notificationController');
 
 // ===================== CREATE ASSIGNMENT =====================
 exports.create = async (req, res) => {
@@ -21,6 +23,7 @@ exports.create = async (req, res) => {
       allowLate,
       latePenaltyPercent,
       referenceFiles,
+      batch,
     } = req.body;
 
     if (!title || !deadline) {
@@ -31,7 +34,7 @@ exports.create = async (req, res) => {
       return res.status(400).json({ message: 'At least one submission type must be selected.' });
     }
 
-    const teacher = await User.findById(req.user.id).select('fullName institution');
+    const teacher = await User.findById(req.user.id).select('fullName institution batch');
     if (!teacher) {
       return res.status(404).json({ message: 'User not found.' });
     }
@@ -54,12 +57,13 @@ exports.create = async (req, res) => {
       latePenaltyPercent: parseInt(latePenaltyPercent) || 25,
       referenceFiles: referenceFiles || [],
       institution: teacher.institution,
+      batch: batch || teacher.batch || '',
       status: 'draft',
     });
 
     res.status(201).json({ message: 'Assignment created!', assignment });
   } catch (error) {
-    console.error('Create Assignment Error:', error);
+    logger.error('Create Assignment Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -79,7 +83,8 @@ exports.getTeacherAssignments = async (req, res) => {
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .populate('course', 'title code');
+      .populate('course', 'title code')
+      .lean();
 
     res.json({
       assignments,
@@ -88,7 +93,7 @@ exports.getTeacherAssignments = async (req, res) => {
       totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
-    console.error('Get Teacher Assignments Error:', error);
+    logger.error('Get Teacher Assignments Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -100,14 +105,18 @@ exports.getStudentAssignments = async (req, res) => {
     const limit = 20;
     const skip = (page - 1) * limit;
 
-    // Student sees published assignments from their institution
-    const student = await User.findById(req.user.id).select('institution');
+    // Student sees published assignments from their institution and batch
+    const student = await User.findById(req.user.id).select('institution batch');
     if (!student) return res.status(404).json({ message: 'Student not found.' });
 
     let query = {
       status: 'published',
       isDeleted: false,
       institution: student.institution,
+      $or: [
+        { batch: '' },
+        { batch: student.batch },
+      ],
     };
 
     const total = await Assignment.countDocuments(query);
@@ -115,7 +124,8 @@ exports.getStudentAssignments = async (req, res) => {
       .sort({ deadline: 1 })
       .skip(skip)
       .limit(limit)
-      .populate('course', 'title code');
+      .populate('course', 'title code')
+      .lean();
 
     // Enrich each assignment with this student's latest submission
     const assignmentIds = assignments.map(a => a._id);
@@ -124,7 +134,8 @@ exports.getStudentAssignments = async (req, res) => {
       student: req.user.id,
     })
       .sort({ submittedAt: -1 })
-      .select('assignment status attemptNumber xpAwarded totalScore submittedAt _id');
+      .select('assignment status attemptNumber xpAwarded totalScore submittedAt _id')
+      .lean();
 
     // Build a map: assignmentId → latest submission
     const submissionMap = {};
@@ -134,7 +145,7 @@ exports.getStudentAssignments = async (req, res) => {
     });
 
     const enriched = assignments.map(a => ({
-      ...a.toObject(),
+      ...a,
       mySubmission: submissionMap[a._id.toString()] || null,
     }));
 
@@ -145,7 +156,7 @@ exports.getStudentAssignments = async (req, res) => {
       totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
-    console.error('Get Student Assignments Error:', error);
+    logger.error('Get Student Assignments Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -168,7 +179,7 @@ exports.getById = async (req, res) => {
 
     res.json({ assignment });
   } catch (error) {
-    console.error('Get Assignment Error:', error);
+    logger.error('Get Assignment Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -222,7 +233,7 @@ exports.update = async (req, res) => {
 
     res.json({ message: 'Assignment updated!', assignment });
   } catch (error) {
-    console.error('Update Assignment Error:', error);
+    logger.error('Update Assignment Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -248,11 +259,29 @@ exports.publish = async (req, res) => {
     assignment.updatedAt = new Date();
     await assignment.save();
 
-    // TODO: Send notification to students
+    // Notify all students in the assignment's batch/institution
+    const deadline = new Date(assignment.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const students = await User.find({
+      role: 'student',
+      isApproved: true,
+      institution: assignment.institution,
+      ...(assignment.batch ? { batch: assignment.batch } : {}),
+    }).select('_id').lean();
+
+    for (const student of students) {
+      createNotification({
+        type: 'assignment_published',
+        priority: 'normal',
+        recipient: student._id,
+        title: 'New Assignment Posted',
+        message: `"${assignment.title}" is due by ${deadline}`,
+        metadata: { link: '/frontend/pages/assignments/student-assignments.html', assignmentId: assignment._id },
+      }).catch(err => logger.error('Notification error (assignment):', err));
+    }
 
     res.json({ message: 'Assignment published!', assignment });
   } catch (error) {
-    console.error('Publish Assignment Error:', error);
+    logger.error('Publish Assignment Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -275,7 +304,7 @@ exports.delete = async (req, res) => {
 
     res.json({ message: 'Assignment deleted.' });
   } catch (error) {
-    console.error('Delete Assignment Error:', error);
+    logger.error('Delete Assignment Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -305,7 +334,7 @@ exports.getAllAssignments = async (req, res) => {
       totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
-    console.error('Get All Assignments Error:', error);
+    logger.error('Get All Assignments Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };

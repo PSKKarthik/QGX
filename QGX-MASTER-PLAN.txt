@@ -1,0 +1,1217 @@
+================================================================================
+  QGX LEARNING MANAGEMENT SYSTEM — FINAL MASTER PLAN
+  Extracted and synthesised from QGX-RAW
+  Platform: Full-stack LMS for educational institutions
+  Cost target: Rs 0 / $0 (free tier only, no paid services)
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+1. PROJECT OVERVIEW & IDENTITY
+────────────────────────────────────────────────────────────────────────────────
+
+QGX is a full-stack Learning Management System built for colleges and
+educational institutions. It covers the complete student lifecycle from
+enrolment through graded completion, with deep gamification throughout every
+feature. The platform is designed to run entirely on free-tier infrastructure.
+
+Name: QGX Portal
+Tagline: "Level Up Your Learning" (implicit from gamification system)
+Target: Students, Teachers, Admins at a single institution
+Access model: Closed platform — no public registration, admin-controlled
+ID system: Institution-assigned QGX IDs (see section 3)
+Currency: XP points awarded for every meaningful action, feeding a global
+          leaderboard and badge/level system
+
+Feature order (build sequence):
+  Feature 1  — Courses
+  Feature 2  — Assignments + XP Gamification
+  Feature 3  — Queries & Public Forums
+  Feature 4  — Announcements & Notifications
+  Feature 5  — Timetable & Attendance
+  Feature 6  — Quizzes & Tests
+  Feature 7  — Progress & Performance
+  Feature 8  — Leaderboard (built last, aggregates everything)
+
+
+────────────────────────────────────────────────────────────────────────────────
+2. TECH STACK (Final — v15)
+────────────────────────────────────────────────────────────────────────────────
+
+BACKEND
+  Runtime           Node.js + Express.js
+  Database          MongoDB + Mongoose
+  Authentication    JWT (jsonwebtoken) + bcryptjs
+  File storage      Multer (local disk, backend/uploads/) — no Cloudinary cost
+  File uploads      UUID-prefixed filenames, 10 MB limit per file
+  Email             Nodemailer (URGENT/WARNING announcements only)
+  Scheduling        node-cron (auto-archive courses, class reminders,
+                    scheduled announcements, trending score refresh)
+  Real-time         Socket.io (instant notification delivery)
+  PDF generation    pdfkit (completion certificates, attendance reports)
+  CSV/Excel export  csv-writer (attendance exports, timetable downloads)
+  Rich text parsing Quill.js output stored as HTML
+  Drag reorder      SortableJS (material ordering in courses)
+  AI integration    Groq API (free tier — AI question generation for tests,
+                    wrong-answer explanations)
+  Virtual classes   Jitsi Meet (100% free, no account needed, browser-based)
+
+FRONTEND
+  Pure HTML + CSS + Vanilla JavaScript (no framework)
+  Responsive layout using CSS custom properties and grid/flex
+  Single CSS file: frontend/css/style.css
+  Shared JS: frontend/js/main.js (API helper, auth helpers, nav, guards)
+
+DEPLOYMENT
+  Backend served via Node.js (port 5000 default)
+  Static frontend served by Express (express.static)
+  Uploads served at /uploads route (express.static on backend/uploads/)
+  No Docker, no CI/CD required for MVP
+
+COST
+  Every library and service listed above is free tier.
+  Total infrastructure cost: Rs 0 / $0
+
+
+────────────────────────────────────────────────────────────────────────────────
+3. USER ROLES & QGX ID SYSTEM
+────────────────────────────────────────────────────────────────────────────────
+
+Three roles exist: student, teacher, admin.
+
+QGX ID FORMAT
+  Students : 26QGXS0001  (year prefix + QGXS + 4-digit serial)
+  Teachers : 26QGXT0001  (year prefix + QGXT + 4-digit serial)
+  Admins   : 26QGXA0001  (year prefix + QGXA + 4-digit serial)
+  Year prefix = last 2 digits of admission/join year
+
+ID GENERATION RULES
+  Admin registers a new user → system auto-generates QGX ID
+  Serial resets per role per year (new year = 0001 again)
+  QGX ID is permanent and cannot be changed
+  QGX ID is the primary identifier across the entire platform
+
+USER MODEL FIELDS (core)
+  fullName, email, phone, qgxId, password (bcrypt),
+  role (student/teacher/admin),
+  institution (institution name, same for all on the platform),
+  batch (e.g. CSE2026 — students only),
+  department, subject (teachers),
+  profilePicture (URL),
+  xp (global total XP, number),
+  courseXP (array: [{ courseId, totalXP }]),
+  level (derived: Beginner/Learner/Scholar/Expert/Master/Legend),
+  badges (array of badge objects),
+  bookmarks (array of queryIds, max 100),
+  attendanceStats (overall %, per course %),
+  isActive (bool), isDeleted (bool),
+  createdAt, updatedAt,
+  lastLogin
+
+REGISTRATION FLOW
+  Admin creates user accounts (students + teachers)
+  No self-registration
+  Admin fills: full name, email, phone, role, batch/department
+  System generates QGX ID and temporary password
+  Login credentials sent to user via email (Nodemailer)
+  User logs in → forced to set new password on first login
+
+LOGIN
+  Login accepts: QGX ID or email or phone
+  Backend resolves to user → verifies bcrypt password
+  Returns JWT token (7-day expiry)
+  Frontend stores token + user object in localStorage
+  Route guard (requireAuth) on all protected pages
+
+
+────────────────────────────────────────────────────────────────────────────────
+4. ADMIN CAPABILITIES
+────────────────────────────────────────────────────────────────────────────────
+
+DIGITAL DOORMAN (user management)
+  Register students (individual or bulk CSV import)
+  Register teachers
+  Auto-generate QGX IDs in sequence
+  View all users — filterable by role, batch, status
+  Edit student/teacher details
+  Reset passwords (send new temp password via email)
+  Deactivate / reactivate accounts (soft)
+  Export user list (PDF/Excel)
+  View student profiles (XP, badges, attendance, grades)
+
+IDENTITY VAULT (credential management)
+  View all generated QGX IDs with their credentials
+  Resend login credentials to any user
+  See login history per user
+  Flag suspicious accounts
+
+PLATFORM SETTINGS
+  Set institution name (shown on certificates, announcements)
+  Set XP limits per feature (class XP min/max, test XP min/max,
+    assignment XP — all admin-editable)
+  Set bonus XP values (streaks, first finisher, rank bonuses)
+  Configure late join penalties (% of XP)
+  Enable/disable gamification globally
+
+COURSE OVERSIGHT
+  View all courses across all teachers
+  Unpublish any course
+  View course analytics (enrollment, progress, completion rates)
+  Manage course categories
+
+ASSIGNMENT OVERVIEW
+  View all assignments across all teachers
+  See pending grades count, overdue unsubmitted count
+
+QUIZ/TEST OVERSIGHT
+  View all active and completed tests
+  Access any attempt for anti-cheat review
+  View webcam captured photos per attempt
+  See flagged attempts (tab switches, fullscreen exits)
+
+FORUM MODERATION
+  Manage forum categories (add/edit/delete/reorder)
+  View and action reported posts
+  Posts with 3+ reports auto-flagged, 10+ reports auto-hidden
+  Dismiss, remove, or warn user for reported posts
+  Feature posts (show as "Featured" badge)
+
+ANNOUNCEMENT CREATION
+  Post platform-wide, role-wide, course-specific, or ID-tagged announcements
+  Types: General, Warning, Urgent, Message, System Alert
+  Attach images and files
+  Schedule announcements for later
+  Track seen/acknowledged per user
+  Resend to unseen users
+  View announcement analytics (seen %, acknowledged %)
+
+TIMETABLE OVERVIEW
+  See all classes across all teachers on given day/week
+  View platform-wide attendance stats
+  Identify low-attendance students (below 50% flagged in red)
+  Export full attendance reports (PDF/Excel)
+  Notify low-attendance students in bulk
+
+LEADERBOARD & XP CONTROLS
+  View global leaderboard (all students by total XP)
+  View per-course leaderboard
+  View forum contributor leaderboard
+  Edit all XP bonus values from admin settings panel
+
+
+────────────────────────────────────────────────────────────────────────────────
+5. TEACHER CAPABILITIES
+────────────────────────────────────────────────────────────────────────────────
+
+COURSE MANAGEMENT
+  Create courses (title, code, description, thumbnail, batch,
+    start/end dates, download toggle, chapter toggle)
+  Course code: fully custom input, live availability check
+    (GET /api/courses/check-code), max 10 chars, uppercase, unique per teacher
+  Upload materials: PDF, PPT, DOC, XLS, TXT, image, code files, links, notes
+  Set download toggle per material
+  Enable/disable comments per material
+  Drag-and-drop material reorder (SortableJS)
+  Organize materials into chapters (optional)
+  Add students individually or entire batch at once
+  Only enrolled students can see published courses (no public browsing)
+  Teacher can remove a student (student cannot self-unenroll)
+  Publish course (notifies all enrolled students)
+  Republish course to a new batch (clone with new batch assignment)
+  Archive/reactivate courses
+  Post course-level announcements
+  Reply to student material comments
+  Delete any comment (teacher can always delete)
+  View per-student progress (% and materials viewed)
+  Set gamification XP values for course:
+    - Course base XP (on 100% completion)
+    - Per material XP (first view only)
+    - Per chapter XP (first completion only)
+    - Early completion bonus XP (if finished before end date)
+    - First finisher bonus XP (only 1 student ever)
+    - Enable/disable XP, show/hide XP to students
+
+ASSIGNMENT MANAGEMENT
+  Create assignments: title, description, link to course OR standalone
+  Submission types (multi-select): text, file upload (PDF/Doc/Image/PPT),
+    MCQ (auto-graded), all combinations possible
+  MCQ builder: question text, options A/B/C/D, mark correct answer, per Q marks
+  Set max marks and XP value (teacher-defined base XP per assignment)
+  Set max attempts and resubmit-if-rejected option
+  Deadline: date + time, allow late or block, late penalty % (default 25%)
+  Attach reference files or links
+  Save as draft or publish directly
+  View all own assignments with tabs: ALL / PUBLISHED / DRAFT / CLOSED
+  Grade submissions: see MCQ auto-score + written/file answer, enter marks
+  Add feedback text, request resubmit, save grade
+  XP calculated and awarded to student on grade save
+
+TIMETABLE MANAGEMENT
+  Create class entries: topic, course link, date, start/end time
+  Class type: online (Jitsi auto-URL or custom link) or offline (venue)
+  Set class XP value (within admin-defined min/max limits)
+  Recurring class: none / daily / weekly / custom
+  Edit recurring: this class only / this and future / all in series
+  Cancel a class (sends notification with optional reason to all students)
+  Reschedule a class (sends before/after notification to all students)
+  During class: show 6-digit attendance code to offline students
+  After class: upload class notes (file or text), add recording link,
+    mark class as completed (topics covered, homework note, next class note)
+  Marking complete fires XP engine for all attending students
+  View absentees list per class, export attendance, notify absentees
+
+QUIZ/TEST MANAGEMENT
+  Create tests with multiple question types:
+    - MCQ (single correct), MSQ (multiple correct),
+    - True/False, Fill in the blank, Short answer
+  Add questions manually or generate via Groq AI (free quota)
+  AI generation: specify topic + count + difficulty → Groq returns questions
+  Set marks per question, set total marks, set XP value
+  Configure test window: availability start/end date+time
+  Set time limit per student (in minutes)
+  Anti-cheat settings:
+    - Ghost Mode (inject unsolvable decoy questions, max 5, don't count in score)
+    - Tab switch detection and logging
+    - Copy-paste disable
+    - Auto-submit on time expiry
+    - Timer warning at 10/5/2 mins remaining
+    - Question shuffle per student
+    - Option shuffle per question
+    - Fullscreen lock (warn + log on exit)
+    - Webcam proctoring (capture photo every N minutes — stored locally)
+  Negative marking: enable/disable, penalty per wrong answer (-0.25/-0.5/-1.0
+    or custom), applies to MCQ only / MCQ+TF / all auto-graded
+  Partial marks for MSQ: per correct option or custom partial
+  Reveal answers setting: after close / immediately / never
+  Explanations per question (shown to student after reveal)
+  Publish test (notifies enrolled students)
+  During test: view real-time active students with time remaining
+  Extend time for specific students (with reason, logged)
+  Reset attempt for a student (with reason, logged)
+  After test: view results table, class average/highest/lowest,
+    per-student score breakdown (question by question)
+  XP settings in test creation: base XP, show/hide to students
+
+FORUM & QUERY CONTROLS
+  View all queries from own enrolled students
+  Pin posts to course forum or public forum (up to max 3 pinned per category)
+  Mark best answer on any query
+  Reply to any query or answer
+  Make a private course query public (move to public forum)
+
+ANNOUNCEMENT CREATION (teacher scope)
+  Types: General, Warning, Message, Course Update
+  Send to: own course enrolled students, all own students, specific IDs
+  Attach image/file, optional scheduling
+
+
+────────────────────────────────────────────────────────────────────────────────
+6. STUDENT CAPABILITIES
+────────────────────────────────────────────────────────────────────────────────
+
+COURSES
+  View only enrolled courses (teacher adds/removes, no self-enroll)
+  Search and filter own courses (All / In Progress / Completed / Overdue)
+  Sort by recently accessed / deadline / name
+  Course card shows: thumbnail, teacher name, batch, end date + days left,
+    star rating, progress bar %, completion badge status, resume last material
+  Inside course: view materials organized by chapters, progress per material,
+    resume from last accessed point
+  View time spent per material (tracked via Page Visibility API)
+  Post comments on materials (if teacher enabled)
+  Course gamification: XP shown per material, per chapter, per course
+    with locked/available/earned states
+  XP is one-time — revisiting a material earns 0 additional XP
+  On 100% completion: badge earned, certificate auto-generated (PDF),
+    rating prompt appears, star rating submitted (optional)
+  Completion certificate downloadable anytime after completion
+  Subscribe to course announcements
+
+ASSIGNMENTS
+  View all assigned work with tabs: ALL / PENDING / SUBMITTED / GRADED
+  Status indicators: red (due today), yellow (due soon), green (graded)
+  Attempts counter shown (X of max)
+  Submit: MCQ (radio buttons, auto-graded), written answer (text editor),
+    file upload (drag-drop, PDF/Doc/Image/PPT)
+  Timer shown counting down to deadline
+  XP preview shown before submitting (full XP if on time, X% if late)
+  After grading: view score breakdown (MCQ + written + file sections),
+    XP breakdown table, teacher feedback text, graded date
+  Resubmit button if teacher requests resubmission
+
+TIMETABLE
+  View own schedule: calendar view, weekly list view, horizontal grid view
+  Class card shows: time, topic, teacher, XP available, online/offline type
+  Online: ATTEND button activates 15 mins before class, deactivates 30 mins
+    after; button opens Jitsi in new tab, attendance auto-marked on click
+  Offline: enter 6-digit code from teacher within validity window
+  XP status shown: pending (during class), earned (after teacher marks complete)
+  Class reminder notification 15 mins before (in-app bell + email for urgent)
+  View cancelled/rescheduled class notifications
+  Download own timetable (PDF or Excel), per week/month/all
+  After class: access uploaded class notes and recording link
+  Post class feedback (rating + optional comment, anonymous)
+  View own attendance stats: overall %, per course %, streak, best streak
+  Attendance color: green 75%+, yellow 50-74%, red below 50%
+
+QUIZZES & TESTS
+  View available tests with upcoming/active/completed states
+  Before starting: see test info, time limit, XP available breakdown,
+    anti-cheat warnings (negative marking if enabled)
+  During test: answer questions in browser (MCQ radio, MSQ checkbox, T/F,
+    fill blank, short answer), navigate between questions, flag for review,
+    see timer with warnings, fullscreen locked
+  Submit: confirmation dialog, auto-submit on expiry
+  After auto-graded test: instant score result
+  Result page: total score, percentage, section breakdown, comparison with
+    class average/highest/lowest, own rank in class, per-question result
+    (correct/wrong/partial with correct answer + explanation if teacher enabled)
+  XP breakdown: base + score bonus + attempt bonus + rank bonus + late penalty
+  Level up notification if threshold crossed
+
+QUERIES & FORUMS
+  Private queries: post questions linked to a specific course or material,
+    tag with course, mark as urgent if needed, set anonymous option
+  Public forum: post questions visible to all QGX users of the institution,
+    choose category (admin-managed list), add tags
+  Vote (like/dislike) on questions and answers
+  Post answers with rich text
+  Post sub-comments on answers
+  Mark own posted question as solved (student trigger)
+  Edit own question/answer (allowed before best answer marked; shows "edited" tag)
+  Delete own question if no answers yet; always delete own answers
+  Soft delete only (XP not reversed)
+  Bookmark any post (toggle save/unsave, max 100, viewable on bookmarks tab)
+  Copy share link for any public post
+  View public forum feed with: category pills, solved/unsolved filter,
+    sort by trending/latest/most liked/most answered/most viewed
+  Unsolved posts get yellow border after 24h, red after 48h
+  XP earned: post question, best answer marked on own answer, post answer,
+    post sub-comment
+
+ANNOUNCEMENTS & NOTIFICATIONS
+  In-app bell with unread count badge
+  Dropdown: last 5 notifications with type icon and preview
+  Full announcements page with type filter, search, sort
+  Urgent/Warning announcements require explicit acknowledgement
+  Unacknowledged warning shows sticky red banner on all pages until acknowledged
+  Email received for Urgent and Warning types (Nodemailer)
+
+PROFILE
+  View own global XP total, current level with progress bar
+  Per-course XP earned (breakdown)
+  Badges earned (icon row)
+  Attendance stats
+  Certificates earned (all courses)
+  Forum activity stats (questions, answers, best answers)
+
+
+────────────────────────────────────────────────────────────────────────────────
+7. GAMIFICATION & XP SYSTEM
+────────────────────────────────────────────────────────────────────────────────
+
+XP LEVELS (global total XP)
+  0    - 499   XP  →  Beginner
+  500  - 999   XP  →  Learner
+  1000 - 1999  XP  →  Scholar
+  2000 - 3999  XP  →  Expert
+  4000 - 7999  XP  →  Master
+  8000+        XP  →  Legend
+
+XP SOURCES (all one-time unless noted)
+  Courses:
+    View material (first time)          +10 XP (teacher-settable)
+    Complete chapter (first time)       +50 XP (teacher-settable)
+    Complete course (100%)              +500 XP (teacher-settable base)
+    Early completion (before end date)  +100 XP bonus (teacher-settable)
+    First finisher (only 1 student)     +200 XP bonus (teacher-settable)
+    Rate a course                       +15 XP
+    Post material comment               +10 XP
+    Teacher replies to comment          +20 XP
+
+  Assignments:
+    Base XP set by teacher (e.g. 500 XP)
+    On-time submission                  100% of base XP
+    Late submission                     75% of base XP (25% default penalty)
+    Perfect score (100%)                +100 XP bonus
+    First attempt success               +50 XP bonus
+    Resubmission                        -50 XP penalty
+    Minimum floor                       100 XP always earned
+
+  Classes (Timetable):
+    XP value set by teacher per class (admin-enforced min 10, max 200)
+    Attend on time                      full XP (e.g. 50 XP)
+    Late join (after 15 mins)           50% XP
+    Absent                              0 XP
+    XP awarded ONLY after teacher marks class as completed (not on click)
+    Bonus — 5-class streak              +100 XP
+    Bonus — perfect week (0 absences)   +75 XP
+    Bonus — 100% monthly attendance     +200 XP
+    Bonus — first to join online        +20 XP
+    Watch uploaded recording (one time) +10 XP
+    Submit class feedback               +5 XP
+    Teacher marks class complete        +25 XP (teacher earns too)
+
+  Quizzes & Tests:
+    Base XP set by teacher (admin min 50, max 1000)
+    On-time submission                  100% of base XP
+    Late submission                     75% of base XP
+    Score 100%                          +150 XP bonus
+    Score 90-99%                        +100 XP bonus
+    Score 75-89%                        +50 XP bonus
+    Score below 75%                     +0 bonus
+    First attempt success               +75 XP bonus
+    First in class to submit            +30 XP
+    Rank #1 in class                    +200 XP
+    Rank #2 in class                    +100 XP
+    Rank #3 in class                    +50 XP
+    Participation floor                 50 XP minimum even at 0%
+    Ghost questions do not affect XP
+    Negative marking does not reduce XP (only score)
+
+  Forum/Queries:
+    Post a question                     +10 XP
+    Post an answer                      +15 XP
+    Best answer marked on own answer    +30 XP bonus
+    Post sub-comment                    +5 XP
+    Question gets 10+ likes             +20 XP bonus
+
+XP RULE — ONE TIME COLLECTION
+  Every XP award in courses, tests, and classes is collected once and once only.
+  Revisiting material, retaking a viewed test, or rejoining the same class
+  earns 0 additional XP. The backend checks xpAwarded/xpCollected fields
+  before processing any XP event.
+
+XP STRUCTURE
+  User.xp                   global running total
+  User.courseXP[]            per-course XP array [{courseId, totalXP}]
+  Global XP = assignments + courses + classes + queries + tests + bonuses
+  Leaderboard sorts by User.xp descending
+
+
+────────────────────────────────────────────────────────────────────────────────
+8. BADGE SYSTEM
+────────────────────────────────────────────────────────────────────────────────
+
+Badges are awarded automatically by the backend on relevant triggers.
+No manual admin action needed. Each badge is awarded once.
+
+GENERAL / GLOBAL
+  First Submit       →  Submit first assignment ever
+  Legend             →  Reach 8000+ global XP
+  Top of Class       →  Rank #1 on global leaderboard (recalculated on XP change)
+
+COURSES
+  First View         →  Open first material ever
+  Speed Reader       →  Complete a course within 24 hours
+  Chapter Master     →  Complete all chapters in any course
+  Course Complete    →  Reach 100% in any course
+  First Finisher     →  First student to complete a course
+  5 Star Rater       →  Rate 5 different courses
+  Active Learner     →  Post 10 material comments
+  Archivist          →  Access an archived course
+  Course Streak      →  Complete 3 courses
+
+ASSIGNMENTS
+  Speed Demon        →  Submit assignment 24 hours before deadline
+  Perfect Score      →  Get 100% on any assignment
+  On Fire            →  5 on-time submissions in a row
+  No Late Ever       →  Never submitted late (across all assignments)
+
+TIMETABLE / ATTENDANCE
+  Early Bird         →  Join class 5 minutes before start
+  Streak Master      →  10 classes in a row
+  Perfect Month      →  100% attendance in a calendar month
+  Virtual Pro        →  Attend 20 online classes
+  Campus Regular     →  Attend 20 offline classes
+  Never Miss         →  0 absences in a semester
+
+QUIZZES & TESTS
+  First Test         →  Complete first test ever
+  Perfect Score      →  Get 100% on any test
+  Speed Demon        →  First to submit in class
+  Top of Class       →  Rank #1 in any test
+  Test Streak        →  Pass 5 tests in a row
+  Perfectionist      →  3 perfect scores in a row
+  Test Master        →  Complete 20 tests
+  AI Beater          →  Score 100% on an AI-generated test
+
+FORUM
+  First Answer       →  Post first answer in forum
+  Best Answer        →  Get best answer marked by a teacher
+  Forum Star         →  Earn 10 best answers total
+  Top Contributor    →  Rank #1 on forum XP leaderboard
+
+
+────────────────────────────────────────────────────────────────────────────────
+9. DATABASE MODELS
+────────────────────────────────────────────────────────────────────────────────
+
+USER
+  Fields: qgxId, fullName, email, phone, password (bcrypt hash),
+    role (student/teacher/admin), institution, batch, department, subject,
+    profilePicture, xp, courseXP[], level, badges[], bookmarks[],
+    attendancePercent, isActive, isDeleted, createdAt, updatedAt, lastLogin
+
+COURSE
+  Fields: courseId, courseName, courseCode (unique per teacher), description,
+    thumbnailUrl, teacherId, teacherName, batch, status (draft/published/archived),
+    startDate, endDate, allowDownload, hasChapters, chapters[],
+    materials[] (subdocuments), enrolledStudents[], announcements[],
+    averageRating, totalRatings, republishedFrom, gamification{},
+    isDeleted, publishedAt, createdAt, updatedAt
+
+MATERIAL (subdocument in Course)
+  Fields: materialId, title, type (link/note/pdf/ppt/doc/xls/image/code/txt/other),
+    fileName, fileSize, filePath (local disk), linkUrl, noteContent,
+    allowDownload, allowComments, order, createdAt
+
+STUDENT PROGRESS
+  Fields: studentId, courseId, viewedMaterials[{materialId, viewedAt,
+    timeSpentSeconds, xpAwarded}], chaptersCompleted[{chapterId, completedAt,
+    xpAwarded}], courseXpEarned, courseXpMax, isFirstFinisher,
+    earlyCompletionBonus, lastAccessedMaterialId, progressPercent, isCompleted,
+    completedAt, certificateId, badgeEarned, lastViewedAt
+
+ASSIGNMENT
+  Fields: title, description, teacher (ref), teacherName, course (ref, nullable),
+    isStandalone, submissionTypes[], mcqQuestions[{questionId, question,
+    options{A,B,C,D}, correctAnswer, marks}], maxMarks, xpValue, maxAttempts,
+    allowResubmit, deadline, allowLate, latePenaltyPercent, referenceFiles[],
+    status (draft/published/closed), institution, isDeleted, createdAt
+
+SUBMISSION
+  Fields: assignment (ref), student (ref), studentName, attemptNumber,
+    submittedAt, isLate, textAnswer, fileUrls[], mcqAnswers{},
+    mcqScore (auto), writtenScore (teacher), fileScore (teacher),
+    totalScore, maxMarks, feedback, xpAwarded, xpBreakdown{},
+    status (submitted/graded/resubmit-requested), gradedAt, gradedBy
+
+TIMETABLE ENTRY
+  Fields: entryId, topic, courseId, teacherId, teacherName, date, startTime,
+    endTime, durationMins, type (online/offline),
+    online{platform, jitsiRoom, customLink, meetUrl},
+    offline{venue, attendanceCode, codeValidFrom, codeValidTill},
+    batch, visibleTo[], xpValue, xpAwarded, xpAwardedAt,
+    repeat, repeatDays, recurringSeriesId,
+    isCancelled, cancelReason, cancelledAt,
+    isRescheduled, rescheduledFrom,
+    isCompleted, completedAt, topicsCovered, homeworkNote, nextClassNote,
+    classNotesUrl, classNotesContent, recordingLink,
+    avgFeedbackRating, totalFeedbacks, isDeleted
+
+ATTENDANCE RECORD
+  Fields: attendanceId, entryId, studentId, type (online/offline),
+    markedAt, isLate, isFirstToJoin, xpStatus (pending/awarded/none),
+    xpAwarded, xpCollected, method (jitsi-click/link-click/code-entry)
+
+TEST (Quiz)
+  Fields: title, description, courseId, teacherId, type (quiz/test/exam),
+    status (draft/published/active/closed),
+    availableFrom, availableTo, timeLimitMins,
+    questions[] (embedded or ref),
+    totalMarks, xpSettings{baseXP, bonuses{}, latePenaltyPercent,
+    participationFloor, showToStudents, enabled},
+    antiCheat{ghostMode, tabSwitch, copyPaste, autoSubmit, timerWarning,
+    questionShuffle, optionShuffle, fullscreenLock, webcamProctoring},
+    ghostQuestions[], negativeMarking{}, revealAnswers, isDeleted
+
+QUESTION
+  Fields: testId, qType (mcq/msq/truefalse/fillblank/short),
+    question, options{A,B,C,D}, correctAnswer(s), marks,
+    partialMarking (MSQ), marksPerOption, explanation, isGhost, createdBy
+
+ATTEMPT
+  Fields: testId, studentId, startedAt, submittedAt, isLate, isAutoSubmitted,
+    answers{}, mcqScore, totalScore, maxMarks, rank,
+    xpBreakdown{}, xpAwarded, xpStatus, xpCollected,
+    tabSwitches[], fullscreenExits, webcamPhotos[],
+    shuffleSeed, questionOrder[], optionOrders{},
+    timeExtensions[], wasReset, resetReason
+
+QUERY (Forum)
+  Fields: title, content (rich text), authorId, authorName, authorRole,
+    isAnonymous, course (ref, optional), material (ref, optional),
+    assignment (ref, optional), isPublicForum, category, tags[],
+    votes{up[], down[], score}, viewCount, isUrgent, isPinned, isFeatured,
+    isSolved, isClosed, status, isEdited, editedAt,
+    reports[{userId, reason, reportedAt}], reportCount,
+    isHidden, bookmarkedBy[], isDeleted, createdAt, updatedAt
+
+ANSWER (embedded in Query or separate collection)
+  Fields: queryId, content, authorId, authorName, authorRole,
+    votes{up[], down[], score}, isBest, isEdited,
+    reports[], isDeleted, createdAt
+
+SUB-COMMENT
+  Fields: answerId, content, authorId, authorName, authorRole,
+    votes{}, isDeleted, createdAt
+
+ANNOUNCEMENT
+  Fields: type (general/warning/urgent/message/course/system),
+    title, message (rich text), imageUrl, fileUrl,
+    postedBy, posterRole (admin/teacher),
+    sendTo{scope, courseId, taggedIds[]},
+    scheduledAt, isScheduled, sentAt,
+    seenBy[{userId, seenAt}], acknowledgedBy[{userId, acknowledgedAt}],
+    requiresAcknowledgement, isDeleted, createdAt
+
+NOTIFICATION (per user)
+  Fields: userId, announcementId (optional), type, title, message,
+    isRead, readAt, createdAt
+
+RATING
+  Fields: ratingId, courseId, studentId, rating (1-5), feedback, createdAt
+
+COMMENT (material comments)
+  Fields: commentId, materialId, courseId, userId, userRole,
+    content, parentCommentId, isDeleted, createdAt
+
+CERTIFICATE
+  Fields: certificateId (CERT-YY-CODE-SERIAL), studentId, courseId,
+    studentName, courseName, teacherName, institutionName, issuedAt, pdfPath
+
+BOOKMARK
+  Stored as array on User model (max 100 queryIds per user)
+
+ADMIN SETTINGS (single document)
+  Fields: classXP{defaultXP, minXP, maxXP, lateJoinPenaltyPercent, bonusXP{}},
+    testXP{minXP, maxXP, bonuses{}, latePenaltyPercent, participationFloor},
+    institution, updatedAt
+
+
+────────────────────────────────────────────────────────────────────────────────
+10. API ROUTES
+────────────────────────────────────────────────────────────────────────────────
+
+AUTH
+  POST   /api/auth/register-admin  (first-time admin setup)
+  POST   /api/auth/login
+  GET    /api/auth/me
+  PATCH  /api/auth/change-password
+  POST   /api/auth/forgot-password
+  POST   /api/auth/reset-password
+
+USER MANAGEMENT (admin only)
+  POST   /api/admin/register-student
+  POST   /api/admin/register-teacher
+  POST   /api/admin/bulk-import
+  GET    /api/admin/users
+  GET    /api/admin/users/:id
+  PATCH  /api/admin/users/:id
+  DELETE /api/admin/users/:id   (soft delete)
+  POST   /api/admin/resend-credentials/:id
+
+COURSES
+  POST   /api/courses/create
+  GET    /api/courses/teacher/:id
+  GET    /api/courses/student/:id
+  GET    /api/courses/:id
+  PATCH  /api/courses/:id
+  DELETE /api/courses/:id
+  POST   /api/courses/:id/publish
+  POST   /api/courses/:id/archive
+  POST   /api/courses/:id/reactivate
+  POST   /api/courses/:id/materials             (multer upload)
+  DELETE /api/courses/:id/materials/:materialId
+  POST   /api/courses/:id/enroll
+  DELETE /api/courses/:id/enroll/:studentId
+  GET    /api/courses/check-code
+  POST   /api/courses/:id/thumbnail
+  POST   /api/courses/:id/announcement
+  GET    /api/courses/:id/announcements
+  POST   /api/courses/:id/rate
+  PATCH  /api/courses/:id/rating/update
+  GET    /api/courses/:id/ratings
+
+PROGRESS
+  POST   /api/progress/view-material
+  POST   /api/progress/award-material-xp
+  POST   /api/progress/award-chapter-xp
+  POST   /api/progress/award-course-xp
+  POST   /api/progress/time-spent
+  GET    /api/progress/:studentId/all
+  GET    /api/progress/course/:courseId/all-students
+  GET    /api/courses/:courseId/xp-leaderboard
+
+CERTIFICATE
+  POST   /api/certificates/generate
+  GET    /api/certificates/:studentId
+  GET    /api/certificates/verify/:certId
+
+MATERIAL COMMENTS
+  POST   /api/materials/:id/comments
+  GET    /api/materials/:id/comments
+  DELETE /api/comments/:commentId
+
+ASSIGNMENTS
+  POST   /api/assignments
+  GET    /api/assignments/teacher/:id
+  GET    /api/assignments/student/:id
+  GET    /api/assignments/:id
+  PATCH  /api/assignments/:id
+  POST   /api/assignments/:id/publish
+  DELETE /api/assignments/:id
+  GET    /api/assignments/admin/all
+
+SUBMISSIONS
+  POST   /api/assignments/:id/submit
+  GET    /api/assignments/:id/submissions
+  POST   /api/submissions/:id/grade
+  POST   /api/submissions/:id/resubmit-request
+  GET    /api/submissions/:id
+
+TIMETABLE
+  POST   /api/timetable/create
+  GET    /api/timetable/student/:id
+  GET    /api/timetable/teacher/:id
+  GET    /api/timetable/admin/all
+  PATCH  /api/timetable/:id
+  DELETE /api/timetable/:id
+  PATCH  /api/timetable/:id/cancel
+  PATCH  /api/timetable/:id/reschedule
+  PATCH  /api/timetable/:id/edit-recurring
+  PATCH  /api/timetable/:id/complete
+  POST   /api/timetable/:id/notes
+  POST   /api/timetable/:id/recording
+  POST   /api/timetable/:id/feedback
+  GET    /api/timetable/:id/feedback/summary
+  GET    /api/timetable/:id/jitsi-url
+  POST   /api/timetable/:id/generate-code
+  PATCH  /api/timetable/:id/regenerate-code
+  POST   /api/timetable/:id/award-xp
+
+ATTENDANCE
+  POST   /api/attendance/mark-online
+  POST   /api/attendance/verify-code
+  GET    /api/attendance/entry/:entryId
+  GET    /api/attendance/student/:id
+  GET    /api/attendance/report/:teacherId
+  GET    /api/attendance/student/:id/stats
+  GET    /api/attendance/course/:id/report
+  GET    /api/attendance/admin/platform-stats
+  POST   /api/attendance/notify-absentees
+  GET    /api/attendance/export/:courseId
+
+TESTS (Quizzes)
+  POST   /api/tests/create
+  GET    /api/tests/teacher/:id
+  GET    /api/tests/student/:id
+  GET    /api/tests/:id
+  PATCH  /api/tests/:id
+  POST   /api/tests/:id/publish
+  DELETE /api/tests/:id
+  POST   /api/tests/:id/generate-questions  (Groq AI)
+  POST   /api/tests/:id/start
+  POST   /api/attempts/:id/submit
+  GET    /api/attempts/:id
+  GET    /api/attempts/:id/breakdown
+  GET    /api/tests/:testId/submissions
+  GET    /api/tests/:testId/class-average
+  GET    /api/tests/:testId/comparison/:studentId
+  PATCH  /api/tests/:id/extend-time
+  PATCH  /api/attempts/:id/reset
+  GET    /api/tests/:id/active-students
+  POST   /api/attempts/:id/webcam-photo
+  PATCH  /api/attempts/:id/log-tab-switch
+  PATCH  /api/attempts/:id/log-fullscreen-exit
+  POST   /api/tests/:id/calculate-xp
+  POST   /api/tests/:id/award-xp-all
+  GET    /api/admin/settings/test-xp
+  PATCH  /api/admin/settings/test-xp/update
+
+QUERIES & FORUMS
+  POST   /api/queries/post
+  GET    /api/queries/course/:courseId
+  GET    /api/queries/student/:studentId
+  GET    /api/queries/teacher/:teacherId
+  GET    /api/queries/:queryId
+  PATCH  /api/queries/:queryId/like
+  PATCH  /api/queries/:queryId/dislike
+  PATCH  /api/queries/:queryId/pin
+  PATCH  /api/queries/:queryId/make-public
+  PATCH  /api/queries/:queryId/edit
+  DELETE /api/queries/:queryId
+  POST   /api/queries/:queryId/answer
+  PATCH  /api/answers/:answerId/like
+  PATCH  /api/answers/:answerId/dislike
+  PATCH  /api/answers/:answerId/mark-best
+  PATCH  /api/answers/:answerId/edit
+  DELETE /api/answers/:answerId
+  POST   /api/answers/:answerId/sub-comment
+  PATCH  /api/subcomments/:id/like
+  DELETE /api/subcomments/:id
+  GET    /api/forums/public
+  GET    /api/forums/trending
+  GET    /api/forums/category/:category
+  POST   /api/forums/report/:queryId
+  PATCH  /api/forums/feature/:queryId
+  GET    /api/forums/bookmarks/:userId
+  POST   /api/forums/bookmark/:queryId
+  GET    /api/forums/xp-leaderboard
+
+ANNOUNCEMENTS
+  POST   /api/announcements/create
+  GET    /api/announcements/user/:userId
+  GET    /api/announcements/admin/all
+  GET    /api/announcements/:id
+  PATCH  /api/announcements/:id/seen
+  PATCH  /api/announcements/:id/acknowledge
+  DELETE /api/announcements/:id
+  GET    /api/announcements/:id/analytics
+  POST   /api/announcements/:id/resend-unseen
+
+NOTIFICATIONS
+  GET    /api/notifications/:userId
+  PATCH  /api/notifications/:id/read
+  PATCH  /api/notifications/read-all/:userId
+  GET    /api/notifications/unread-count/:userId
+
+LEADERBOARD
+  GET    /api/leaderboard/global
+  GET    /api/leaderboard/course/:courseId
+  GET    /api/leaderboard/forum
+
+ADMIN SETTINGS
+  GET    /api/admin/settings/xp
+  PATCH  /api/admin/settings/xp/update
+  GET    /api/admin/settings/test-xp
+  PATCH  /api/admin/settings/test-xp/update
+
+UPLOADS (static serve)
+  GET    /uploads/:filepath  (express.static on backend/uploads/)
+
+
+────────────────────────────────────────────────────────────────────────────────
+11. FRONTEND PAGES
+────────────────────────────────────────────────────────────────────────────────
+
+PUBLIC (no auth required)
+  /index.html                  Login / landing page
+
+DASHBOARDS (role-gated)
+  /pages/dashboard/student.html
+    Sections: My Courses, My Assignments, My Timetable, My Queries,
+              XP & Badges widget, Recent Notifications, Leaderboard widget
+  /pages/dashboard/teacher.html
+    Sections: My Courses, Assignments, Timetable, Student Queries,
+              Announcements, Analytics
+  /pages/dashboard/admin.html
+    Sections: User Management, Courses Overview, Assignment Overview,
+              Test Overview, Forum Moderation, Announcements, Platform Stats,
+              Settings (XP limits)
+
+FORUMS
+  /pages/forums.html
+    Public forum feed with category pills, sort tabs, solved/unsolved filter,
+    bookmarks tab, post question modal, vote/bookmark/share on cards.
+    Glassmorphism dark theme design.
+  /pages/query-detail.html
+    Single query thread: question card, answers, sub-comments, vote/report/
+    bookmark actions, post answer box, edit/delete modals, report reason pills.
+
+LEADERBOARD
+  /pages/leaderboard.html
+    Global ranking tab + per-course tab.
+    Table: Rank | Student | XP / Level badge | Top Badge
+
+SHARED JS
+  /js/main.js
+    apiCall(), saveAuth(), getUser(), getToken(), isLoggedIn(), logout(),
+    showAlert(), hideAlert(), setLoading(), navigateTo(), goToDashboard(),
+    requireAuth(), redirectIfLoggedIn(), formatPhone()
+
+
+────────────────────────────────────────────────────────────────────────────────
+12. KEY BUSINESS RULES & LOGIC
+────────────────────────────────────────────────────────────────────────────────
+
+COURSE LIFECYCLE
+  DRAFT → teacher adds materials and students → PUBLISH → students see it →
+  end date passes → ARCHIVED (cron job, midnight daily) →
+  teacher can REACTIVATE with new end date → PUBLISHED again
+  Archived courses are still viewable (read-only for students, no new comments)
+
+COURSE ACCESS
+  Only enrolled students see a course. No browsing, no request-to-join.
+  Teacher adds; teacher removes. Removed student loses access immediately.
+  On removal: student receives notification.
+
+COURSE COMPLETION & CERTIFICATE
+  Trigger: every single material has been opened at least once (100%)
+  Auto-fires immediately on last material view:
+    isCompleted = true, completedAt = timestamp
+    Badge earned, certificate auto-generated (pdfkit), student notified
+    Rating prompt appears (only shows once, after 100%)
+  Certificate ID format: CERT-YY-CODE-SERIAL (e.g. CERT-26-M1-0001)
+  Certificate stored as PDF on local disk, path saved in DB
+
+MATERIAL DOWNLOAD RULES
+  Teacher sets allowDownload per material
+  If allowDownload is false: view button only, no download button shown
+  Student cannot override this
+
+ASSIGNMENT LATE LOGIC
+  isLate = (submittedAt > assignment.deadline) — calculated server-side using UTC
+  Late penalty applied at XP calculation time (not score)
+  Teacher can allow or block late submissions per assignment
+
+MCQ AUTO-GRADING
+  On submission: server compares student mcqAnswers to correctAnswer per question
+  mcqScore calculated immediately, stored on Submission
+  Teacher only needs to grade written/file sections
+
+XP ONE-TIME RULE (enforced in backend before every XP award)
+  Check if xpAwarded > 0 already exists for that event (viewedMaterials.xpAwarded,
+  attendance.xpCollected, attempt.xpCollected etc.) → if yes, skip award
+
+CLASS XP TIMING
+  XP is NOT awarded when student clicks ATTEND
+  XP status is "pending" in attendance record
+  XP fires ONLY when teacher clicks Mark Class Completed
+  Backend loops all attending students, calculates on-time/late-join, credits each
+
+FORUM DELETE RULES
+  Student can delete own question ONLY if no answers exist
+  Student can always delete own answer
+  Soft delete only (isDeleted: true) — not physically removed
+  XP earned from deleted content is NOT reversed
+
+ANNOUNCEMENT ACKNOWLEDGEMENT
+  Urgent and Warning announcements require acknowledgement
+  Unacknowledged warning shows sticky red banner on all pages for that user
+  3+ unacknowledged warnings flags the account in admin dashboard
+  Admin can see exactly who has/hasn't acknowledged each announcement
+  Admin can resend to all unseen users with one click
+
+TEST ANTI-CHEAT
+  Ghost Mode: teacher injects up to 5 unsolvable questions that don't count
+    toward score but confuse cheat-sharing attempts
+  Tab switch: logged with timestamp, visible to teacher in attempt review
+  Copy-paste: disabled via JS event listeners inside test
+  Fullscreen lock: warn on exit, log exit count, store in attempt
+  Webcam: capture photo every N minutes, store locally, viewable by teacher
+  Question + option shuffle: seeded per student, stored in attempt document
+  Auto-submit: fires when timer hits zero
+
+COURSE CODE RULES
+  Fully custom input by teacher (not just auto-suggest)
+  Auto-suggest shown as placeholder based on course name initials
+  Live availability check via debounced API (500ms delay)
+  Unique per teacher (same code allowed for different teachers)
+  Max 10 characters, uppercase enforced, spaces convert to hyphen
+
+JITSI INTEGRATION
+  Auto room name: QGX-{CourseCode}-{DateDDMMMYYYY}-{TeacherId}
+  Example: QGX-M1-21Feb2026-26QGXT0001
+  URL: https://meet.jit.si/{roomName}
+  Teacher and students join same auto-generated room — no account needed
+  ATTEND button activates 15 minutes before class start,
+    deactivates 30 minutes after class end
+
+OFFLINE ATTENDANCE CODE
+  6-digit alphanumeric code generated by teacher during class
+  Code valid window: configurable (default: class start - 30 mins after end)
+  Student enters code on their timetable card
+  Backend verifies code and records attendance
+  Teacher can regenerate code if needed (old code invalidated)
+
+REPORT SYSTEM (Forums)
+  3+ reports: auto-flagged to admin with notification
+  10+ reports: post auto-hidden pending admin review
+  Reporter identity is never shown (anonymous to reported party and others)
+  Admin can dismiss (clear flag), remove post, or warn the poster
+
+LEADERBOARD RANKING
+  Global leaderboard: all students sorted by xp descending
+  Per-course leaderboard: students sorted by courseXP for that course
+  Forum leaderboard: sorted by total forum XP (answers + best answers)
+  Ties: secondary sort by createdAt (earlier join = higher rank)
+  Leaderboard updates in real-time via Socket.io events on XP change
+
+CRON JOBS (node-cron)
+  Every midnight: archive courses where endDate < today
+  Every 30 minutes: recalculate trending score for forum posts
+    (trending score = likes + answers×2 + views×0.5, decay over time)
+  Every minute: check for classes starting in 15 minutes, send reminder
+  Scheduled announcements: check every minute for scheduledAt <= now
+
+NOTIFICATION DELIVERY
+  In-app: Socket.io push to active user, stored in Notification collection
+  Email: Nodemailer (Gmail SMTP free) — only for URGENT and WARNING types
+  Bell count: real-time unread count via socket
+  Mark all read: single API call
+
+
+────────────────────────────────────────────────────────────────────────────────
+13. PROGRESS & PERFORMANCE (Feature 7)
+────────────────────────────────────────────────────────────────────────────────
+
+STUDENT VIEW
+  Overall progress dashboard showing:
+    - XP earned per course and globally
+    - Assignment completion rate and average score
+    - Test average score and best/worst test
+    - Attendance % overall and per course
+    - Time spent per course (from Page Visibility API tracking)
+    - Course completion status (completed/in-progress/not-started)
+    - Upcoming deadlines (assignments + tests) in timeline
+    - Badge collection progress (earned vs total available)
+    - Level progress bar (current XP / next level threshold)
+  Charts: XP over time (line), scores per subject (bar), attendance per Month
+
+TEACHER VIEW
+  Per course analytics:
+    - Enrolled student count, completion rate, average progress %
+    - Average score per assignment, per test
+    - Material engagement (which materials viewed most/least)
+    - Time spent per material average
+    - Student list sortable by progress, score, attendance
+    - Flag struggling students (below threshold)
+
+ADMIN VIEW
+  Platform-wide stats:
+    - Total students, teachers, courses, active assignments, active tests
+    - Top performing students (by XP, by average score)
+    - Platform-wide attendance average
+    - Course completion rates across institution
+    - Export full analytics report (PDF/Excel)
+
+
+────────────────────────────────────────────────────────────────────────────────
+14. LEADERBOARD (Feature 8 — built last)
+────────────────────────────────────────────────────────────────────────────────
+
+GLOBAL LEADERBOARD (all students)
+  Rank | QGX ID | Student Name | Total XP | Level badge | Top Badge
+  Current user's rank highlighted
+  Tabs: All Time / This Month / This Week
+  Search by name or QGX ID
+
+PER-COURSE LEADERBOARD
+  Filter dropdown: select course
+  Shows XP earned within that course only
+  Same table columns
+
+FORUM LEADERBOARD
+  Top contributors by forum XP
+  Shows: answers posted, best answers, total likes received
+
+LEADERBOARD PAGE (/pages/leaderboard.html)
+  Three tabs: Global | Per Course | Forum
+  Top 3 shown with gold/silver/bronze crown styling
+  Pagination for full list
+
+XP source breakdown shown on student profile:
+  Assignment XP | Course XP | Class XP | Test XP | Forum XP | Bonus XP
+  Summed as Total Global XP
+
+
+────────────────────────────────────────────────────────────────────────────────
+15. CONSTRAINTS & DECISIONS
+────────────────────────────────────────────────────────────────────────────────
+
+COST CONSTRAINTS (all features must be zero cost)
+  File storage:        Local disk (multer) — NOT Cloudinary
+  AI:                  Groq API free tier (question generation, explanations)
+  Virtual classes:     Jitsi Meet (free, no account)
+  Email:               Nodemailer with Gmail SMTP (free)
+  Real-time:           Socket.io (free npm package, self-hosted)
+  PDF:                 pdfkit (free npm package)
+  Cron:                node-cron (free npm package)
+  Database:            MongoDB (local or free Atlas tier)
+  Rich text:           Quill.js (free, CDN)
+  Drag & drop:         SortableJS (free, CDN)
+  No AWS, no Firebase, no Stripe, no paid APIs
+
+ARCHITECTURE DECISIONS
+  No self-registration: Admin creates all accounts, assigns QGX IDs
+  No public course browsing: enrollment-gated access only
+  Separate submissions collection (not subdocuments) because volume grows large
+  XP stored on User model (fast leaderboard reads, no JOIN-style aggregation)
+  Soft deletes everywhere (isDeleted: true) — nothing physically removed
+  FormData used for file uploads; JSON used for all other API calls
+  multer passthrough: when Content-Type is JSON, multer does nothing
+  UUID-prefixed filenames for uploaded files (unguessable URLs, no auth needed)
+  Files stored at: backend/uploads/courses/{courseId}/{uuid}{ext}
+  JWT tokens stored in localStorage (qgx_token, qgx_user keys)
+  All times stored as UTC in MongoDB, displayed in local time in browser
+  Page Visibility API used browser-side to track actual time spent per material
+
+QUIZ/TEST DECISION
+  Webcam photos stored locally (backend/uploads/webcam/) not cloud
+  Shuffle seed stored per attempt so questions/options can be deterministically
+    reconstructed without re-randomising on page reload
+  Ghost questions flagged with isGhost: true, excluded from score calculation
+
+COURSE CODE DECISION
+  Fully custom (teacher input), not forced auto-generated
+  Live availability check (GET /api/courses/check-code) debounced 500ms
+
+XPAWARDED AFTER CLASS (not on attend click)
+  By design: XP fires only after teacher marks class complete
+  This prevents XP abuse (click attend, immediately leave)
+  xpStatus: "pending" stored in attendance record until completion event
+
+ATTENDANCE CODE SECURITY
+  6-digit alphanumeric, short validity window (class duration + buffer)
+  Teacher can regenerate mid-class if code is leaked
+  Each code is single-use per student (student cannot mark themselves twice)
+
+FORUM MODERATION
+  Reporter always anonymous
+  10+ reports auto-hides (pending review) without admin action
+  Post is never permanently deleted — soft deleted with isDeleted flag
+  Admin sees report count and reasons, not reporter names
+
+CERTIFICATE UNIQUENESS
+  CERT-YY-COURSECODE-SERIAL format ensures each cert is human-readable and
+  verifiable. GET /api/certificates/verify/:certId is a public endpoint that
+  confirms authenticity without requiring login.
+
+
+────────────────────────────────────────────────────────────────────────────────
+16. BUILD ORDER SUMMARY
+────────────────────────────────────────────────────────────────────────────────
+
+Phase 0 — Foundation (DONE)
+  Auth system: login, JWT, role-based routing, all 3 dashboards, basic nav
+
+Phase 1 — Courses + File Uploads (DONE)
+  multer middleware, Course model upgrade, material upload routes,
+  student/teacher/admin material rendering with file types
+
+Phase 2 — Assignments + XP Gamification (DONE — models and controllers created)
+  Assignment.js, Submission.js, User.js courseXP field,
+  assignmentController, submissionController, xpController, badgeController,
+  assignment routes wired in server.js
+
+Phase 3 — Queries & Public Forums (DONE — refactored and styled)
+  Query.js, Answer.js, SubComment.js, queryController, query routes,
+  forums.html (full vibe refactor), query-detail.html (full vibe refactor)
+
+Phase 4 — Announcements & Notifications
+  Announcement model, Notification model, announcement controller,
+  notification routes, Socket.io integration, bell component on all dashboards
+
+Phase 5 — Timetable & Attendance
+  Timetable model, Attendance model, timetable controller,
+  attendance controller, Jitsi URL generator, cron job for reminders,
+  timetable sections on student + teacher dashboards
+
+Phase 6 — Quizzes & Tests
+  Test model, Question model, Attempt model, test controller,
+  Groq AI question generator, anti-cheat middleware,
+  test UI on student + teacher dashboards
+
+Phase 7 — Progress & Performance
+  Progress dashboard page, analytics endpoints,
+  per-student and per-course breakdown views
+
+Phase 8 — Leaderboard (final)
+  leaderboard.html, global + course + forum leaderboard endpoints,
+  profile XP breakdown, badge display everywhere
+
+================================================================================
+  END OF QGX MASTER PLAN
+================================================================================

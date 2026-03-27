@@ -1,1989 +1,591 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QGX - Admin Dashboard</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <title>Admin Dashboard — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    .icon-btn {
+      width: 32px; height: 32px; border: none; background: none;
+      border-radius: var(--radius-default);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); cursor: pointer; position: relative;
+      transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    }
+    .icon-btn:hover { background: var(--border-subtle); color: var(--text-primary); }
+    .icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none;
+                    stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .notif-dot {
+      position: absolute; top: 5px; right: 5px;
+      width: 7px; height: 7px; border-radius: var(--radius-pill);
+      background: var(--error); border: 1.5px solid var(--bg-raised);
+    }
+
+    .greeting-row { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-6); flex-wrap: wrap; }
+    .greeting-avatar {
+      width: 48px; height: 48px; border-radius: var(--radius-pill);
+      background: var(--accent-subtle); border: 2px solid var(--accent-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--text-md); font-weight: var(--weight-semibold);
+      color: var(--accent-text); flex-shrink: 0; overflow: hidden;
+    }
+    .greeting-text h1 { font-size: var(--text-lg); font-weight: var(--weight-semibold);
+                        color: var(--text-primary); letter-spacing: var(--tracking-tight); }
+    .greeting-text p  { font-size: var(--text-sm); color: var(--text-secondary); margin-top: 2px; }
+
+    .section-title { font-size: var(--text-base); font-weight: var(--weight-semibold);
+                     color: var(--text-primary); letter-spacing: var(--tracking-tight); }
+    .section-sub   { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 1px; }
+
+    /* ── pending approval row ─────────────────────────────── */
+    .approval-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; }
+    .approval-row + .approval-row { border-top: 1px solid var(--border-subtle); }
+    .approval-avatar {
+      width: 32px; height: 32px; border-radius: var(--radius-pill);
+      background: var(--bg-overlay); border: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--text-xs); font-weight: var(--weight-semibold);
+      color: var(--text-secondary); flex-shrink: 0;
+    }
+    .approval-info { flex: 1; min-width: 0; }
+    .approval-name { font-size: var(--text-sm); font-weight: var(--weight-medium);
+                     color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .approval-meta { font-size: var(--text-xs); color: var(--text-secondary); margin-top: 1px; }
+    .approval-actions { display: flex; gap: var(--sp-2); flex-shrink: 0; }
+    .approve-btn {
+      padding: 4px 10px; font-size: var(--text-xs); font-weight: var(--weight-medium);
+      border-radius: var(--radius-default); border: 1px solid var(--success);
+      background: var(--success-subtle); color: var(--success-text); cursor: pointer;
+      transition: background var(--dur-fast) var(--ease-out);
+    }
+    .approve-btn:hover { background: var(--success); color: #fff; }
+    .reject-btn {
+      padding: 4px 10px; font-size: var(--text-xs); font-weight: var(--weight-medium);
+      border-radius: var(--radius-default); border: 1px solid var(--error);
+      background: var(--error-subtle); color: var(--error-text); cursor: pointer;
+      transition: background var(--dur-fast) var(--ease-out);
+    }
+    .reject-btn:hover { background: var(--error); color: #fff; }
+
+    /* ── stat items on overview ───────────────────────────── */
+    .platform-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); }
+    .pl-stat { padding: var(--sp-3); background: var(--bg-overlay);
+               border-radius: var(--radius-default); display: flex; flex-direction: column; gap: 2px; }
+    .pl-stat-val { font-size: var(--text-md); font-weight: var(--weight-semibold);
+                   color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .pl-stat-lbl { font-size: var(--text-xs); color: var(--text-tertiary); text-transform: uppercase;
+                   letter-spacing: var(--tracking-widest); }
+
+    /* ── recent activity ──────────────────────────────────── */
+    .activity-row { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-2) 0; }
+    .activity-row + .activity-row { border-top: 1px solid var(--border-subtle); }
+    .activity-icon {
+      width: 28px; height: 28px; border-radius: var(--radius-default);
+      background: var(--bg-overlay); display: flex; align-items: center;
+      justify-content: center; flex-shrink: 0; color: var(--text-tertiary); margin-top: 2px;
+    }
+    .activity-icon svg { width: 13px; height: 13px; stroke: currentColor; fill: none;
+                          stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .activity-text { font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.45; }
+    .activity-time { font-size: var(--text-xs); color: var(--text-tertiary); white-space: nowrap; margin-left: auto; padding-left: var(--sp-2); flex-shrink: 0; }
+
+    /* ── quick links (admin) ──────────────────────────────── */
+    .admin-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+    .admin-link {
+      display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
+      padding: var(--sp-4); background: var(--bg-surface);
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+      text-decoration: none; cursor: pointer;
+      transition: border-color var(--dur-fast) var(--ease-out),
+                  background var(--dur-fast) var(--ease-out);
+    }
+    .admin-link:hover { border-color: var(--accent-border); background: var(--accent-subtle); }
+    .admin-link-icon {
+      width: 36px; height: 36px; border-radius: var(--radius-default);
+      background: var(--bg-overlay); display: flex; align-items: center;
+      justify-content: center; color: var(--text-secondary);
+    }
+    .admin-link:hover .admin-link-icon { background: var(--accent-subtle); color: var(--accent-text); }
+    .admin-link-icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none;
+                            stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .admin-link-label { font-size: var(--text-xs); font-weight: var(--weight-medium);
+                        color: var(--text-secondary); text-align: center; }
+    .admin-link:hover .admin-link-label { color: var(--text-primary); }
+
+    .empty-compact { display: flex; flex-direction: column; align-items: center;
+                     text-align: center; padding: var(--sp-6) var(--sp-4); gap: var(--sp-2); }
+    .empty-compact svg { width: 28px; height: 28px; stroke: var(--text-tertiary);
+                          fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .empty-compact p { font-size: var(--text-sm); color: var(--text-tertiary); }
+
+    .badge-pending { background: var(--warning-subtle); color: var(--warning-text);
+                     padding: 2px 8px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+    .badge-approved { background: var(--success-subtle); color: var(--success-text);
+                      padding: 2px 8px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+  </style>
 </head>
 <body>
+<div class="app-shell">
 
-  <!-- ===== PIN GATE OVERLAY ===== -->
-  <div class="pin-overlay" id="pinOverlay">
-    <div class="pin-card">
-      <div class="pin-icon">&#128274;</div>
-      <h2>Admin Access</h2>
-      <p class="subtitle">Enter your 4-digit PIN to continue</p>
-      <div id="pinAlert" class="alert"></div>
-      <div class="pin-inputs" id="pinInputs">
-        <input type="text" maxlength="1" inputmode="numeric">
-        <input type="text" maxlength="1" inputmode="numeric">
-        <input type="text" maxlength="1" inputmode="numeric">
-        <input type="text" maxlength="1" inputmode="numeric">
-      </div>
-      <button class="btn btn-primary" id="pinBtn" onclick="verifyPin()">UNLOCK</button>
-      <p style="margin-top: 16px; font-size: 12px; color: var(--text-secondary);">Default PIN: 0000</p>
+  <!-- ── Sidebar ────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
     </div>
-  </div>
 
-  <!-- ===== TOAST ===== -->
-  <div class="toast" id="toast"></div>
+    <nav class="sidebar-nav" role="navigation" aria-label="Main navigation">
+      <div class="nav-section-label">Main</div>
 
-  <!-- ===== MODAL OVERLAY ===== -->
-  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
-    <div class="modal-panel" id="modalContent" onclick="event.stopPropagation()"></div>
-  </div>
+      <a href="admin.html" class="nav-item" data-href="admin.html">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+        <span class="nav-item-label">Dashboard</span>
+      </a>
 
-  <!-- ===== CREATE USER SLIDE PANEL ===== -->
-  <div class="slide-panel" id="createPanel">
-    <h3>
-      <span>+ New User</span>
-      <button class="close-btn" onclick="closeCreatePanel()">&times;</button>
-    </h3>
-    <form id="createUserForm" onsubmit="createUser(event)">
-      <div class="form-group">
-        <label>Role</label>
-        <div class="role-toggle">
-          <button type="button" class="active" id="createRoleStudent" onclick="setCreateRole('student')">Student</button>
-          <button type="button" id="createRoleTeacher" onclick="setCreateRole('teacher')">Teacher</button>
+      <a href="../admin/users.html" class="nav-item" data-href="users">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span class="nav-item-label">Users</span>
+      </a>
+
+      <a href="../admin/pending.html" class="nav-item" data-href="pending">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+        <span class="nav-item-label">Approvals</span>
+        <span class="nav-item-badge" id="pending-badge" hidden></span>
+      </a>
+
+      <a href="../courses/admin.html" class="nav-item" data-href="courses">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="nav-item-label">Courses</span>
+      </a>
+
+      <a href="../tests/tests.html" class="nav-item" data-href="tests">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
+        <span class="nav-item-label">Tests</span>
+      </a>
+
+      <a href="../admin/batches.html" class="nav-item" data-href="batches">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+        <span class="nav-item-label">Batches</span>
+      </a>
+
+      <div class="nav-section-label">Platform</div>
+
+      <a href="../analytics/analytics.html" class="nav-item" data-href="analytics">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span class="nav-item-label">Analytics</span>
+      </a>
+
+      <a href="../admin/announcements.html" class="nav-item" data-href="announcements">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+        <span class="nav-item-label">Announcements</span>
+      </a>
+
+      <a href="../admin/audit-logs.html" class="nav-item" data-href="audit">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span>
+        <span class="nav-item-label">Audit Logs</span>
+      </a>
+
+      <a href="../messages/index.html" class="nav-item" data-href="messages">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="nav-item-label">Messages</span>
+        <span class="nav-item-badge" id="msg-badge" hidden></span>
+      </a>
+
+      <div class="nav-section-label">Account</div>
+
+      <a href="../profile/index.html" class="nav-item" data-href="profile">
+        <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span class="nav-item-label">Profile</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a class="sidebar-user" href="../profile/index.html">
+        <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">Loading…</div>
+          <div class="sidebar-user-role">Administrator</div>
         </div>
-      </div>
-      <div class="form-group">
-        <label for="createName">Full Name</label>
-        <input type="text" id="createName" placeholder="Full name" required>
-      </div>
-      <div class="form-group">
-        <label for="createEmail">Email</label>
-        <input type="email" id="createEmail" placeholder="email@example.com" required>
-      </div>
-      <div class="form-group">
-        <label for="createPhone">Phone</label>
-        <input type="tel" id="createPhone" placeholder="+91XXXXXXXXXX" required>
-      </div>
-      <div class="form-group">
-        <label for="createInstitution">Institution</label>
-        <input type="text" id="createInstitution" placeholder="Institution name" required>
-      </div>
-      <div class="form-group">
-        <label for="createPassword">Password</label>
-        <input type="text" id="createPassword" placeholder="Default: QGX@12345" value="QGX@12345">
-      </div>
-      <div id="createAlert" class="alert"></div>
-      <button type="submit" class="btn btn-primary" id="createBtn">CREATE USER</button>
-      <p style="font-size: 12px; color: var(--text-secondary); margin-top: 8px; text-align: center;">OTP bypassed. User is active immediately.</p>
-    </form>
-  </div>
-
-  <!-- ===== BULK TAG MODAL ===== -->
-  <div class="modal-overlay" id="bulkTagOverlay" onclick="closeBulkTag(event)">
-    <div class="modal-panel" style="max-width: 360px;" onclick="event.stopPropagation()">
-      <button class="modal-close" onclick="closeBulkTagForce()">&times;</button>
-      <h3>Add Tag to Selected</h3>
-      <div class="form-group" style="margin-top: 16px;">
-        <input type="text" id="bulkTagInput" placeholder="Enter tag name...">
-      </div>
-      <button class="btn btn-primary" onclick="executeBulkTag()">APPLY TAG</button>
+      </a>
     </div>
-  </div>
+  </aside>
 
-  <!-- ===== DASHBOARD ===== -->
-  <div class="dashboard" id="dashboard" style="display:none;">
-    <aside class="sidebar">
-      <div class="logo">
-        <h2>QGX</h2>
-        <p>Admin Panel</p>
+  <div class="sidebar-overlay" role="presentation"></div>
+
+  <!-- ── Main area ──────────────────────────────────────────── -->
+  <div class="main-area" id="main-area">
+
+    <header class="topbar" role="banner">
+      <button class="sidebar-toggle icon-btn" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">Admin Dashboard</span>
+      <div class="topbar-actions">
+        <a href="../admin/pending.html" class="btn btn-primary btn-sm" id="approvals-btn" style="display:none">
+          <span id="approvals-cta">Approvals</span>
+        </a>
+        <button class="icon-btn" id="msg-topbar-btn" aria-label="Messages" style="position:relative">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="notif-dot" id="msg-dot" hidden></span>
+        </button>
+        <button class="icon-btn" id="notif-btn" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot" id="notif-dot" hidden></span>
+        </button>
+        <button class="icon-btn" id="logout-btn" aria-label="Sign out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
       </div>
-      <nav>
-        <a href="#" class="active" id="nav-dashboard" onclick="switchSection('dashboard', this)">&#9776; Dashboard</a>
-        <a href="#" id="nav-users" onclick="switchSection('users', this)">&#128100; Users <span class="nav-badge" id="pendingBadge" style="display:none;">0</span></a>
-        <a href="#" id="nav-logs" onclick="switchSection('logs', this)">&#128203; Activity</a>
-        <a href="#" id="nav-announcements" onclick="switchSection('announcements', this)">&#128227; Announcements</a>
-        <a href="#" id="nav-courses" onclick="switchSection('courses', this)">&#128218; Courses</a>
-        <a href="#" id="nav-profile" onclick="switchSection('profile', this)">&#128373; Profile</a>
-        <a href="#" id="nav-settings" onclick="switchSection('settings', this)">&#9881; Settings</a>
-        <a href="#" onclick="logout()">&#128682; Logout</a>
-      </nav>
-    </aside>
+    </header>
 
-    <main class="main-content">
-      <div class="header">
-        <h1 id="pageTitle">Dashboard</h1>
-        <div class="user-info">
-          <span class="badge badge-teacher">ADMIN</span>
-          <div class="avatar">A</div>
-        </div>
-      </div>
+    <main class="main-content" role="main">
+      <div class="content-container">
 
-      <!-- ===== SECTION: DASHBOARD ===== -->
-      <div id="section-dashboard" class="admin-section">
-        <div class="stats-grid" id="statsGrid">
-          <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">-</div></div>
-          <div class="stat-card"><div class="stat-label">Students</div><div class="stat-value" id="statStudents">-</div></div>
-          <div class="stat-card"><div class="stat-label">Teachers</div><div class="stat-value" id="statTeachers">-</div></div>
-          <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value warning" id="statPending">-</div></div>
-          <div class="stat-card"><div class="stat-label">Active</div><div class="stat-value success" id="statActive">-</div></div>
-        </div>
-
-        <div class="dashboard-grid">
-          <div class="widget">
-            <div class="widget-header">
-              <h3>Pending Approvals</h3>
-              <a href="#" onclick="event.preventDefault(); goToUsersWithFilter('pending')">View all</a>
-            </div>
-            <div id="pendingPreview">
-              <div class="empty-state-sm">Loading...</div>
-            </div>
-          </div>
-
-          <div class="widget">
-            <div class="widget-header">
-              <h3>Recent Activity</h3>
-              <a href="#" onclick="event.preventDefault(); switchSection('logs', document.getElementById('nav-logs'))">View all</a>
-            </div>
-            <div id="recentActivity">
-              <div class="empty-state-sm">Loading...</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===== SECTION: USERS ===== -->
-      <div id="section-users" class="admin-section" style="display:none;">
-        <div class="section-header">
-          <h2>User Management</h2>
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <button class="btn btn-secondary btn-sm" onclick="exportCSV()">&#128229; Export CSV</button>
-            <button class="btn btn-primary btn-sm" onclick="openCreatePanel()">+ NEW USER</button>
+        <!-- Greeting -->
+        <div class="greeting-row reveal">
+          <div class="greeting-avatar" id="greeting-avatar">?</div>
+          <div class="greeting-text">
+            <h1 id="greeting-title">Admin Dashboard</h1>
+            <p id="greeting-sub">Platform overview and management tools.</p>
           </div>
         </div>
 
-        <!-- Recently Viewed Chips -->
-        <div class="recent-chips" id="recentChips" style="display:none;">
-          <span class="recent-label">Recent:</span>
-          <div id="recentChipsList"></div>
+        <!-- Stat Cards -->
+        <div class="grid-4 mb-6" id="stats-grid">
+          <div class="skeleton-stat-card"><div class="skeleton skeleton-icon"></div><div class="skeleton skeleton-value mt-2"></div><div class="skeleton skeleton-label mt-2"></div></div>
+          <div class="skeleton-stat-card"><div class="skeleton skeleton-icon"></div><div class="skeleton skeleton-value mt-2"></div><div class="skeleton skeleton-label mt-2"></div></div>
+          <div class="skeleton-stat-card"><div class="skeleton skeleton-icon"></div><div class="skeleton skeleton-value mt-2"></div><div class="skeleton skeleton-label mt-2"></div></div>
+          <div class="skeleton-stat-card"><div class="skeleton skeleton-icon"></div><div class="skeleton skeleton-value mt-2"></div><div class="skeleton skeleton-label mt-2"></div></div>
         </div>
 
-        <div class="search-bar">
-          <span class="search-icon">&#128269;</span>
-          <input type="text" id="userSearch" placeholder="Search by name, QGX ID, email, phone..." oninput="debounceSearch()">
-        </div>
+        <!-- Two-column row -->
+        <div class="grid-2 mb-4 reveal">
 
-        <!-- Main Filters Row -->
-        <div class="filter-row">
-          <button class="filter-pill active" data-role="all" onclick="setRoleFilter('all', this)">ALL</button>
-          <button class="filter-pill" data-role="student" onclick="setRoleFilter('student', this)">STUDENTS</button>
-          <button class="filter-pill" data-role="teacher" onclick="setRoleFilter('teacher', this)">TEACHERS</button>
-          <span class="filter-separator"></span>
-          <button class="filter-pill active" data-status="all" onclick="setStatusFilter('all', this)"><span class="status-dot active"></span> All</button>
-          <button class="filter-pill" data-status="active" onclick="setStatusFilter('active', this)"><span class="status-dot active"></span> Active</button>
-          <button class="filter-pill" data-status="pending" onclick="setStatusFilter('pending', this)"><span class="status-dot pending"></span> Pending</button>
-          <button class="filter-pill" data-status="suspended" onclick="setStatusFilter('suspended', this)"><span class="status-dot suspended"></span> Suspended</button>
-          <button class="filter-pill" data-status="deleted" onclick="setStatusFilter('deleted', this)">&#128465; Bin</button>
-        </div>
-
-        <!-- Advanced Filters Row -->
-        <div class="advanced-filters" id="advancedFilters">
-          <button class="filter-toggle-btn" onclick="toggleAdvancedFilters()">
-            <span id="advFilterIcon">&#9660;</span> Advanced Filters
-            <span class="adv-filter-count" id="advFilterCount" style="display:none;">0</span>
-          </button>
-          <div class="advanced-filters-panel" id="advFilterPanel" style="display:none;">
-            <div class="adv-filter-grid">
-              <div class="form-group">
-                <label>Institution</label>
-                <select id="filterInstitution" onchange="applyAdvancedFilters()">
-                  <option value="">All Institutions</option>
-                </select>
+          <!-- Pending Approvals -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <h2 class="section-title">Pending Approvals</h2>
+                <p class="section-sub" id="pending-sub">—</p>
               </div>
-              <div class="form-group">
-                <label>From Date</label>
-                <input type="date" id="filterDateFrom" onchange="applyAdvancedFilters()">
-              </div>
-              <div class="form-group">
-                <label>To Date</label>
-                <input type="date" id="filterDateTo" onchange="applyAdvancedFilters()">
-              </div>
-              <div class="form-group">
-                <label>Sort By</label>
-                <select id="filterSort" onchange="applyAdvancedFilters()">
-                  <option value="newest">Newest First</option>
-                  <option value="oldest">Oldest First</option>
-                  <option value="name-asc">Name A-Z</option>
-                  <option value="name-desc">Name Z-A</option>
-                </select>
+              <div class="card-header-actions">
+                <a href="../admin/pending.html" class="btn btn-ghost btn-xs">View all</a>
               </div>
             </div>
-            <div class="adv-filter-toggles">
-              <label class="adv-filter-check">
-                <input type="checkbox" id="filterHasNotes" onchange="applyAdvancedFilters()"> Has Notes
-              </label>
-              <label class="adv-filter-check">
-                <input type="checkbox" id="filterIsPinned" onchange="applyAdvancedFilters()"> Pinned Only
-              </label>
-              <button class="btn btn-secondary btn-sm" onclick="clearAdvancedFilters()" style="margin-left: auto;">Clear Filters</button>
+            <div class="card-body" id="pending-list">
+              <div class="skeleton-table-row"></div>
+              <div class="skeleton-table-row mt-2"></div>
+              <div class="skeleton-table-row mt-2"></div>
+            </div>
+          </div>
+
+          <!-- Platform Stats -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <h2 class="section-title">Platform Overview</h2>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="platform-stats" id="platform-stats">
+                <div class="pl-stat"><div class="skeleton skeleton-value" style="width:48px;height:24px"></div><div class="pl-stat-lbl">Teachers</div></div>
+                <div class="pl-stat"><div class="skeleton skeleton-value" style="width:48px;height:24px"></div><div class="pl-stat-lbl">Students</div></div>
+                <div class="pl-stat"><div class="skeleton skeleton-value" style="width:48px;height:24px"></div><div class="pl-stat-lbl">Courses</div></div>
+                <div class="pl-stat"><div class="skeleton skeleton-value" style="width:48px;height:24px"></div><div class="pl-stat-lbl">Tests</div></div>
+                <div class="pl-stat"><div class="skeleton skeleton-value" style="width:48px;height:24px"></div><div class="pl-stat-lbl">Batches</div></div>
+                <div class="pl-stat"><div class="skeleton skeleton-value" style="width:48px;height:24px"></div><div class="pl-stat-lbl">Announcements</div></div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Active Filters Display -->
-        <div class="active-filters" id="activeFilters" style="display:none;"></div>
-
-        <div id="usersLoading" style="color: var(--text-secondary);">Loading...</div>
-        <div id="usersEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128100;</div>
-          <p>No users found.</p>
-        </div>
-        <div class="table-wrapper">
-          <table id="usersTable" style="display:none;">
-            <thead>
-              <tr>
-                <th class="th-check"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this.checked)"></th>
-                <th>QGX ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Active</th>
-              </tr>
-            </thead>
-            <tbody id="usersBody"></tbody>
-          </table>
-        </div>
-        <div class="pagination" id="usersPagination" style="display:none;">
-          <button onclick="changePage(-1)" id="prevPageBtn">Prev</button>
-          <span class="page-info" id="pageInfo">Page 1</span>
-          <button onclick="changePage(1)" id="nextPageBtn">Next</button>
-        </div>
-      </div>
-
-      <!-- ===== BULK ACTION BAR ===== -->
-      <div class="bulk-bar" id="bulkBar">
-        <span class="bulk-count" id="bulkCount">0 selected</span>
-        <div class="bulk-actions">
-          <button class="btn btn-success btn-sm" onclick="executeBulkAction('activate')">&#10003; Activate</button>
-          <button class="btn btn-secondary btn-sm" onclick="executeBulkAction('suspend')">&#10007; Suspend</button>
-          <button class="btn btn-secondary btn-sm" onclick="openBulkTag()">&#127991; Tag</button>
-          <button class="btn btn-secondary btn-sm" onclick="exportSelectedCSV()">&#128229; Export</button>
-          <button class="btn btn-danger btn-sm" onclick="executeBulkAction('delete')">&#128465; Delete</button>
-        </div>
-        <button class="bulk-close" onclick="clearSelection()">&#10005;</button>
-      </div>
-
-      <!-- ===== SECTION: ACTIVITY LOG ===== -->
-      <div id="section-logs" class="admin-section" style="display:none;">
-        <div class="section-header">
-          <h2>Activity Log</h2>
-        </div>
-
-        <div class="filter-row">
-          <button class="filter-pill active" onclick="setLogFilter('', this)">ALL</button>
-          <button class="filter-pill" onclick="setLogFilter('USER_AUTHORIZED', this)">Approved</button>
-          <button class="filter-pill" onclick="setLogFilter('USER_DISCARDED', this)">Rejected</button>
-          <button class="filter-pill" onclick="setLogFilter('USER_CREATED', this)">Created</button>
-          <button class="filter-pill" onclick="setLogFilter('USER_UPDATED', this)">Updated</button>
-          <button class="filter-pill" onclick="setLogFilter('USER_DELETED', this)">Deleted</button>
-          <button class="filter-pill" onclick="setLogFilter('USER_RESTORED', this)">Restored</button>
-          <button class="filter-pill" onclick="setLogFilter('BULK_ACTION', this)">Bulk</button>
-        </div>
-
-        <div id="logsLoading" style="color: var(--text-secondary);">Loading...</div>
-        <div id="logsEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128203;</div>
-          <p>No activity yet.</p>
-        </div>
-        <div class="table-wrapper">
-          <table id="logsTable" style="display:none;">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Action</th>
-                <th>Target</th>
-                <th>By</th>
-                <th>Reason</th>
-              </tr>
-            </thead>
-            <tbody id="logsBody"></tbody>
-          </table>
-        </div>
-        <div class="pagination" id="logsPagination" style="display:none;">
-          <button onclick="changeLogPage(-1)" id="prevLogBtn">Prev</button>
-          <span class="page-info" id="logPageInfo">Page 1</span>
-          <button onclick="changeLogPage(1)" id="nextLogBtn">Next</button>
-        </div>
-      </div>
-
-      <!-- ===== SECTION: ANNOUNCEMENTS ===== -->
-      <div id="section-announcements" class="admin-section" style="display:none;">
-        <!-- Create Form -->
-        <div class="announcement-form" id="adminAnnForm">
-          <h3 id="adminAnnFormTitle">Post New Announcement</h3>
-          <input type="hidden" id="adminEditAnnId" value="">
-          <div class="form-group">
-            <label for="adminAnnTitle">Title</label>
-            <input type="text" id="adminAnnTitle" placeholder="Announcement title...">
-          </div>
-          <div class="form-group">
-            <label for="adminAnnContent">Content</label>
-            <textarea id="adminAnnContent" placeholder="Write your announcement..." rows="4" style="width:100%;padding:12px 16px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:15px;font-family:inherit;resize:vertical;"></textarea>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="adminAnnAudience">Target Audience</label>
-              <select id="adminAnnAudience">
-                <option value="all">Everyone</option>
-                <option value="students">Students Only</option>
-                <option value="teachers">Teachers Only</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="adminAnnPriority">Priority</label>
-              <select id="adminAnnPriority">
-                <option value="normal">Normal</option>
-                <option value="important">Important</option>
-                <option value="urgent">Urgent</option>
-              </select>
+        <!-- Quick Access -->
+        <div class="card reveal">
+          <div class="card-header">
+            <div class="card-header-left">
+              <h2 class="section-title">Quick Access</h2>
             </div>
           </div>
-          <div id="adminAnnAlert" class="alert"></div>
-          <div style="display:flex;gap:8px;">
-            <button class="btn btn-primary" id="adminAnnSubmitBtn" onclick="adminSubmitAnn()" style="width:auto;">POST</button>
-            <button class="btn btn-secondary" id="adminAnnCancelBtn" onclick="adminCancelEdit()" style="width:auto;display:none;">CANCEL</button>
-          </div>
-        </div>
-
-        <!-- All Announcements List -->
-        <div class="section-header">
-          <h2>All Announcements</h2>
-        </div>
-        <div id="adminAnnLoading" style="color: var(--text-secondary);">Loading...</div>
-        <div id="adminAnnEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128227;</div>
-          <p>No announcements yet. Post one above!</p>
-        </div>
-        <div class="announcements-list" id="adminAnnList"></div>
-        <div class="pagination" id="adminAnnPagination" style="display:none;">
-          <button onclick="changeAdminAnnPage(-1)" id="prevAdminAnnBtn">Prev</button>
-          <span class="page-info" id="adminAnnPageInfo">Page 1</span>
-          <button onclick="changeAdminAnnPage(1)" id="nextAdminAnnBtn">Next</button>
-        </div>
-      </div>
-
-      <!-- ===== SECTION: COURSES ===== -->
-      <div id="section-courses" class="admin-section" style="display:none;">
-        <div class="section-header">
-          <h2>All Courses</h2>
-        </div>
-
-        <div class="search-bar">
-          <span class="search-icon">&#128269;</span>
-          <input type="text" id="adminCourseSearch" placeholder="Search by title, code, teacher, or institution..." oninput="debounceAdminCourseSearch()">
-        </div>
-
-        <div class="filter-row">
-          <button class="filter-pill active" data-cstatus="all" onclick="setCourseStatusFilter('all', this)">ALL</button>
-          <button class="filter-pill" data-cstatus="active" onclick="setCourseStatusFilter('active', this)">ACTIVE</button>
-          <button class="filter-pill" data-cstatus="draft" onclick="setCourseStatusFilter('draft', this)">DRAFT</button>
-          <button class="filter-pill" data-cstatus="archived" onclick="setCourseStatusFilter('archived', this)">ARCHIVED</button>
-        </div>
-
-        <div id="adminCoursesLoading" style="color:var(--text-secondary);">Loading...</div>
-        <div id="adminCoursesEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128218;</div>
-          <p>No courses found.</p>
-        </div>
-        <div class="table-wrapper">
-          <table id="adminCoursesTable" style="display:none;">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Title</th>
-                <th>Teacher</th>
-                <th>Institution</th>
-                <th>Students</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="adminCoursesBody"></tbody>
-          </table>
-        </div>
-        <div class="pagination" id="adminCoursesPagination" style="display:none;">
-          <button onclick="changeAdminCoursePage(-1)" id="prevAdminCourseBtn">Prev</button>
-          <span class="page-info" id="adminCoursePageInfo">Page 1</span>
-          <button onclick="changeAdminCoursePage(1)" id="nextAdminCourseBtn">Next</button>
-        </div>
-      </div>
-
-      <!-- ===== SECTION: COURSE DETAIL (ADMIN) ===== -->
-      <div id="section-course-detail-admin" class="admin-section" style="display:none;">
-        <button class="btn btn-secondary btn-sm" onclick="switchSection('courses', document.getElementById('nav-courses'))" style="width:auto;margin-bottom:16px;">&#8592; Back to Courses</button>
-        <div id="adminCourseDetailContent"></div>
-
-        <!-- Materials List -->
-        <div class="section-header" style="margin-top:20px;"><h2>Materials</h2></div>
-        <div id="adminMaterialsList"></div>
-        <div id="adminMaterialsEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128196;</div>
-          <p>No materials added yet.</p>
-        </div>
-
-        <!-- Enrolled Students -->
-        <div class="section-header" style="margin-top:24px;"><h2>Enrolled Students (<span id="adminEnrolledCount">0</span>)</h2></div>
-        <div class="table-wrapper">
-          <table id="adminEnrolledTable" style="display:none;">
-            <thead><tr><th>Name</th><th>Enrolled On</th></tr></thead>
-            <tbody id="adminEnrolledBody"></tbody>
-          </table>
-        </div>
-        <div id="adminEnrolledEmpty" class="empty-state" style="display:none;">
-          <div class="empty-icon">&#128100;</div>
-          <p>No students enrolled yet.</p>
-        </div>
-      </div>
-
-      <!-- ===== SECTION: PROFILE ===== -->
-      <div id="section-profile" class="admin-section" style="display:none;">
-        <div class="profile-container">
-          <div class="profile-header">
-            <div class="profile-avatar">A</div>
-            <div>
-              <h2>Administrator</h2>
-              <p style="color: var(--text-secondary); font-size: 14px;">ADMIN</p>
+          <div class="card-body">
+            <div class="admin-links">
+              <a href="../admin/users.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <span class="admin-link-label">Users</span>
+              </a>
+              <a href="../admin/pending.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <span class="admin-link-label">Approvals</span>
+              </a>
+              <a href="../courses/admin.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                </div>
+                <span class="admin-link-label">Courses</span>
+              </a>
+              <a href="../tests/tests.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                </div>
+                <span class="admin-link-label">Tests</span>
+              </a>
+              <a href="../admin/batches.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                </div>
+                <span class="admin-link-label">Batches</span>
+              </a>
+              <a href="../analytics/analytics.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </div>
+                <span class="admin-link-label">Analytics</span>
+              </a>
+              <a href="../admin/announcements.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <span class="admin-link-label">Announcements</span>
+              </a>
+              <a href="../forum/index.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <span class="admin-link-label">Forum</span>
+              </a>
+              <a href="../profile/index.html" class="admin-link">
+                <div class="admin-link-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <span class="admin-link-label">Profile</span>
+              </a>
             </div>
           </div>
-
-          <div class="profile-card">
-            <div class="profile-card-header">
-              <h3>Account Information</h3>
-            </div>
-            <div class="detail-grid">
-              <div class="detail-item"><div class="d-label">Username</div><div class="d-value">skk</div></div>
-              <div class="detail-item"><div class="d-label">Role</div><div class="d-value"><span class="badge badge-teacher">admin</span></div></div>
-              <div class="detail-item"><div class="d-label">QGX ID</div><div class="d-value">ADMIN</div></div>
-              <div class="detail-item"><div class="d-label">Access</div><div class="d-value"><span class="badge badge-active"><span class="status-dot active"></span>Full Access</span></div></div>
-            </div>
-          </div>
-
-          <div class="profile-card">
-            <div class="profile-card-header">
-              <h3>Security</h3>
-            </div>
-            <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 16px;">Admin credentials are configured in the server environment. Use Settings to change your dashboard PIN.</p>
-            <button class="btn btn-secondary btn-sm" onclick="switchSection('settings', document.getElementById('nav-settings'))">Go to Settings</button>
-          </div>
         </div>
+
       </div>
-
-      <!-- ===== SECTION: SETTINGS ===== -->
-      <div id="section-settings" class="admin-section" style="display:none;">
-        <div class="section-header">
-          <h2>Settings</h2>
-        </div>
-
-        <div style="max-width: 400px;">
-          <h3 style="margin-bottom: 16px; font-size: 16px;">Change PIN</h3>
-          <div class="form-group">
-            <label for="oldPin">Current PIN</label>
-            <input type="password" id="oldPin" placeholder="Enter current 4-digit PIN" maxlength="4">
-          </div>
-          <div class="form-group">
-            <label for="newPin">New PIN</label>
-            <input type="password" id="newPin" placeholder="Enter new 4-digit PIN" maxlength="4">
-          </div>
-          <div class="form-group">
-            <label for="confirmPin">Confirm New PIN</label>
-            <input type="password" id="confirmPin" placeholder="Re-enter new PIN" maxlength="4">
-          </div>
-          <div id="settingsAlert" class="alert"></div>
-          <button class="btn btn-primary" id="changePinBtn" onclick="changePin()">CHANGE PIN</button>
-        </div>
-      </div>
-
     </main>
   </div>
-
-  <script src="/js/main.js"></script>
-  <script>
-    if (!requireAuth(['admin'])) { /* redirected */ }
-
-    // Known institutions for trust score (mirrors backend)
-    const KNOWN_INSTITUTIONS = [
-      'Aditya Engineering College (AEC)',
-      'Aditya College of Engineering & Technology (ACET)',
-      'SNS School',
-    ];
-
-    const REJECTION_REASONS = [
-      'Invalid Institution Name',
-      'Spam / Fake Name',
-      'Duplicate Account',
-      'Invalid Phone Number',
-      'Unrecognized Institution Code',
-      'Other',
-    ];
-
-    const ACTION_CLASS_MAP = {
-      'USER_AUTHORIZED': 'authorized',
-      'USER_DISCARDED': 'discarded',
-      'USER_CREATED': 'created',
-      'USER_UPDATED': 'updated',
-      'USER_DELETED': 'deleted',
-      'USER_RESTORED': 'restored',
-      'PIN_CHANGED': 'pin_changed',
-      'USER_PASSWORD_RESET': 'password_reset',
-      'USER_EXPORTED': 'exported',
-      'BULK_ACTION': 'bulk',
-    };
-
-    let currentSection = 'dashboard';
-
-    // ==================== PIN GATE ====================
-
-    function setupPinInputs() {
-      const inputs = document.querySelectorAll('#pinInputs input');
-      inputs.forEach((input, i) => {
-        input.value = '';
-        input.addEventListener('input', () => {
-          if (input.value && i < inputs.length - 1) inputs[i + 1].focus();
-          if (i === inputs.length - 1 && input.value) verifyPin();
-        });
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace' && !input.value && i > 0) inputs[i - 1].focus();
-        });
-      });
-      inputs[0].focus();
-    }
-
-    async function verifyPin() {
-      const inputs = document.querySelectorAll('#pinInputs input');
-      const pin = Array.from(inputs).map(i => i.value).join('');
-      if (pin.length !== 4) return;
-
-      const btn = document.getElementById('pinBtn');
-      setLoading(btn, true);
-
-      try {
-        await apiCall('/admin/verify-pin', 'POST', { pin });
-        document.getElementById('pinOverlay').style.display = 'none';
-        document.getElementById('dashboard').style.display = 'flex';
-        loadDashboard();
-      } catch (error) {
-        showAlert('pinAlert', error.message, 'error');
-        inputs.forEach(i => i.value = '');
-        inputs[0].focus();
-      } finally {
-        setLoading(btn, false);
-      }
-    }
-
-    setupPinInputs();
-
-    // ==================== TOAST ====================
-
-    function showToast(message, type = 'success') {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.className = `toast ${type} show`;
-      setTimeout(() => { toast.className = 'toast'; }, 3000);
-    }
-
-    // ==================== NAVIGATION ====================
-
-    function switchSection(section, navEl) {
-      currentSection = section;
-      document.querySelectorAll('.admin-section').forEach(s => s.style.display = 'none');
-      document.getElementById(`section-${section}`).style.display = 'block';
-
-      document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
-      if (navEl) navEl.classList.add('active');
-
-      const titles = {
-        dashboard: 'Dashboard',
-        users: 'User Management',
-        logs: 'Activity Log',
-        announcements: 'Announcements',
-        courses: 'All Courses',
-        'course-detail-admin': 'Course Details',
-        profile: 'Profile',
-        settings: 'Settings',
-      };
-      document.getElementById('pageTitle').textContent = titles[section] || 'Admin';
-
-      if (section === 'dashboard') loadDashboard();
-      if (section === 'users') loadUsers();
-      if (section === 'logs') loadAuditLogs();
-      if (section === 'announcements') loadAdminAnnouncements();
-      if (section === 'courses') loadAdminCourses();
-    }
-
-    function goToUsersWithFilter(status) {
-      statusFilter = status;
-      usersPage = 1;
-      document.querySelectorAll('.filter-pill[data-status]').forEach(p => p.classList.remove('active'));
-      const pill = document.querySelector(`.filter-pill[data-status="${status}"]`);
-      if (pill) pill.classList.add('active');
-      switchSection('users', document.getElementById('nav-users'));
-    }
-
-    // ==================== DASHBOARD ====================
-
-    function loadDashboard() {
-      loadStats();
-      loadPendingPreview();
-      loadRecentActivity();
-    }
-
-    async function loadStats() {
-      try {
-        const data = await apiCall('/admin/stats');
-        const s = data.stats;
-        document.getElementById('statTotal').textContent = s.totalUsers;
-        document.getElementById('statStudents').textContent = s.totalStudents;
-        document.getElementById('statTeachers').textContent = s.totalTeachers;
-        document.getElementById('statPending').textContent = s.pendingApprovals;
-        document.getElementById('statActive').textContent = s.activeUsers;
-
-        // Update pending badge in sidebar
-        const badge = document.getElementById('pendingBadge');
-        if (s.pendingApprovals > 0) {
-          badge.textContent = s.pendingApprovals;
-          badge.style.display = 'inline-flex';
-        } else {
-          badge.style.display = 'none';
-        }
-      } catch (e) { console.error('Stats error:', e); }
-    }
-
-    async function loadPendingPreview() {
-      const container = document.getElementById('pendingPreview');
-      try {
-        const data = await apiCall('/admin/pending');
-        const users = data.users;
-
-        if (users.length === 0) {
-          container.innerHTML = '<div class="empty-state-sm">No pending approvals. All clear!</div>';
-          return;
-        }
-
-        container.innerHTML = users.slice(0, 5).map(u => {
-          const trustClass = u.trustScore >= 80 ? 'high' : u.trustScore >= 50 ? 'medium' : 'low';
-          return `<div class="pending-item" onclick="openUserModal('${u._id}')">
-            <div>
-              <div class="pending-item-name">${u.fullName}</div>
-              <div class="pending-item-detail">${u.qgxId} &middot; ${u.role}</div>
-            </div>
-            <span class="score ${trustClass}">${u.trustScore}%</span>
-          </div>`;
-        }).join('');
-
-        if (users.length > 5) {
-          container.innerHTML += `<div class="view-more" onclick="goToUsersWithFilter('pending')">+${users.length - 5} more</div>`;
-        }
-      } catch (e) {
-        container.innerHTML = '<div class="empty-state-sm">Failed to load.</div>';
-      }
-    }
-
-    async function loadRecentActivity() {
-      const container = document.getElementById('recentActivity');
-      try {
-        const data = await apiCall('/admin/audit-logs?limit=5');
-        const logs = data.logs;
-
-        if (logs.length === 0) {
-          container.innerHTML = '<div class="empty-state-sm">No activity yet.</div>';
-          return;
-        }
-
-        container.innerHTML = logs.map(log => {
-          const d = new Date(log.createdAt);
-          const time = d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-          const cls = ACTION_CLASS_MAP[log.action] || '';
-          const label = log.action.replace(/_/g, ' ');
-          return `<div class="activity-item">
-            <div>
-              <span class="audit-action ${cls}">${label}</span>
-              <span class="activity-target">${log.targetQgxId || ''}</span>
-            </div>
-            <span class="activity-time">${time}</span>
-          </div>`;
-        }).join('');
-      } catch (e) {
-        container.innerHTML = '<div class="empty-state-sm">Failed to load.</div>';
-      }
-    }
-
-    // ==================== RECENTLY VIEWED ====================
-
-    const RECENT_KEY = 'qgx_recent_users';
-
-    function getRecentlyViewed() {
-      try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; }
-      catch { return []; }
-    }
-
-    function addRecentlyViewed(userId, qgxId, fullName) {
-      let recent = getRecentlyViewed().filter(r => r.id !== userId);
-      recent.unshift({ id: userId, qgxId, name: fullName });
-      if (recent.length > 5) recent = recent.slice(0, 5);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
-      renderRecentChips();
-    }
-
-    function renderRecentChips() {
-      const recent = getRecentlyViewed();
-      const container = document.getElementById('recentChips');
-      const list = document.getElementById('recentChipsList');
-
-      if (recent.length === 0) { container.style.display = 'none'; return; }
-
-      container.style.display = 'flex';
-      list.innerHTML = recent.map(r =>
-        `<button class="recent-chip" onclick="openUserModal('${r.id}')" title="${r.name}">${r.qgxId}</button>`
-      ).join('');
-    }
-
-    // ==================== USERS ====================
-
-    let usersPage = 1;
-    let roleFilter = 'all';
-    let statusFilter = 'all';
-    let searchTimeout = null;
-    let selectedUsers = new Set();
-    let currentUsersData = [];
-    let allInstitutions = [];
-
-    // Advanced filter state
-    let advInstitution = '';
-    let advDateFrom = '';
-    let advDateTo = '';
-    let advSort = 'newest';
-    let advHasNotes = false;
-    let advIsPinned = false;
-
-    function debounceSearch() {
-      clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(() => { usersPage = 1; loadUsers(); }, 300);
-    }
-
-    function setRoleFilter(val, el) {
-      roleFilter = val;
-      document.querySelectorAll('.filter-pill[data-role]').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-      usersPage = 1;
-      loadUsers();
-    }
-
-    function setStatusFilter(val, el) {
-      statusFilter = val;
-      document.querySelectorAll('.filter-pill[data-status]').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-      usersPage = 1;
-      loadUsers();
-    }
-
-    // ==================== ADVANCED FILTERS ====================
-
-    function toggleAdvancedFilters() {
-      const panel = document.getElementById('advFilterPanel');
-      const icon = document.getElementById('advFilterIcon');
-      const isOpen = panel.style.display !== 'none';
-      panel.style.display = isOpen ? 'none' : 'block';
-      icon.innerHTML = isOpen ? '&#9660;' : '&#9650;';
-    }
-
-    function applyAdvancedFilters() {
-      advInstitution = document.getElementById('filterInstitution').value;
-      advDateFrom = document.getElementById('filterDateFrom').value;
-      advDateTo = document.getElementById('filterDateTo').value;
-      advSort = document.getElementById('filterSort').value;
-      advHasNotes = document.getElementById('filterHasNotes').checked;
-      advIsPinned = document.getElementById('filterIsPinned').checked;
-      usersPage = 1;
-      updateActiveFiltersDisplay();
-      loadUsers();
-    }
-
-    function clearAdvancedFilters() {
-      document.getElementById('filterInstitution').value = '';
-      document.getElementById('filterDateFrom').value = '';
-      document.getElementById('filterDateTo').value = '';
-      document.getElementById('filterSort').value = 'newest';
-      document.getElementById('filterHasNotes').checked = false;
-      document.getElementById('filterIsPinned').checked = false;
-      advInstitution = '';
-      advDateFrom = '';
-      advDateTo = '';
-      advSort = 'newest';
-      advHasNotes = false;
-      advIsPinned = false;
-      usersPage = 1;
-      updateActiveFiltersDisplay();
-      loadUsers();
-    }
-
-    function updateActiveFiltersDisplay() {
-      const container = document.getElementById('activeFilters');
-      const pills = [];
-
-      if (advInstitution) pills.push(`<span class="active-filter-pill" onclick="removeAdvFilter('institution')">Institution: ${advInstitution} &#10005;</span>`);
-      if (advDateFrom) pills.push(`<span class="active-filter-pill" onclick="removeAdvFilter('dateFrom')">From: ${advDateFrom} &#10005;</span>`);
-      if (advDateTo) pills.push(`<span class="active-filter-pill" onclick="removeAdvFilter('dateTo')">To: ${advDateTo} &#10005;</span>`);
-      if (advSort !== 'newest') pills.push(`<span class="active-filter-pill" onclick="removeAdvFilter('sort')">Sort: ${advSort} &#10005;</span>`);
-      if (advHasNotes) pills.push(`<span class="active-filter-pill" onclick="removeAdvFilter('hasNotes')">Has Notes &#10005;</span>`);
-      if (advIsPinned) pills.push(`<span class="active-filter-pill" onclick="removeAdvFilter('isPinned')">Pinned &#10005;</span>`);
-
-      container.innerHTML = pills.join('');
-      container.style.display = pills.length > 0 ? 'flex' : 'none';
-
-      // Update count badge
-      const countBadge = document.getElementById('advFilterCount');
-      if (pills.length > 0) {
-        countBadge.textContent = pills.length;
-        countBadge.style.display = 'inline-flex';
-      } else {
-        countBadge.style.display = 'none';
-      }
-    }
-
-    function removeAdvFilter(key) {
-      switch (key) {
-        case 'institution': document.getElementById('filterInstitution').value = ''; break;
-        case 'dateFrom': document.getElementById('filterDateFrom').value = ''; break;
-        case 'dateTo': document.getElementById('filterDateTo').value = ''; break;
-        case 'sort': document.getElementById('filterSort').value = 'newest'; break;
-        case 'hasNotes': document.getElementById('filterHasNotes').checked = false; break;
-        case 'isPinned': document.getElementById('filterIsPinned').checked = false; break;
-      }
-      applyAdvancedFilters();
-    }
-
-    function populateInstitutions(institutions) {
-      const select = document.getElementById('filterInstitution');
-      const current = select.value;
-      select.innerHTML = '<option value="">All Institutions</option>';
-      institutions.forEach(inst => {
-        select.innerHTML += `<option value="${inst}" ${inst === current ? 'selected' : ''}>${inst}</option>`;
-      });
-    }
-
-    // ==================== LOAD USERS ====================
-
-    async function loadUsers() {
-      const search = document.getElementById('userSearch').value.trim();
-      renderRecentChips();
-      try {
-        const params = new URLSearchParams({
-          search,
-          role: roleFilter,
-          status: statusFilter,
-          page: usersPage,
-          limit: 20,
-          sort: advSort,
-        });
-
-        if (advInstitution) params.set('institution', advInstitution);
-        if (advDateFrom) params.set('dateFrom', advDateFrom);
-        if (advDateTo) params.set('dateTo', advDateTo);
-        if (advHasNotes) params.set('hasNotes', 'true');
-        if (advIsPinned) params.set('isPinned', 'true');
-
-        const data = await apiCall(`/admin/users?${params}`);
-        currentUsersData = data.users;
-
-        // Populate institution filter dropdown
-        if (data.institutions) populateInstitutions(data.institutions);
-
-        document.getElementById('usersLoading').style.display = 'none';
-
-        if (data.users.length === 0) {
-          document.getElementById('usersEmpty').style.display = 'block';
-          document.getElementById('usersTable').style.display = 'none';
-          document.getElementById('usersPagination').style.display = 'none';
-          return;
-        }
-
-        document.getElementById('usersEmpty').style.display = 'none';
-        document.getElementById('usersTable').style.display = 'table';
-
-        const tbody = document.getElementById('usersBody');
-        tbody.innerHTML = data.users.map(u => {
-          const statusVal = u.isDeleted ? 'deleted' : (u.status || (u.isApproved ? 'active' : 'pending'));
-          const badgeClass = u.isDeleted ? 'suspended' : statusVal;
-          const isActive = !u.isDeleted && u.status === 'active';
-          const canToggle = !u.isDeleted && u.status !== 'pending';
-          const isChecked = selectedUsers.has(u._id);
-          const pinIcon = u.isPinned ? ' &#128204;' : '';
-          const noteIcon = u.adminNotes ? ' &#128221;' : '';
-          const tagBadges = (u.tags && u.tags.length > 0) ? ' ' + u.tags.map(t => `<span class="tag-badge">${t}</span>`).join('') : '';
-          return `<tr class="clickable ${isChecked ? 'selected-row' : ''}" onclick="openUserModal('${u._id}')">
-            <td onclick="event.stopPropagation()">
-              <input type="checkbox" class="user-check" data-id="${u._id}" ${isChecked ? 'checked' : ''} onchange="toggleUserSelect('${u._id}', this.checked)">
-            </td>
-            <td>${u.qgxId}${pinIcon}</td>
-            <td>${u.fullName}${noteIcon}${tagBadges}</td>
-            <td>${u.email}</td>
-            <td><span class="badge badge-${u.role}">${u.role}</span></td>
-            <td><span class="badge badge-${badgeClass}"><span class="status-dot ${badgeClass}"></span>${statusVal}</span></td>
-            <td onclick="event.stopPropagation()">
-              <label class="toggle-switch" title="${canToggle ? (isActive ? 'Deactivate' : 'Activate') : (u.isDeleted ? 'Deleted' : 'Pending approval')}">
-                <input type="checkbox" ${isActive ? 'checked' : ''} ${!canToggle ? 'disabled' : ''} onchange="toggleUserStatus('${u._id}', this.checked, '${u.qgxId}', this)">
-                <span class="toggle-slider"></span>
-              </label>
-            </td>
-          </tr>`;
-        }).join('');
-
-        // Sync select-all checkbox
-        document.getElementById('selectAll').checked = data.users.length > 0 && data.users.every(u => selectedUsers.has(u._id));
-
-        if (data.totalPages > 1) {
-          document.getElementById('usersPagination').style.display = 'flex';
-          document.getElementById('pageInfo').textContent = `Page ${data.page} of ${data.totalPages} (${data.total} users)`;
-          document.getElementById('prevPageBtn').disabled = data.page <= 1;
-          document.getElementById('nextPageBtn').disabled = data.page >= data.totalPages;
-        } else {
-          document.getElementById('usersPagination').style.display = 'none';
-        }
-      } catch (error) {
-        document.getElementById('usersLoading').textContent = 'Failed to load.';
-      }
-    }
-
-    function changePage(dir) {
-      usersPage += dir;
-      loadUsers();
-    }
-
-    // ==================== BULK SELECTION ====================
-
-    function toggleUserSelect(userId, checked) {
-      if (checked) {
-        selectedUsers.add(userId);
-      } else {
-        selectedUsers.delete(userId);
-      }
-      updateBulkBar();
-      // Update row highlight
-      const checkbox = document.querySelector(`input.user-check[data-id="${userId}"]`);
-      if (checkbox) {
-        checkbox.closest('tr').classList.toggle('selected-row', checked);
-      }
-      // Sync select-all
-      const allOnPage = document.querySelectorAll('input.user-check');
-      document.getElementById('selectAll').checked = allOnPage.length > 0 && Array.from(allOnPage).every(c => c.checked);
-    }
-
-    function toggleSelectAll(checked) {
-      document.querySelectorAll('input.user-check').forEach(cb => {
-        const id = cb.dataset.id;
-        cb.checked = checked;
-        cb.closest('tr').classList.toggle('selected-row', checked);
-        if (checked) selectedUsers.add(id); else selectedUsers.delete(id);
-      });
-      updateBulkBar();
-    }
-
-    function clearSelection() {
-      selectedUsers.clear();
-      document.querySelectorAll('input.user-check').forEach(cb => {
-        cb.checked = false;
-        cb.closest('tr').classList.remove('selected-row');
-      });
-      document.getElementById('selectAll').checked = false;
-      updateBulkBar();
-    }
-
-    function updateBulkBar() {
-      const bar = document.getElementById('bulkBar');
-      const count = selectedUsers.size;
-      if (count > 0) {
-        bar.classList.add('visible');
-        document.getElementById('bulkCount').textContent = `${count} selected`;
-      } else {
-        bar.classList.remove('visible');
-      }
-    }
-
-    // ==================== BULK ACTIONS ====================
-
-    async function executeBulkAction(action) {
-      const count = selectedUsers.size;
-      if (count === 0) return;
-
-      const labels = { activate: 'activate', suspend: 'suspend', delete: 'move to bin' };
-      if (!confirm(`${labels[action]} ${count} user(s)?`)) return;
-
-      try {
-        const data = await apiCall('/admin/users/bulk', 'POST', {
-          userIds: Array.from(selectedUsers),
-          action,
-        });
-        showToast(data.message);
-        clearSelection();
-        refreshCurrentView();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    function openBulkTag() {
-      document.getElementById('bulkTagOverlay').classList.add('active');
-      document.getElementById('bulkTagInput').value = '';
-      document.getElementById('bulkTagInput').focus();
-    }
-
-    function closeBulkTag(e) {
-      if (e.target === document.getElementById('bulkTagOverlay')) closeBulkTagForce();
-    }
-    function closeBulkTagForce() {
-      document.getElementById('bulkTagOverlay').classList.remove('active');
-    }
-
-    async function executeBulkTag() {
-      const tag = document.getElementById('bulkTagInput').value.trim();
-      if (!tag) { showToast('Enter a tag name.', 'error'); return; }
-
-      try {
-        const data = await apiCall('/admin/users/bulk', 'POST', {
-          userIds: Array.from(selectedUsers),
-          action: 'tag',
-          tag,
-        });
-        showToast(data.message);
-        closeBulkTagForce();
-        clearSelection();
-        refreshCurrentView();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    // ==================== CSV EXPORT ====================
-
-    function buildCSV(users) {
-      const headers = ['QGX ID', 'Full Name', 'Email', 'Phone', 'Role', 'Institution', 'Status', 'Pinned', 'Notes', 'Tags', 'Joined'];
-      const rows = users.map(u => [
-        u.qgxId,
-        u.fullName,
-        u.email,
-        u.phone,
-        u.role,
-        u.institution,
-        u.isDeleted ? 'deleted' : u.status,
-        u.isPinned ? 'Yes' : 'No',
-        (u.adminNotes || '').replace(/"/g, '""'),
-        (u.tags || []).join('; '),
-        u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-IN') : '',
-      ]);
-
-      const csvContent = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
-      return csvContent;
-    }
-
-    function downloadCSV(csvContent, filename) {
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = filename;
-      link.click();
-      URL.revokeObjectURL(link.href);
-    }
-
-    async function exportCSV() {
-      try {
-        showToast('Exporting all users...');
-        const data = await apiCall('/admin/users?limit=10000');
-        const csv = buildCSV(data.users);
-        downloadCSV(csv, `qgx-users-${new Date().toISOString().slice(0, 10)}.csv`);
-        showToast('Export complete!');
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    function exportSelectedCSV() {
-      if (selectedUsers.size === 0) return;
-      const selected = currentUsersData.filter(u => selectedUsers.has(u._id));
-      const csv = buildCSV(selected);
-      downloadCSV(csv, `qgx-selected-users-${new Date().toISOString().slice(0, 10)}.csv`);
-      showToast(`Exported ${selected.length} users.`);
-    }
-
-    // ==================== TOGGLE USER STATUS ====================
-
-    async function toggleUserStatus(userId, isActive, qgxId, checkbox) {
-      const newStatus = isActive ? 'active' : 'suspended';
-      try {
-        await apiCall(`/admin/users/${userId}`, 'PUT', { status: newStatus });
-        showToast(`${qgxId} ${newStatus}.`);
-        loadStats();
-        // Update the status badge in the same row without full reload
-        const row = checkbox.closest('tr');
-        const statusCell = row.querySelectorAll('td')[6];
-        statusCell.innerHTML = `<span class="badge badge-${newStatus}"><span class="status-dot ${newStatus}"></span>${newStatus}</span>`;
-      } catch (error) {
-        showToast(error.message, 'error');
-        // Revert toggle on error
-        checkbox.checked = !isActive;
-      }
-    }
-
-    // ==================== UNIFIED USER MODAL ====================
-
-    async function openUserModal(userId) {
-      try {
-        const data = await apiCall(`/admin/users/${userId}`);
-        const user = data.user;
-        if (!user) { showToast('User not found.', 'error'); return; }
-
-        // Track recently viewed
-        addRecentlyViewed(userId, user.qgxId, user.fullName);
-
-        const isPending = user.status === 'pending' && !user.isApproved;
-        const isDeleted = user.isDeleted;
-        const statusVal = isDeleted ? 'deleted' : (user.status || (user.isApproved ? 'active' : 'pending'));
-        const badgeClass = isDeleted ? 'suspended' : statusVal;
-
-        // Trust score
-        let trustScore = 0;
-        if (user.isEmailVerified) trustScore += 40;
-        if (user.isPhoneVerified) trustScore += 40;
-        const isKnownInst = KNOWN_INSTITUTIONS.includes(user.institution);
-        if (isKnownInst) trustScore += 20;
-        const trustClass = trustScore >= 80 ? 'high' : trustScore >= 50 ? 'medium' : 'low';
-
-        const joinDate = user.createdAt
-          ? new Date(user.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-          : '-';
-
-        let html = `
-          <button class="modal-close" onclick="closeModalForce()">&times;</button>
-          <div class="modal-header-row">
-            <h3>${user.qgxId}</h3>
-            <button class="pin-btn ${user.isPinned ? 'pinned' : ''}" onclick="togglePin('${user._id}')" title="${user.isPinned ? 'Unpin' : 'Pin to top'}">
-              ${user.isPinned ? '&#128204;' : '&#128205;'}
-            </button>
-          </div>
-
-          <div class="detail-grid">
-            <div class="detail-item"><div class="d-label">Full Name</div><div class="d-value">${user.fullName}</div></div>
-            <div class="detail-item"><div class="d-label">QGX ID</div><div class="d-value">${user.qgxId}</div></div>
-            <div class="detail-item"><div class="d-label">Email</div><div class="d-value">${user.email}</div></div>
-            <div class="detail-item"><div class="d-label">Phone</div><div class="d-value">${user.phone}</div></div>
-            <div class="detail-item"><div class="d-label">Role</div><div class="d-value"><span class="badge badge-${user.role}">${user.role}</span></div></div>
-            <div class="detail-item"><div class="d-label">Institution</div><div class="d-value">${user.institution}</div></div>
-            <div class="detail-item"><div class="d-label">Status</div><div class="d-value"><span class="badge badge-${badgeClass}"><span class="status-dot ${badgeClass}"></span>${statusVal}</span></div></div>
-            <div class="detail-item"><div class="d-label">Joined</div><div class="d-value">${joinDate}</div></div>
-          </div>
-
-          ${(user.tags && user.tags.length > 0) ? `
-          <div class="user-tags-row">
-            <span class="d-label">Tags:</span>
-            ${user.tags.map(t => `<span class="tag-badge">${t} <span class="tag-remove" onclick="removeTag('${user._id}', '${t}')">&times;</span></span>`).join('')}
-          </div>` : ''}
-        `;
-
-        // === PENDING: Trust Score + Approve/Reject ===
-        if (isPending) {
-          html += `
-            <div class="trust-score">
-              <div class="trust-label">
-                <span>Trust Score</span>
-                <span class="score ${trustClass}">${trustScore}%</span>
-              </div>
-              <div class="trust-bar">
-                <div class="trust-bar-fill ${trustClass}" style="width: ${trustScore}%"></div>
-              </div>
-              <div class="trust-breakdown">
-                <span class="trust-chip ${user.isEmailVerified ? 'pass' : 'fail'}">${user.isEmailVerified ? '&#10003;' : '&#10007;'} Email (+40%)</span>
-                <span class="trust-chip ${user.isPhoneVerified ? 'pass' : 'fail'}">${user.isPhoneVerified ? '&#10003;' : '&#10007;'} Phone (+40%)</span>
-                <span class="trust-chip ${isKnownInst ? 'pass' : 'fail'}">${isKnownInst ? '&#10003;' : '&#10007;'} Known Institution (+20%)</span>
-              </div>
-            </div>
-
-            <div class="institution-flag ${isKnownInst ? 'known' : 'unknown'}">
-              ${isKnownInst ? '&#9989; Known institution' : '&#9888; Unknown institution — verify manually'}
-            </div>
-
-            <div class="modal-actions">
-              <button class="btn btn-success" onclick="approveUser('${user._id}')">APPROVE</button>
-              <button class="btn btn-danger" onclick="showRejectPanel()">REJECT</button>
-            </div>
-
-            <div class="rejection-panel" id="rejectionPanel" style="display:none;">
-              <label>Rejection Reason</label>
-              <select id="rejectionReason">
-                ${REJECTION_REASONS.map(r => `<option value="${r}">${r}</option>`).join('')}
-              </select>
-              <textarea id="rejectionCustom" placeholder="Additional notes (optional)..." style="display:none;"></textarea>
-              <button class="btn btn-danger btn-sm" style="margin-top: 8px;" onclick="confirmReject('${user._id}')">CONFIRM REJECT</button>
-            </div>
-          `;
-        }
-
-        // === DELETED: Restore / Permanent Delete ===
-        if (isDeleted) {
-          html += `
-            <hr class="modal-divider">
-            <div class="modal-actions">
-              <button class="btn btn-success" onclick="restoreUser('${user._id}')">RESTORE USER</button>
-              <button class="btn btn-danger" onclick="confirmPermanentDelete('${user._id}', '${user.qgxId}')">PERMANENT DELETE</button>
-            </div>
-          `;
-        }
-
-        // === EDIT SECTION (non-deleted users) ===
-        if (!isDeleted) {
-          html += `
-            <hr class="modal-divider">
-            <div class="modal-section-title">Edit Details</div>
-
-            <div class="form-group">
-              <label>Full Name</label>
-              <input type="text" id="editName" value="${user.fullName}">
-            </div>
-            <div class="form-group">
-              <label>Email</label>
-              <input type="email" id="editEmail" value="${user.email}">
-            </div>
-            <div class="form-group">
-              <label>Phone</label>
-              <input type="tel" id="editPhone" value="${user.phone}">
-            </div>
-            <div class="form-group">
-              <label>Role</label>
-              <select id="editRole">
-                <option value="student" ${user.role === 'student' ? 'selected' : ''}>Student</option>
-                <option value="teacher" ${user.role === 'teacher' ? 'selected' : ''}>Teacher</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Institution</label>
-              <input type="text" id="editInstitution" value="${user.institution}">
-            </div>
-            ${!isPending ? `
-            <div class="form-group">
-              <label>Status</label>
-              <select id="editStatus">
-                <option value="active" ${statusVal === 'active' ? 'selected' : ''}>Active</option>
-                <option value="pending" ${statusVal === 'pending' ? 'selected' : ''}>Pending</option>
-                <option value="suspended" ${statusVal === 'suspended' ? 'selected' : ''}>Suspended</option>
-              </select>
-            </div>` : ''}
-
-            <button class="btn btn-primary" onclick="saveUserEdit('${user._id}')">SAVE CHANGES</button>
-
-            <hr class="modal-divider">
-            <div class="modal-section-title">Admin Notes</div>
-            <div class="form-group">
-              <textarea id="editNotes" placeholder="Private admin notes about this user..." rows="3">${user.adminNotes || ''}</textarea>
-            </div>
-            <button class="btn btn-secondary btn-sm" onclick="saveNotes('${user._id}')">SAVE NOTES</button>
-
-            <hr class="modal-divider">
-            <div class="modal-section-title">Tags</div>
-            <div class="tags-edit-row">
-              <input type="text" id="newTagInput" placeholder="Add a tag..." onkeydown="if(event.key==='Enter'){event.preventDefault();addTag('${user._id}');}">
-              <button class="btn btn-secondary btn-sm" onclick="addTag('${user._id}')">+ Add</button>
-            </div>
-
-            <hr class="modal-divider">
-            <div class="modal-section-title">Reset Password</div>
-            <div class="form-group">
-              <input type="text" id="editNewPassword" placeholder="Enter new password (min 6 chars)">
-            </div>
-            <button class="btn btn-secondary btn-sm" onclick="resetUserPassword('${user._id}')">RESET PASSWORD</button>
-
-            <hr class="modal-divider">
-            <div class="danger-zone">
-              <button class="btn btn-danger btn-sm" onclick="softDeleteUser('${user._id}', '${user.qgxId}')">DELETE USER</button>
-              <p>Moves to bin. Can be restored later.</p>
-            </div>
-          `;
-        }
-
-        document.getElementById('modalContent').innerHTML = html;
-
-        // Setup rejection reason handler
-        if (isPending) {
-          setTimeout(() => {
-            const sel = document.getElementById('rejectionReason');
-            if (sel) {
-              sel.onchange = () => {
-                document.getElementById('rejectionCustom').style.display = sel.value === 'Other' ? 'block' : 'none';
-              };
-            }
-          }, 50);
-        }
-
-        document.getElementById('modalOverlay').classList.add('active');
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    // ==================== MODAL ACTIONS ====================
-
-    async function approveUser(userId) {
-      try {
-        await apiCall(`/admin/authorize/${userId}`, 'PUT');
-        closeModalForce();
-        showToast('User approved!');
-        refreshCurrentView();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    function showRejectPanel() {
-      document.getElementById('rejectionPanel').style.display = 'block';
-    }
-
-    async function confirmReject(userId) {
-      const reasonSelect = document.getElementById('rejectionReason').value;
-      const custom = document.getElementById('rejectionCustom').value;
-      const reason = reasonSelect === 'Other' && custom ? custom : reasonSelect;
-
-      try {
-        await apiCall(`/admin/discard/${userId}`, 'PUT', { reason });
-        closeModalForce();
-        showToast('User rejected.');
-        refreshCurrentView();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    async function saveUserEdit(userId) {
-      const updates = {
-        fullName: document.getElementById('editName').value.trim(),
-        email: document.getElementById('editEmail').value.trim(),
-        phone: document.getElementById('editPhone').value.trim(),
-        role: document.getElementById('editRole').value,
-        institution: document.getElementById('editInstitution').value.trim(),
-      };
-
-      const statusEl = document.getElementById('editStatus');
-      if (statusEl) updates.status = statusEl.value;
-
-      try {
-        await apiCall(`/admin/users/${userId}`, 'PUT', updates);
-        closeModalForce();
-        showToast('Changes saved!');
-        refreshCurrentView();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    async function saveNotes(userId) {
-      const notes = document.getElementById('editNotes').value;
-      try {
-        await apiCall(`/admin/users/${userId}`, 'PUT', { adminNotes: notes });
-        showToast('Notes saved!');
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    async function addTag(userId) {
-      const input = document.getElementById('newTagInput');
-      const tag = input.value.trim();
-      if (!tag) return;
-
-      try {
-        await apiCall(`/admin/users/${userId}`, 'PUT', { $addToSet: { tags: tag } });
-        input.value = '';
-        showToast(`Tag "${tag}" added.`);
-        openUserModal(userId); // Refresh modal
-      } catch (error) {
-        // Fallback: use direct tag append through update
-        try {
-          const userData = await apiCall(`/admin/users/${userId}`);
-          const currentTags = userData.user.tags || [];
-          if (!currentTags.includes(tag)) currentTags.push(tag);
-          await apiCall(`/admin/users/${userId}`, 'PUT', { tags: currentTags });
-          input.value = '';
-          showToast(`Tag "${tag}" added.`);
-          openUserModal(userId);
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      }
-    }
-
-    async function removeTag(userId, tag) {
-      try {
-        const userData = await apiCall(`/admin/users/${userId}`);
-        const currentTags = (userData.user.tags || []).filter(t => t !== tag);
-        await apiCall(`/admin/users/${userId}`, 'PUT', { tags: currentTags });
-        showToast(`Tag "${tag}" removed.`);
-        openUserModal(userId);
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    async function togglePin(userId) {
-      try {
-        const data = await apiCall(`/admin/users/${userId}/toggle-pin`, 'PUT');
-        showToast(data.message);
-        openUserModal(userId); // Refresh modal
-        if (currentSection === 'users') loadUsers();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    async function resetUserPassword(userId) {
-      const pw = document.getElementById('editNewPassword').value;
-      if (!pw || pw.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
-
-      try {
-        await apiCall(`/admin/users/${userId}/reset-password`, 'PUT', { newPassword: pw });
-        showToast('Password reset!');
-        document.getElementById('editNewPassword').value = '';
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    async function softDeleteUser(userId, qgxId) {
-      if (!confirm(`Delete ${qgxId}? This will move the account to bin.`)) return;
-      try {
-        await apiCall(`/admin/users/${userId}/delete`, 'PUT');
-        closeModalForce();
-        showToast(`${qgxId} moved to bin.`);
-        refreshCurrentView();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    async function restoreUser(userId) {
-      try {
-        await apiCall(`/admin/users/${userId}/restore`, 'PUT');
-        closeModalForce();
-        showToast('User restored!');
-        refreshCurrentView();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    function confirmPermanentDelete(userId, qgxId) {
-      const input = prompt(`Type "${qgxId}" to permanently delete this user:`);
-      if (input !== qgxId) {
-        if (input !== null) showToast('QGX ID does not match.', 'error');
-        return;
-      }
-      permanentDeleteUser(userId, qgxId);
-    }
-
-    async function permanentDeleteUser(userId, qgxId) {
-      try {
-        await apiCall(`/admin/users/${userId}/permanent`, 'DELETE', { confirmQgxId: qgxId });
-        closeModalForce();
-        showToast(`${qgxId} permanently deleted.`);
-        refreshCurrentView();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    // Refresh whichever view is active
-    function refreshCurrentView() {
-      loadStats();
-      if (currentSection === 'dashboard') {
-        loadPendingPreview();
-        loadRecentActivity();
-      }
-      if (currentSection === 'users') loadUsers();
-      if (currentSection === 'logs') loadAuditLogs();
-      if (currentSection === 'courses') loadAdminCourses();
-    }
-
-    function closeModal(e) {
-      if (e.target === document.getElementById('modalOverlay')) closeModalForce();
-    }
-    function closeModalForce() {
-      document.getElementById('modalOverlay').classList.remove('active');
-    }
-
-    // ==================== CREATE USER ====================
-
-    let createRole = 'student';
-
-    function setCreateRole(role) {
-      createRole = role;
-      document.getElementById('createRoleStudent').className = role === 'student' ? 'active' : '';
-      document.getElementById('createRoleTeacher').className = role === 'teacher' ? 'active' : '';
-    }
-
-    function openCreatePanel() {
-      document.getElementById('createPanel').classList.add('open');
-    }
-    function closeCreatePanel() {
-      document.getElementById('createPanel').classList.remove('open');
-    }
-
-    async function createUser(e) {
-      e.preventDefault();
-      hideAlert('createAlert');
-
-      const phone = formatPhone(document.getElementById('createPhone').value.trim());
-
-      const body = {
-        fullName: document.getElementById('createName').value.trim(),
-        email: document.getElementById('createEmail').value.trim(),
-        phone,
-        role: createRole,
-        institution: document.getElementById('createInstitution').value.trim(),
-        password: document.getElementById('createPassword').value || 'QGX@12345',
-      };
-
-      const btn = document.getElementById('createBtn');
-      setLoading(btn, true);
-
-      try {
-        const data = await apiCall('/admin/users/create', 'POST', body);
-        closeCreatePanel();
-        showToast(`${data.user.qgxId} created!`);
-        document.getElementById('createUserForm').reset();
-        document.getElementById('createPassword').value = 'QGX@12345';
-        refreshCurrentView();
-      } catch (error) {
-        showAlert('createAlert', error.message, 'error');
-      } finally {
-        setLoading(btn, false);
-      }
-    }
-
-    // ==================== AUDIT LOG ====================
-
-    let logPage = 1;
-    let logFilter = '';
-
-    function setLogFilter(action, el) {
-      logFilter = action;
-      el.parentElement.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-      logPage = 1;
-      loadAuditLogs();
-    }
-
-    async function loadAuditLogs() {
-      try {
-        const params = new URLSearchParams({ action: logFilter, page: logPage, limit: 30 });
-        const data = await apiCall(`/admin/audit-logs?${params}`);
-
-        document.getElementById('logsLoading').style.display = 'none';
-
-        if (data.logs.length === 0) {
-          document.getElementById('logsEmpty').style.display = 'block';
-          document.getElementById('logsTable').style.display = 'none';
-          document.getElementById('logsPagination').style.display = 'none';
-          return;
-        }
-
-        document.getElementById('logsEmpty').style.display = 'none';
-        document.getElementById('logsTable').style.display = 'table';
-
-        const tbody = document.getElementById('logsBody');
-        tbody.innerHTML = data.logs.map(log => {
-          const d = new Date(log.createdAt);
-          const date = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-          const time = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-          const cls = ACTION_CLASS_MAP[log.action] || '';
-          const label = log.action.replace(/_/g, ' ');
-          return `<tr>
-            <td>${date} ${time}</td>
-            <td><span class="audit-action ${cls}">${label}</span></td>
-            <td>${log.targetQgxId || '-'}</td>
-            <td>${log.performedBy}</td>
-            <td>${log.reason || '-'}</td>
-          </tr>`;
-        }).join('');
-
-        if (data.totalPages > 1) {
-          document.getElementById('logsPagination').style.display = 'flex';
-          document.getElementById('logPageInfo').textContent = `Page ${data.page} of ${data.totalPages}`;
-          document.getElementById('prevLogBtn').disabled = data.page <= 1;
-          document.getElementById('nextLogBtn').disabled = data.page >= data.totalPages;
-        } else {
-          document.getElementById('logsPagination').style.display = 'none';
-        }
-      } catch (error) {
-        document.getElementById('logsLoading').textContent = 'Failed to load.';
-      }
-    }
-
-    function changeLogPage(dir) {
-      logPage += dir;
-      loadAuditLogs();
-    }
-
-    // ==================== SETTINGS ====================
-
-    async function changePin() {
-      hideAlert('settingsAlert');
-      const oldPin = document.getElementById('oldPin').value;
-      const newPin = document.getElementById('newPin').value;
-      const confirmPin = document.getElementById('confirmPin').value;
-
-      if (!oldPin || oldPin.length !== 4) { showAlert('settingsAlert', 'Enter your current 4-digit PIN.', 'error'); return; }
-      if (!newPin || newPin.length !== 4) { showAlert('settingsAlert', 'New PIN must be 4 digits.', 'error'); return; }
-      if (newPin !== confirmPin) { showAlert('settingsAlert', 'New PINs do not match.', 'error'); return; }
-
-      const btn = document.getElementById('changePinBtn');
-      setLoading(btn, true);
-
-      try {
-        await apiCall('/admin/change-pin', 'PUT', { oldPin, newPin });
-        showAlert('settingsAlert', 'PIN changed successfully!', 'success');
-        document.getElementById('oldPin').value = '';
-        document.getElementById('newPin').value = '';
-        document.getElementById('confirmPin').value = '';
-      } catch (error) {
-        showAlert('settingsAlert', error.message, 'error');
-      } finally {
-        setLoading(btn, false);
-      }
-    }
-
-    // ==================== ANNOUNCEMENTS ====================
-
-    let adminAnnPage = 1;
-    let adminEditingAnnId = null;
-
-    async function loadAdminAnnouncements() {
-      try {
-        const data = await apiCall(`/announcements?page=${adminAnnPage}&limit=20`);
-        document.getElementById('adminAnnLoading').style.display = 'none';
-
-        if (data.announcements.length === 0) {
-          document.getElementById('adminAnnEmpty').style.display = 'block';
-          document.getElementById('adminAnnList').innerHTML = '';
-          document.getElementById('adminAnnPagination').style.display = 'none';
-          return;
-        }
-
-        document.getElementById('adminAnnEmpty').style.display = 'none';
-        document.getElementById('adminAnnList').innerHTML = data.announcements.map(a => renderAdminAnnCard(a)).join('');
-
-        if (data.totalPages > 1) {
-          document.getElementById('adminAnnPagination').style.display = 'flex';
-          document.getElementById('adminAnnPageInfo').textContent = `Page ${data.page} of ${data.totalPages}`;
-          document.getElementById('prevAdminAnnBtn').disabled = data.page <= 1;
-          document.getElementById('nextAdminAnnBtn').disabled = data.page >= data.totalPages;
-        } else {
-          document.getElementById('adminAnnPagination').style.display = 'none';
-        }
-      } catch (error) {
-        document.getElementById('adminAnnLoading').textContent = 'Failed to load.';
-      }
-    }
-
-    function renderAdminAnnCard(a) {
-      const time = new Date(a.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-      const pClass = a.priority !== 'normal' ? ` priority-${a.priority}` : '';
-      const safeTitle = a.title.replace(/`/g, '\\`').replace(/'/g, "\\'");
-      const safeContent = a.content.replace(/`/g, '\\`').replace(/'/g, "\\'");
-      return `<div class="announcement-card${pClass}">
-        <div class="announcement-header">
-          <span class="announcement-title">${a.title}</span>
-          <span class="priority-badge ${a.priority}">${a.priority}</span>
+</div>
+
+<div id="toast-container"></div>
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+
+requireAuth('admin');
+const user = getUser();
+
+// ── UI population ───────────────────────────────────────────
+(function seedUserUI() {
+  if (!user) return;
+  const av  = document.getElementById('sidebar-avatar');
+  const nm  = document.getElementById('sidebar-name');
+  const gav = document.getElementById('greeting-avatar');
+  if (av)  av.textContent  = initials(user.fullName || '?');
+  if (nm)  nm.textContent  = user.fullName || 'Admin';
+  if (gav) gav.textContent = initials(user.fullName || '?');
+
+  const hour = new Date().getHours();
+  const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const gtEl = document.getElementById('greeting-title');
+  if (gtEl) gtEl.textContent = `Good ${part}, ${(user.fullName || '').split(' ')[0]}!`;
+})();
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  confirmDialog({
+    title: 'Sign Out', message: 'Are you sure you want to sign out?',
+    type: 'warning', confirmLabel: 'Sign out', onConfirm: logout,
+  });
+});
+
+// ── Data loaders ────────────────────────────────────────────
+async function loadStats() {
+  try {
+    return await apiCall('/admin/stats');
+  } catch { return {}; }
+}
+
+async function loadPending() {
+  try {
+    const d = await apiCall('/admin/pending');
+    return Array.isArray(d) ? d : (d?.pending || d?.users || []);
+  } catch { return []; }
+}
+
+async function loadUnreadCount() {
+  try {
+    const d = await apiCall('/notifications/unread-count');
+    if ((d?.count || 0) > 0) document.getElementById('notif-dot').hidden = false;
+  } catch { /* non-critical */ }
+}
+async function loadMsgCount() {
+  try {
+    const d = await apiCall('/messages/unread-count');
+    const n = d?.count || 0;
+    if (n > 0) { document.getElementById('msg-dot').hidden = false; const b = document.getElementById('msg-badge'); if(b){b.hidden=false;b.textContent=n>9?'9+':n;} }
+  } catch { /* non-critical */ }
+}
+document.getElementById('notif-btn').addEventListener('click', () => { window.location.href = '../notifications/index.html'; });
+document.getElementById('msg-topbar-btn').addEventListener('click', () => { window.location.href = '../messages/index.html'; });
+
+// ── Render functions ────────────────────────────────────────
+function renderStats(s) {
+  const total      = (s.totalUsers || s.total || 0);
+  const pending    = (s.pendingApprovals || s.pending || 0);
+  const courses    = (s.activeCourses || s.courses || 0);
+  const tests      = (s.activeTests || s.tests || 0);
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card reveal">
+      <div class="stat-card-header"><span class="stat-card-label">Total Users</span>
+        <div class="stat-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
-        <div class="announcement-meta">
-          <span class="announcement-author">${a.createdByName}</span>
-          <span>&middot;</span>
-          <span>${time}</span>
-          <span class="audience-badge">${a.targetAudience}</span>
+      </div>
+      <div class="stat-card-value">${formatNumber(total)}</div>
+      <div class="stat-card-delta">registered</div>
+    </div>
+    <div class="stat-card reveal">
+      <div class="stat-card-header"><span class="stat-card-label">Pending</span>
+        <div class="stat-card-icon ${pending > 0 ? 'error' : 'success'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         </div>
-        <div class="announcement-body">${a.content}</div>
-        <div class="announcement-actions">
-          <button class="btn btn-secondary btn-sm" onclick="adminStartEdit('${a._id}', \`${safeTitle}\`, \`${safeContent}\`, '${a.targetAudience}', '${a.priority}')">Edit</button>
-          <button class="btn btn-danger btn-sm" onclick="adminDeleteAnn('${a._id}')">Delete</button>
+      </div>
+      <div class="stat-card-value">${pending}</div>
+      <div class="stat-card-delta" style="${pending > 0 ? 'color:var(--warning-text)' : ''}">
+        ${pending > 0 ? 'awaiting approval' : 'all clear'}
+      </div>
+    </div>
+    <div class="stat-card reveal">
+      <div class="stat-card-header"><span class="stat-card-label">Active Courses</span>
+        <div class="stat-card-icon success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         </div>
-      </div>`;
-    }
+      </div>
+      <div class="stat-card-value">${courses}</div>
+      <div class="stat-card-delta">active on platform</div>
+    </div>
+    <div class="stat-card reveal">
+      <div class="stat-card-header"><span class="stat-card-label">Active Tests</span>
+        <div class="stat-card-icon info">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+        </div>
+      </div>
+      <div class="stat-card-value">${tests}</div>
+      <div class="stat-card-delta">live right now</div>
+    </div>
+  `;
+  initReveal();
 
-    async function adminSubmitAnn() {
-      hideAlert('adminAnnAlert');
-      const title = document.getElementById('adminAnnTitle').value.trim();
-      const content = document.getElementById('adminAnnContent').value.trim();
-      const targetAudience = document.getElementById('adminAnnAudience').value;
-      const priority = document.getElementById('adminAnnPriority').value;
+  // Platform overview grid
+  const pl = document.getElementById('platform-stats');
+  pl.innerHTML = `
+    <div class="pl-stat"><div class="pl-stat-val">${formatNumber(s.activeTeachers || s.teachers || 0)}</div><div class="pl-stat-lbl">Teachers</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">${formatNumber(s.activeStudents || s.students || 0)}</div><div class="pl-stat-lbl">Students</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">${formatNumber(courses)}</div><div class="pl-stat-lbl">Courses</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">${formatNumber(tests)}</div><div class="pl-stat-lbl">Tests</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">${formatNumber(s.batches || 0)}</div><div class="pl-stat-lbl">Batches</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">${formatNumber(s.announcements || 0)}</div><div class="pl-stat-lbl">Announcements</div></div>
+  `;
 
-      if (!title) { showAlert('adminAnnAlert', 'Title is required.', 'error'); return; }
-      if (!content) { showAlert('adminAnnAlert', 'Content is required.', 'error'); return; }
+  // Show topbar approvals CTA when there are pending items
+  if (pending > 0) {
+    const btn = document.getElementById('approvals-btn');
+    const cta = document.getElementById('approvals-cta');
+    btn.style.display = '';
+    cta.textContent   = `${pending} Pending`;
+  }
+}
 
-      const btn = document.getElementById('adminAnnSubmitBtn');
-      setLoading(btn, true);
+function renderPending(users) {
+  const el  = document.getElementById('pending-list');
+  const sub = document.getElementById('pending-sub');
+  if (sub) sub.textContent = `${users.length} waiting`;
+  if (!users.length) {
+    el.innerHTML = `<div class="empty-compact"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><p>All approvals cleared</p></div>`;
+    return;
+  }
 
+  const badge = document.getElementById('pending-badge');
+  if (badge) { badge.textContent = users.length; badge.hidden = false; }
+
+  el.innerHTML = users.slice(0, 5).map(u => `
+    <div class="approval-row" data-user-id="${escapeHtml(u._id || u.id)}">
+      <div class="approval-avatar">${escapeHtml(initials(u.fullName || u.username || '?'))}</div>
+      <div class="approval-info">
+        <div class="approval-name">${escapeHtml(u.fullName || u.username || '—')}</div>
+        <div class="approval-meta">${escapeHtml(u.email)} · ${escapeHtml(u.role || 'user')}</div>
+      </div>
+      <div class="approval-actions">
+        <button class="approve-btn" data-id="${escapeHtml(u._id || u.id)}" data-name="${escapeHtml(u.fullName || u.username)}">Approve</button>
+        <button class="reject-btn"  data-id="${escapeHtml(u._id || u.id)}" data-name="${escapeHtml(u.fullName || u.username)}">Reject</button>
+      </div>
+    </div>
+  `).join('');
+
+  // Attach button handlers
+  el.querySelectorAll('.approve-btn').forEach(btn => {
+    btn.addEventListener('click', () => handleApproval(btn.dataset.id, btn.dataset.name, 'approve'));
+  });
+  el.querySelectorAll('.reject-btn').forEach(btn => {
+    btn.addEventListener('click', () => handleApproval(btn.dataset.id, btn.dataset.name, 'reject'));
+  });
+}
+
+async function handleApproval(userId, name, action) {
+  const label = action === 'approve' ? 'Approve' : 'Reject';
+  confirmDialog({
+    title: `${label} User`,
+    message: `${label} ${escapeHtml(name)}?`,
+    type: action === 'approve' ? 'info' : 'warning',
+    confirmLabel: label,
+    onConfirm: async () => {
       try {
-        if (adminEditingAnnId) {
-          await apiCall(`/announcements/${adminEditingAnnId}`, 'PUT', { title, content, targetAudience, priority });
-          showToast('Announcement updated!');
-        } else {
-          await apiCall('/announcements', 'POST', { title, content, targetAudience, priority });
-          showToast('Announcement posted!');
+        const endpoint = action === 'approve' ? `/admin/authorize/${userId}` : `/admin/discard/${userId}`;
+        await apiCall(endpoint, 'PUT');
+        toast(`${escapeHtml(name)} ${action === 'approve' ? 'approved' : 'rejected'}.`, action === 'approve' ? 'success' : 'info');
+        // Remove row from DOM
+        document.querySelector(`.approval-row[data-user-id="${userId}"]`)?.remove();
+        // Update pending count
+        const remaining = document.querySelectorAll('.approval-row').length;
+        const sub = document.getElementById('pending-sub');
+        if (sub) sub.textContent = `${remaining} waiting`;
+        if (remaining === 0) {
+          document.getElementById('pending-list').innerHTML =
+            `<div class="empty-compact"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><p>All approvals cleared</p></div>`;
         }
-        adminResetForm();
-        loadAdminAnnouncements();
-      } catch (error) {
-        showAlert('adminAnnAlert', error.message, 'error');
-      } finally {
-        setLoading(btn, false);
+      } catch (err) {
+        toast(err.message, 'error');
       }
-    }
+    },
+  });
+}
 
-    function adminStartEdit(id, title, content, audience, priority) {
-      adminEditingAnnId = id;
-      document.getElementById('adminAnnTitle').value = title;
-      document.getElementById('adminAnnContent').value = content;
-      document.getElementById('adminAnnAudience').value = audience;
-      document.getElementById('adminAnnPriority').value = priority;
-      document.getElementById('adminAnnFormTitle').textContent = 'Edit Announcement';
-      document.getElementById('adminAnnSubmitBtn').textContent = 'UPDATE';
-      document.getElementById('adminAnnCancelBtn').style.display = 'inline-flex';
-      document.getElementById('adminAnnForm').scrollIntoView({ behavior: 'smooth' });
-    }
+// ── Main init ───────────────────────────────────────────────
+async function init() {
+  const [stats, pending] = await Promise.all([loadStats(), loadPending()]);
+  renderStats(stats);
+  renderPending(pending);
+  loadUnreadCount();
+  loadMsgCount();
+  initReveal();
+}
 
-    function adminCancelEdit() {
-      adminResetForm();
-    }
-
-    function adminResetForm() {
-      adminEditingAnnId = null;
-      document.getElementById('adminAnnTitle').value = '';
-      document.getElementById('adminAnnContent').value = '';
-      document.getElementById('adminAnnAudience').value = 'all';
-      document.getElementById('adminAnnPriority').value = 'normal';
-      document.getElementById('adminAnnFormTitle').textContent = 'Post New Announcement';
-      document.getElementById('adminAnnSubmitBtn').textContent = 'POST';
-      document.getElementById('adminAnnCancelBtn').style.display = 'none';
-      hideAlert('adminAnnAlert');
-    }
-
-    async function adminDeleteAnn(id) {
-      if (!confirm('Delete this announcement?')) return;
-      try {
-        await apiCall(`/announcements/${id}`, 'DELETE');
-        showToast('Announcement deleted.');
-        loadAdminAnnouncements();
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
-    }
-
-    function changeAdminAnnPage(dir) {
-      adminAnnPage += dir;
-      loadAdminAnnouncements();
-    }
-
-    // ==================== COURSES ====================
-
-    let adminCoursesPage = 1;
-    let courseStatusFilter = 'all';
-    let courseSearchTimeout = null;
-    let adminCurrentCourseId = null;
-
-    function debounceAdminCourseSearch() {
-      clearTimeout(courseSearchTimeout);
-      courseSearchTimeout = setTimeout(() => { adminCoursesPage = 1; loadAdminCourses(); }, 300);
-    }
-
-    function setCourseStatusFilter(val, el) {
-      courseStatusFilter = val;
-      document.querySelectorAll('.filter-pill[data-cstatus]').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-      adminCoursesPage = 1;
-      loadAdminCourses();
-    }
-
-    async function loadAdminCourses() {
-      const search = document.getElementById('adminCourseSearch').value.trim();
-      try {
-        let url = `/courses?page=${adminCoursesPage}&limit=20`;
-        if (search) url += `&search=${encodeURIComponent(search)}`;
-        if (courseStatusFilter !== 'all') url += `&status=${courseStatusFilter}`;
-
-        const data = await apiCall(url);
-        document.getElementById('adminCoursesLoading').style.display = 'none';
-
-        if (data.courses.length === 0) {
-          document.getElementById('adminCoursesEmpty').style.display = 'block';
-          document.getElementById('adminCoursesTable').style.display = 'none';
-          document.getElementById('adminCoursesPagination').style.display = 'none';
-          return;
-        }
-
-        document.getElementById('adminCoursesEmpty').style.display = 'none';
-        document.getElementById('adminCoursesTable').style.display = 'table';
-
-        document.getElementById('adminCoursesBody').innerHTML = data.courses.map(c => {
-          const statusBadge = c.status === 'active' ? '<span class="badge badge-active">Active</span>'
-            : c.status === 'archived' ? '<span class="badge badge-archived">Archived</span>'
-            : '<span class="badge badge-draft">Draft</span>';
-          return `<tr class="clickable" onclick="openAdminCourseDetail('${c._id}')">
-            <td><span class="course-code-badge">${c.code}</span></td>
-            <td>${c.title}</td>
-            <td>${c.teacherName}</td>
-            <td>${c.institution}</td>
-            <td>${c.enrollmentCount}</td>
-            <td>${statusBadge}</td>
-          </tr>`;
-        }).join('');
-
-        if (data.totalPages > 1) {
-          document.getElementById('adminCoursesPagination').style.display = 'flex';
-          document.getElementById('adminCoursePageInfo').textContent = `Page ${data.page} of ${data.totalPages}`;
-          document.getElementById('prevAdminCourseBtn').disabled = data.page <= 1;
-          document.getElementById('nextAdminCourseBtn').disabled = data.page >= data.totalPages;
-        } else {
-          document.getElementById('adminCoursesPagination').style.display = 'none';
-        }
-      } catch (error) {
-        document.getElementById('adminCoursesLoading').textContent = 'Failed to load courses.';
-      }
-    }
-
-    function changeAdminCoursePage(dir) {
-      adminCoursesPage += dir;
-      loadAdminCourses();
-    }
-
-    // ==================== COURSE DETAIL (ADMIN) ====================
-
-    function formatFileSize(bytes) {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    }
-
-    function openAdminCourseDetail(courseId) {
-      adminCurrentCourseId = courseId;
-      document.querySelectorAll('.admin-section').forEach(s => s.style.display = 'none');
-      document.getElementById('section-course-detail-admin').style.display = 'block';
-      document.getElementById('pageTitle').textContent = 'Course Details';
-      document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
-      document.getElementById('nav-courses').classList.add('active');
-      loadAdminCourseDetail(courseId);
-    }
-
-    async function loadAdminCourseDetail(courseId) {
-      try {
-        const data = await apiCall(`/courses/${courseId}`);
-        const c = data.course;
-        const statusBadge = c.status === 'active' ? '<span class="badge badge-active">Active</span>'
-          : c.status === 'archived' ? '<span class="badge badge-archived">Archived</span>'
-          : '<span class="badge badge-draft">Draft</span>';
-
-        document.getElementById('adminCourseDetailContent').innerHTML = `
-          <div class="course-detail-header">
-            <h2>${c.title} ${statusBadge}</h2>
-            <div class="course-detail-meta">
-              <span class="course-code-badge">${c.code}</span>
-              <span>${c.teacherName}</span>
-              ${c.subject ? `<span>${c.subject}</span>` : ''}
-              <span>${c.institution}</span>
-              <span>${c.enrollmentCount} enrolled${c.maxStudents > 0 ? ` / ${c.maxStudents} max` : ''}</span>
-            </div>
-            ${c.description ? `<div class="course-detail-desc">${c.description}</div>` : ''}
-          </div>
-          <div class="announcement-actions" style="margin-top:12px;">
-            <button class="btn btn-danger btn-sm" onclick="adminArchiveCourse('${c._id}')" ${c.status === 'archived' ? 'disabled' : ''}>Archive</button>
-          </div>`;
-
-        // Materials
-        if (c.materials && c.materials.length > 0) {
-          document.getElementById('adminMaterialsEmpty').style.display = 'none';
-          document.getElementById('adminMaterialsList').innerHTML = c.materials.map(m => {
-            const typeLabel = `<span class="material-type ${m.type}">${m.type.toUpperCase()}</span>`;
-            const sizeLabel = m.fileSize ? `<span class="material-file-size">${formatFileSize(m.fileSize)}</span>` : '';
-
-            let titlePart = m.title;
-            let actionButtons = '';
-
-            if (m.type === 'link') {
-              titlePart = `<a href="${m.url}" target="_blank">${m.title}</a>`;
-            } else if (m.filePath) {
-              const fileUrl = `/uploads/${m.filePath}`;
-              if (m.type === 'pdf' || m.type === 'image') {
-                actionButtons += `<a href="${fileUrl}" target="_blank" class="btn btn-secondary btn-sm" style="width:auto;">View</a>`;
-              }
-              if (m.downloadable !== false) {
-                actionButtons += `<a href="${fileUrl}" download="${m.fileName || ''}" class="btn btn-secondary btn-sm" style="width:auto;">Download</a>`;
-              }
-            }
-
-            const noteContent = m.type === 'note' && m.content ? `<div class="material-note-content">${m.content}</div>` : '';
-            return `<div class="material-card">
-              <div class="material-info">
-                <div class="material-title">${typeLabel}${sizeLabel} ${titlePart}</div>
-                ${m.description ? `<div class="material-desc">${m.description}</div>` : ''}
-                ${m.fileName ? `<div class="material-desc" style="font-size:12px;opacity:0.7;">${m.fileName}</div>` : ''}
-                ${noteContent}
-              </div>
-              <div class="material-actions">
-                ${actionButtons}
-                <button class="btn btn-danger btn-sm" onclick="adminRemoveMaterial('${courseId}', '${m._id}')">Remove</button>
-              </div>
-            </div>`;
-          }).join('');
-        } else {
-          document.getElementById('adminMaterialsEmpty').style.display = 'block';
-          document.getElementById('adminMaterialsList').innerHTML = '';
-        }
-
-        // Enrolled students
-        loadAdminEnrolledStudents(courseId);
-      } catch (error) {
-        document.getElementById('adminCourseDetailContent').innerHTML = `<p style="color:var(--error);">Failed to load course details.</p>`;
-      }
-    }
-
-    async function loadAdminEnrolledStudents(courseId) {
-      try {
-        const data = await apiCall(`/courses/${courseId}/students`);
-        document.getElementById('adminEnrolledCount').textContent = data.total;
-
-        if (data.students.length === 0) {
-          document.getElementById('adminEnrolledTable').style.display = 'none';
-          document.getElementById('adminEnrolledEmpty').style.display = 'block';
-          return;
-        }
-
-        document.getElementById('adminEnrolledEmpty').style.display = 'none';
-        document.getElementById('adminEnrolledTable').style.display = 'table';
-        document.getElementById('adminEnrolledBody').innerHTML = data.students.map(s => {
-          const date = new Date(s.enrolledAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-          return `<tr><td>${s.studentName}</td><td>${date}</td></tr>`;
-        }).join('');
-      } catch (error) {
-        document.getElementById('adminEnrolledEmpty').style.display = 'block';
-      }
-    }
-
-    async function adminArchiveCourse(courseId) {
-      if (!confirm('Archive this course? Students will no longer see it.')) return;
-      try {
-        await apiCall(`/courses/${courseId}`, 'DELETE');
-        showToast('Course archived.');
-        loadAdminCourseDetail(courseId);
-      } catch (error) { showToast(error.message, 'error'); }
-    }
-
-    async function adminRemoveMaterial(courseId, materialId) {
-      if (!confirm('Remove this material?')) return;
-      try {
-        await apiCall(`/courses/${courseId}/materials/${materialId}`, 'DELETE');
-        showToast('Material removed.');
-        loadAdminCourseDetail(courseId);
-      } catch (error) { showToast(error.message, 'error'); }
-    }
-
-  </script>
+init().catch(err => { toast(err.message, 'error'); });
+</script>
 </body>
 </html>

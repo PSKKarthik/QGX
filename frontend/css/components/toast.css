@@ -1,0 +1,165 @@
+/* ============================================================
+   QGX Design System — Toast Component
+   Signature: slide in from bottom-right, spring settle
+              slide out down, 180ms
+   ============================================================ */
+
+/* ── Container ──────────────────────────────────────────────── */
+#toast-container {
+  position: fixed;
+  bottom: var(--sp-6);
+  right: var(--sp-6);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: flex-end;
+  pointer-events: none;
+  max-width: 360px;
+  width: calc(100vw - var(--sp-8));
+}
+
+/* ── Toast item ─────────────────────────────────────────────── */
+.toast {
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-floating);
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  width: 100%;
+  pointer-events: all;
+  cursor: pointer;
+  animation: toast-in var(--dur-default) var(--ease-spring) both;
+  max-width: 360px;
+}
+
+.toast.dismissing {
+  animation: toast-out 180ms var(--ease-in-out) both;
+  pointer-events: none;
+}
+
+/* ── Variants ───────────────────────────────────────────────── */
+.toast-success { border-color: var(--success-border); }
+.toast-error   { border-color: var(--error-border);   }
+.toast-warning { border-color: var(--warning-border); }
+.toast-info    { border-color: var(--info-border);    }
+
+/* ── Icon ───────────────────────────────────────────────────── */
+.toast-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toast-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toast-success .toast-icon { color: var(--success-text); }
+.toast-error   .toast-icon { color: var(--error-text);   }
+.toast-warning .toast-icon { color: var(--warning-text); }
+.toast-info    .toast-icon { color: var(--info-text);    }
+/* default (no variant) */
+.toast:not([class*="toast-"]) .toast-icon { color: var(--accent-text); }
+
+/* ── Content ────────────────────────────────────────────────── */
+.toast-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toast-title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  line-height: var(--leading-snug);
+  word-break: break-word;
+}
+
+.toast-message {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  line-height: var(--leading-snug);
+  word-break: break-word;
+}
+
+/* ── Dismiss button ─────────────────────────────────────────── */
+.toast-dismiss {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color      var(--dur-fast) var(--ease-out);
+  margin-top: 1px;
+  background: none;
+  border: none;
+}
+
+.toast-dismiss:hover {
+  background: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.toast-dismiss svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Progress bar (auto-dismiss countdown) ──────────────────── */
+.toast-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.25;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  transform-origin: left;
+  animation: toast-progress linear forwards;
+}
+
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.toast { position: relative; overflow: hidden; }
+
+/* ── Mobile ─────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  #toast-container {
+    bottom: var(--sp-4);
+    right: var(--sp-3);
+    left: var(--sp-3);
+    max-width: 100%;
+    align-items: stretch;
+  }
+}

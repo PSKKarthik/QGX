@@ -25,7 +25,7 @@ const auditLogSchema = new mongoose.Schema({
   targetQgxId: String,
   performedBy: {
     type: String,
-    default: 'skk',
+    default: process.env.ADMIN_USERNAME || 'admin',
   },
   reason: String,
   details: mongoose.Schema.Types.Mixed,

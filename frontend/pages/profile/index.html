@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <link rel="stylesheet" href="../../css/components/modal.css">
+  <link rel="stylesheet" href="../../css/components/form.css">
+  <style>
+    .icon-btn{width:32px;height:32px;border:none;background:none;border-radius:var(--radius-default);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);cursor:pointer;position:relative;transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);}
+    .icon-btn:hover{background:var(--border-subtle);color:var(--text-primary);}
+    .icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+    .notif-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:var(--radius-pill);background:var(--error);border:1.5px solid var(--bg-raised);}
+
+    /* ── Profile hero ──────────────────────── */
+    .profile-hero{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-xl);padding:var(--sp-8) var(--sp-6);display:flex;align-items:center;gap:var(--sp-6);flex-wrap:wrap;margin-bottom:var(--sp-5);}
+    .profile-avatar-wrap{position:relative;}
+    .profile-avatar{width:88px;height:88px;border-radius:var(--radius-pill);background:var(--accent-subtle);border:3px solid var(--accent-border);display:flex;align-items:center;justify-content:center;font-size:var(--text-2xl);font-weight:var(--weight-bold);color:var(--accent-text);overflow:hidden;flex-shrink:0;}
+    .profile-avatar img{width:100%;height:100%;object-fit:cover;}
+    .avatar-edit-btn{position:absolute;bottom:0;right:0;width:28px;height:28px;border-radius:var(--radius-pill);background:var(--accent);border:2px solid var(--bg-surface);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;}
+    .avatar-edit-btn svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+    .profile-info{flex:1;min-width:220px;}
+    .profile-name{font-size:var(--text-2xl);font-weight:var(--weight-bold);color:var(--text-primary);letter-spacing:var(--tracking-tight);}
+    .profile-email{font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;}
+    .profile-role{display:inline-flex;align-items:center;gap:var(--sp-1);padding:3px 10px;border-radius:var(--radius-pill);background:var(--accent-subtle);color:var(--accent-text);font-size:var(--text-xs);font-weight:var(--weight-medium);margin-top:var(--sp-2);}
+    .profile-stats{display:flex;gap:var(--sp-6);flex-wrap:wrap;margin-top:var(--sp-4);}
+    .profile-stat{display:flex;flex-direction:column;gap:2px;}
+    .profile-stat-val{font-size:var(--text-lg);font-weight:var(--weight-bold);color:var(--text-primary);font-variant-numeric:tabular-nums;}
+    .profile-stat-lbl{font-size:var(--text-xs);color:var(--text-tertiary);text-transform:uppercase;letter-spacing:var(--tracking-widest);}
+
+    /* ── Badges grid ───────────────────────── */
+    .badges-grid{display:flex;flex-wrap:wrap;gap:var(--sp-3);}
+    .badge-item{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);padding:var(--sp-3);background:var(--bg-overlay);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);min-width:72px;text-align:center;}
+    .badge-icon{width:40px;height:40px;border-radius:var(--radius-default);background:var(--accent-subtle);display:flex;align-items:center;justify-content:center;font-size:20px;}
+    .badge-name{font-size:10px;color:var(--text-tertiary);font-weight:var(--weight-medium);line-height:1.2;}
+    .badge-item.earned{border-color:var(--accent-border);}
+    .badge-item.earned .badge-icon{background:var(--accent-subtle);}
+    .badge-item:not(.earned){opacity:.45;filter:grayscale(1);}
+
+    /* ── Form in card ──────────────────────── */
+    .form-input{width:100%;padding:var(--sp-3) var(--sp-4);background:transparent;border:none;border-radius:var(--radius-default);font-size:var(--text-sm);color:var(--text-primary);outline:none;}
+    .form-input::placeholder{color:var(--text-tertiary);}
+    .section-title{font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--text-primary);}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav" role="navigation">
+      <!-- populated by JS based on role -->
+    </nav>
+    <div class="sidebar-footer">
+      <a class="sidebar-user" href="index.html">
+        <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">Loading…</div>
+          <div class="sidebar-user-role" id="sidebar-role">—</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" role="presentation"></div>
+
+  <div class="main-area" id="main-area">
+    <header class="topbar" role="banner">
+      <button class="sidebar-toggle icon-btn" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">Profile</span>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="logout-btn" aria-label="Sign out">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content" role="main">
+      <div class="content-container">
+
+        <!-- Hero -->
+        <div class="profile-hero reveal" id="profile-hero">
+          <div class="profile-avatar-wrap">
+            <div class="profile-avatar" id="profile-avatar">?</div>
+          </div>
+          <div class="profile-info">
+            <div class="profile-name" id="profile-name">Loading…</div>
+            <div class="profile-email" id="profile-email">—</div>
+            <div class="profile-role" id="profile-role">student</div>
+            <div class="profile-stats" id="profile-stats"></div>
+          </div>
+        </div>
+
+        <div class="grid-2 reveal">
+          <!-- Edit Profile -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left"><h2 class="section-title">Edit Profile</h2></div>
+            </div>
+            <div class="card-body">
+              <form id="profile-form">
+                <div class="form-group" style="margin-bottom:var(--sp-4)">
+                  <label class="form-label" for="inp-fullname">Full Name</label>
+                  <div class="form-field"><input type="text" id="inp-fullname" class="form-input" placeholder="Your full name" autocomplete="name"></div>
+                  <span class="form-error" id="err-fullname"></span>
+                </div>
+                <div class="form-group" style="margin-bottom:var(--sp-4)">
+                  <label class="form-label" for="inp-email">Email</label>
+                  <div class="form-field"><input type="email" id="inp-email" class="form-input" placeholder="you@example.com" autocomplete="email"></div>
+                  <span class="form-error" id="err-email"></span>
+                </div>
+                <div class="form-group" style="margin-bottom:var(--sp-5)">
+                  <label class="form-label" for="inp-phone">Phone (optional)</label>
+                  <div class="form-field"><input type="tel" id="inp-phone" class="form-input" placeholder="+91 XXXXX XXXXX" autocomplete="tel"></div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="save-profile-btn">Save Changes</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Change Password -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left"><h2 class="section-title">Change Password</h2></div>
+            </div>
+            <div class="card-body">
+              <form id="password-form">
+                <div class="form-group" style="margin-bottom:var(--sp-4)">
+                  <label class="form-label" for="inp-current-pw">Current Password</label>
+                  <div class="form-field"><input type="password" id="inp-current-pw" class="form-input" placeholder="Current password" autocomplete="current-password"></div>
+                  <span class="form-error" id="err-current-pw"></span>
+                </div>
+                <div class="form-group" style="margin-bottom:var(--sp-4)">
+                  <label class="form-label" for="inp-new-pw">New Password</label>
+                  <div class="form-field"><input type="password" id="inp-new-pw" class="form-input" placeholder="Min 8 characters" autocomplete="new-password"></div>
+                  <span class="form-error" id="err-new-pw"></span>
+                </div>
+                <div class="form-group" style="margin-bottom:var(--sp-5)">
+                  <label class="form-label" for="inp-confirm-pw">Confirm New Password</label>
+                  <div class="form-field"><input type="password" id="inp-confirm-pw" class="form-input" placeholder="Repeat new password" autocomplete="new-password"></div>
+                  <span class="form-error" id="err-confirm-pw"></span>
+                </div>
+                <button type="submit" class="btn btn-ghost" id="change-pw-btn">Update Password</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Badges (student only) -->
+        <div class="card reveal mt-4" id="badges-card" style="display:none">
+          <div class="card-header">
+            <div class="card-header-left"><h2 class="section-title">Badges</h2></div>
+          </div>
+          <div class="card-body">
+            <div class="badges-grid" id="badges-grid">
+              <div class="skeleton" style="width:72px;height:80px;border-radius:12px"></div>
+              <div class="skeleton" style="width:72px;height:80px;border-radius:12px"></div>
+              <div class="skeleton" style="width:72px;height:80px;border-radius:12px"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../../js/core.js"></script>
+<script src="../../js/unsaved-guard.js"></script>
+<script>
+'use strict';
+requireAuth();
+const user = getUser();
+if (!user) window.location.href = '../auth/login.html';
+
+const ROLE_NAV = {
+  student: `
+    <div class="nav-section-label">Main</div>
+    <a href="../dashboard/student.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-item-label">Dashboard</span></a>
+    <a href="../courses/enrolled.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span class="nav-item-label">Courses</span></a>
+    <a href="../tests/student-tests.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span><span class="nav-item-label">Tests</span></a>
+    <div class="nav-section-label">Account</div>
+    <a href="index.html" class="nav-item" aria-current="page"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-item-label">Profile</span></a>`,
+  teacher: `
+    <div class="nav-section-label">Main</div>
+    <a href="../dashboard/teacher.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-item-label">Dashboard</span></a>
+    <a href="../courses/teacher.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span class="nav-item-label">Courses</span></a>
+    <a href="../tests/teacher-dashboard.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span><span class="nav-item-label">Tests</span></a>
+    <div class="nav-section-label">Account</div>
+    <a href="index.html" class="nav-item" aria-current="page"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-item-label">Profile</span></a>`,
+  admin: `
+    <div class="nav-section-label">Main</div>
+    <a href="../dashboard/admin.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-item-label">Dashboard</span></a>
+    <a href="../admin/users.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span class="nav-item-label">Users</span></a>
+    <div class="nav-section-label">Account</div>
+    <a href="index.html" class="nav-item" aria-current="page"><span class="nav-item-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-item-label">Profile</span></a>`,
+};
+
+(function seedUI() {
+  document.getElementById('sidebar-nav').innerHTML = ROLE_NAV[user.role] || ROLE_NAV.student;
+  document.getElementById('sidebar-avatar').textContent = initials(user.fullName || '?');
+  document.getElementById('sidebar-name').textContent   = user.fullName || 'User';
+  document.getElementById('sidebar-role').textContent   = user.role || '';
+
+  document.getElementById('profile-avatar').textContent = initials(user.fullName || '?');
+  document.getElementById('profile-name').textContent   = user.fullName  || '—';
+  document.getElementById('profile-email').textContent  = user.email     || '—';
+  document.getElementById('profile-role').textContent   = user.role      || '';
+
+  // Populate edit form
+  document.getElementById('inp-fullname').value = user.fullName || '';
+  document.getElementById('inp-email').value    = user.email    || '';
+  document.getElementById('inp-phone').value    = user.phone    || '';
+
+  // Stats (student only)
+  if (user.role === 'student') {
+    document.getElementById('profile-stats').innerHTML = `
+      <div class="profile-stat"><div class="profile-stat-val">${formatNumber(user.xp ?? 0)}</div><div class="profile-stat-lbl">XP</div></div>
+      <div class="profile-stat"><div class="profile-stat-val">${user.currentStreak ?? 0}</div><div class="profile-stat-lbl">Streak</div></div>
+    `;
+    document.getElementById('badges-card').style.display = 'block';
+    loadBadges();
+  }
+})();
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  confirmDialog({ title:'Sign Out', message:'Sign out?', type:'warning', confirmLabel:'Sign out', onConfirm:logout });
+});
+
+// ── Edit profile ────────────────────────────────────────────
+document.getElementById('profile-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name  = document.getElementById('inp-fullname').value.trim();
+  const email = document.getElementById('inp-email').value.trim();
+  if (!name)  { setFieldError(document.getElementById('inp-fullname'), 'Name is required');  return; }
+  if (!email) { setFieldError(document.getElementById('inp-email'),    'Email is required'); return; }
+
+  const btn = document.getElementById('save-profile-btn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const updated = await apiCall('/auth/profile', 'PUT', { fullName: name, email, phone: document.getElementById('inp-phone').value.trim() || undefined });
+    // Merge into localStorage
+    const stored = getUser();
+    saveAuth(document.querySelector('meta[name="token"]')?.content || getToken(), { ...stored, ...updated });
+    document.getElementById('profile-name').textContent = name;
+    toast('Profile updated', 'success');
+    unsavedGuard.clear();
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Changes';
+  }
+});
+
+// ── Change password ─────────────────────────────────────────
+document.getElementById('password-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cur    = document.getElementById('inp-current-pw').value;
+  const nw     = document.getElementById('inp-new-pw').value;
+  const conf   = document.getElementById('inp-confirm-pw').value;
+  if (!cur) { setFieldError(document.getElementById('inp-current-pw'), 'Enter current password'); return; }
+  if (nw.length < 8) { setFieldError(document.getElementById('inp-new-pw'), 'Minimum 8 characters'); return; }
+  if (nw !== conf)   { setFieldError(document.getElementById('inp-confirm-pw'), 'Passwords do not match'); return; }
+
+  const btn = document.getElementById('change-pw-btn');
+  btn.disabled = true; btn.textContent = 'Updating…';
+  try {
+    await apiCall('/auth/change-password', 'PUT', { currentPassword: cur, newPassword: nw });
+    document.getElementById('password-form').reset();
+    toast('Password changed', 'success');
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Update Password';
+  }
+});
+
+async function loadBadges() {
+  try {
+    const data   = await apiCall('/badges/my');
+    const badges = Array.isArray(data) ? data : (data?.badges || []);
+    if (!badges.length) { document.getElementById('badges-card').style.display='none'; return; }
+    document.getElementById('badges-grid').innerHTML = badges.map(b => `
+      <div class="badge-item ${b.earned ? 'earned' : ''}">
+        <div class="badge-icon">${b.icon || '🏅'}</div>
+        <div class="badge-name">${escapeHtml(b.name || b.title || '—')}</div>
+      </div>
+    `).join('');
+  } catch { document.getElementById('badges-card').style.display='none'; }
+}
+
+unsavedGuard.watchForm('#profile-form');
+initReveal();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 const Attempt = require('../models/Attempt');
+const logger = require('../config/logger');
 const Test = require('../models/Test');
 const Question = require('../models/Question');
 const User = require('../models/User');
@@ -7,7 +8,7 @@ const User = require('../models/User');
 exports.getTestAttempts = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     // Verify test ownership
     const test = await Test.findById(testId);
@@ -40,36 +41,64 @@ exports.getTestAttempts = async (req, res) => {
     }
     
     const attempts = await Attempt.find(query)
-      .populate('studentId', 'name qgxId email')
+      .populate('studentId', 'fullName qgxId email')
       .sort({ [sortBy]: order === 'desc' ? -1 : 1 });
     
-    const summary = attempts.map(attempt => ({
-      _id: attempt._id,
-      attemptId: attempt.attemptId,
-      student: {
-        id: attempt.studentId._id,
-        name: attempt.studentName,
-        qgxId: attempt.studentQgxId,
-        email: attempt.studentId.email
-      },
-      attemptNumber: attempt.attemptNumber,
-      submittedAt: attempt.submittedAt,
-      timeSpentSeconds: attempt.timeSpentSeconds,
-      totalScore: attempt.totalScore,
-      autoScore: attempt.autoScore,
-      manualScore: attempt.manualScore,
-      maxScore: attempt.maxScore,
-      scorePercent: attempt.scorePercent,
-      rank: attempt.rank,
-      isPassed: attempt.isPassed,
-      isPendingManual: attempt.isPendingManual,
-      cheatLevel: attempt.cheatLevel,
-      cheatScore: attempt.cheatScore,
-      xpAwarded: attempt.xpAwarded,
-      xpStatus: attempt.xpStatus,
-      gradedAt: attempt.gradedAt,
-      gradedBy: attempt.gradedBy
-    }));
+    const summary = attempts.map(attempt => {
+      // Compute gradingStatus for frontend compatibility
+      let gradingStatus = 'pending';
+      if (attempt.gradedAt) gradingStatus = 'graded';
+      else if (!attempt.isPendingManual && attempt.autoScore > 0) gradingStatus = 'graded';
+      
+      // Compute question-level stats
+      const answeredCount = attempt.answers ? attempt.answers.filter(a => a.answer !== null && a.answer !== undefined).length : 0;
+      const correctCount = attempt.answers ? attempt.answers.filter(a => a.isCorrect === true).length : 0;
+      const incorrectCount = answeredCount - correctCount;
+      const totalQuestionsCount = attempt.answers ? attempt.answers.length : 0;
+
+      return {
+        _id: attempt._id,
+        attemptId: attempt.attemptId,
+        studentId: attempt.studentId ? {
+          _id: attempt.studentId._id,
+          name: attempt.studentId.fullName || attempt.studentName,
+          email: attempt.studentId.email,
+          qgxId: attempt.studentId.qgxId || attempt.studentQgxId
+        } : null,
+        student: {
+          id: attempt.studentId?._id,
+          name: attempt.studentName,
+          qgxId: attempt.studentQgxId,
+          email: attempt.studentId?.email
+        },
+        attemptNumber: attempt.attemptNumber,
+        startedAt: attempt.startedAt,
+        submittedAt: attempt.submittedAt,
+        timeSpentSeconds: attempt.timeSpentSeconds,
+        totalScore: attempt.totalScore,
+        autoScore: attempt.autoScore,
+        manualScore: attempt.manualScore,
+        maxScore: attempt.maxScore,
+        scorePercent: attempt.scorePercent,
+        scorePercentage: attempt.scorePercent, // alias for frontend compat
+        marksObtained: attempt.totalScore, // alias for frontend compat
+        rank: attempt.rank,
+        isPassed: attempt.isPassed,
+        isPendingManual: attempt.isPendingManual,
+        gradingStatus,
+        cheatLevel: attempt.cheatLevel,
+        cheatScore: attempt.cheatScore,
+        antiCheatScore: attempt.cheatScore != null ? attempt.cheatScore : 100, // alias
+        correctAnswers: correctCount,
+        incorrectAnswers: incorrectCount,
+        totalQuestions: totalQuestionsCount,
+        xpAwarded: attempt.xpAwarded,
+        xpStatus: attempt.xpStatus,
+        gradedAt: attempt.gradedAt,
+        gradedBy: attempt.gradedBy,
+        testId: { totalMarks: attempt.maxScore } // provide testId.totalMarks alias
+      };
+    });
     
     res.json({ 
       attempts: summary,
@@ -82,7 +111,7 @@ exports.getTestAttempts = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching test attempts:', error);
+    logger.error('Error fetching test attempts:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -91,11 +120,11 @@ exports.getTestAttempts = async (req, res) => {
 exports.getAttemptForGrading = async (req, res) => {
   try {
     const { attemptId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId)
       .populate('testId')
-      .populate('studentId', 'name qgxId email batch');
+      .populate('studentId', 'fullName qgxId email batch');
     
     if (!attempt) {
       return res.status(404).json({ message: 'Attempt not found' });
@@ -185,7 +214,7 @@ exports.getAttemptForGrading = async (req, res) => {
       questions: questionsWithAnswers
     });
   } catch (error) {
-    console.error('Error fetching attempt for grading:', error);
+    logger.error('Error fetching attempt for grading:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -195,7 +224,7 @@ exports.gradeQuestion = async (req, res) => {
   try {
     const { attemptId, questionId } = req.params;
     const { marksAwarded, feedback } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId).populate('testId');
     
@@ -242,7 +271,7 @@ exports.gradeQuestion = async (req, res) => {
       answer: answerEntry
     });
   } catch (error) {
-    console.error('Error grading question:', error);
+    logger.error('Error grading question:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -251,7 +280,7 @@ exports.gradeQuestion = async (req, res) => {
 exports.finalizeGrading = async (req, res) => {
   try {
     const { attemptId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId).populate('testId');
     
@@ -298,25 +327,21 @@ exports.finalizeGrading = async (req, res) => {
     attempt.rank = higherScores + 1;
     
     // Recalculate XP
-    const xpBreakdown = attempt.calculateXP(attempt.testId);
+    const oldXpAwarded = attempt.xpCollected ? attempt.xpAwarded : 0;
+    const xpBreakdown = await attempt.calculateXP(attempt.testId);
     attempt.xpBreakdown = xpBreakdown;
     attempt.xpAwarded = xpBreakdown.total;
     attempt.xpStatus = 'awarded';
-    
+
     // Award XP to student
     const student = await User.findById(attempt.studentId);
     if (student) {
-      // Remove pending XP if it was temporarily awarded
-      if (attempt.xpCollected) {
-        student.totalXP = (student.totalXP || 0) - attempt.xpAwarded;
-      }
-      
-      // Award final XP
-      student.totalXP = (student.totalXP || 0) + attempt.xpAwarded;
+      // Adjust XP: remove previously collected amount, add new total
+      student.xp = (student.xp || 0) - oldXpAwarded + attempt.xpAwarded;
       await student.save();
       attempt.xpCollected = true;
     }
-    
+
     attempt.gradedAt = new Date();
     attempt.gradedBy = userId;
     
@@ -350,7 +375,7 @@ exports.finalizeGrading = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error finalizing grading:', error);
+    logger.error('Error finalizing grading:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -360,7 +385,7 @@ exports.batchGrade = async (req, res) => {
   try {
     const { attemptId } = req.params;
     const { grades } = req.body; // Array of { questionId, marksAwarded, feedback }
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     if (!Array.isArray(grades)) {
       return res.status(400).json({ message: 'Grades must be an array' });
@@ -409,7 +434,7 @@ exports.batchGrade = async (req, res) => {
       gradedCount: grades.length
     });
   } catch (error) {
-    console.error('Error batch grading:', error);
+    logger.error('Error batch grading:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -419,7 +444,7 @@ exports.addTimeExtension = async (req, res) => {
   try {
     const { attemptId } = req.params;
     const { addedMinutes, reason } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     if (!addedMinutes || addedMinutes <= 0) {
       return res.status(400).json({ message: 'Invalid time extension' });
@@ -459,7 +484,7 @@ exports.addTimeExtension = async (req, res) => {
       timeExtensions: attempt.timeExtensions
     });
   } catch (error) {
-    console.error('Error adding time extension:', error);
+    logger.error('Error adding time extension:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -469,7 +494,7 @@ exports.resetAttempt = async (req, res) => {
   try {
     const { attemptId } = req.params;
     const { reason } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     const attempt = await Attempt.findById(attemptId).populate('testId');
     
@@ -495,7 +520,7 @@ exports.resetAttempt = async (req, res) => {
     
     res.json({ message: 'Attempt reset successfully' });
   } catch (error) {
-    console.error('Error resetting attempt:', error);
+    logger.error('Error resetting attempt:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -504,7 +529,7 @@ exports.resetAttempt = async (req, res) => {
 exports.exportResults = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.user.userId;
+    const userId = req.user.id;
     
     // Verify test ownership
     const test = await Test.findById(testId);
@@ -520,7 +545,7 @@ exports.exportResults = async (req, res) => {
       testId, 
       submittedAt: { $ne: null } 
     })
-    .populate('studentId', 'name qgxId email batch')
+    .populate('studentId', 'fullName qgxId email batch')
     .sort({ totalScore: -1 });
     
     // Build CSV data
@@ -558,7 +583,7 @@ exports.exportResults = async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="${test.testName}_results.csv"`);
     res.send(csv);
   } catch (error) {
-    console.error('Error exporting results:', error);
+    logger.error('Error exporting results:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

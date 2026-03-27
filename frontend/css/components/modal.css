@@ -1,0 +1,213 @@
+/* ============================================================
+   QGX Design System — Modal Component
+   Signature: scale 0.96→1 + blur backdrop in (open)
+              scale 1→0.96 + fade (close, 180ms)
+   ============================================================ */
+
+/* ── Backdrop ───────────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-scrim);
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+  animation: backdrop-in var(--dur-default) var(--ease-out) both;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.modal-backdrop.closing {
+  animation: backdrop-out 180ms var(--ease-in-out) both;
+}
+
+/* ── Panel ──────────────────────────────────────────────────── */
+.modal-panel {
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-floating);
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - var(--sp-8));
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  animation: modal-in var(--dur-default) var(--ease-spring) both;
+  overflow: hidden;
+}
+
+.modal-panel.closing {
+  animation: modal-out 180ms var(--ease-in-out) both;
+}
+
+/* ── Sizes ──────────────────────────────────────────────────── */
+.modal-sm  { max-width: 380px; }
+.modal-md  { max-width: 520px; }
+.modal-lg  { max-width: 720px; }
+.modal-xl  { max-width: 960px; }
+.modal-full{ max-width: calc(100vw - var(--sp-8)); height: calc(100vh - var(--sp-8)); }
+
+/* ── Header ─────────────────────────────────────────────────── */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-5) var(--sp-6);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  gap: var(--sp-4);
+}
+
+.modal-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  line-height: var(--leading-tight);
+}
+
+.modal-subtitle {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-top: var(--sp-1);
+}
+
+.modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-default);
+  background: transparent;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color      var(--dur-fast) var(--ease-out);
+}
+
+.modal-close:hover {
+  background: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.modal-close svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Body ───────────────────────────────────────────────────── */
+.modal-body {
+  padding: var(--sp-6);
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* ── Footer ─────────────────────────────────────────────────── */
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-6);
+  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.modal-footer.space-between {
+  justify-content: space-between;
+}
+
+/* ── Confirm modal variant ──────────────────────────────────── */
+.modal-confirm .modal-body {
+  text-align: center;
+  align-items: center;
+  padding: var(--sp-8) var(--sp-6) var(--sp-6);
+}
+
+.modal-confirm-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--sp-4);
+  flex-shrink: 0;
+}
+
+.modal-confirm-icon.error  { background: var(--error-subtle);   color: var(--error-text);   }
+.modal-confirm-icon.warning{ background: var(--warning-subtle); color: var(--warning-text); }
+.modal-confirm-icon.success{ background: var(--success-subtle); color: var(--success-text); }
+.modal-confirm-icon.info   { background: var(--info-subtle);    color: var(--info-text);    }
+
+.modal-confirm-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.modal-confirm-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  margin-bottom: var(--sp-2);
+}
+
+.modal-confirm-message {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: var(--leading-normal);
+  max-width: 320px;
+}
+
+.modal-confirm .modal-footer {
+  justify-content: center;
+}
+
+/* ── Sheet variant (slide up from bottom on mobile) ─────────── */
+@media (max-width: 480px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-panel {
+    max-width: 100%;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    max-height: 90vh;
+    animation: sheet-in var(--dur-default) var(--ease-spring) both;
+  }
+
+  .modal-panel.closing {
+    animation: sheet-out 180ms var(--ease-in-out) both;
+  }
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); opacity: 0.8; }
+  to   { transform: translateY(0);    opacity: 1;   }
+}
+
+@keyframes sheet-out {
+  from { transform: translateY(0);    opacity: 1;  }
+  to   { transform: translateY(100%); opacity: 0;  }
+}

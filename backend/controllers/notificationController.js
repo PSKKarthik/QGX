@@ -1,5 +1,8 @@
 const Notification = require('../models/Notification');
+const logger = require('../config/logger');
 const User = require('../models/User');
+const { emitToUser } = require('../socket');
+const { sendPushToUser } = require('../services/pushService');
 
 /**
  * Helper function to create a notification
@@ -8,9 +11,26 @@ const User = require('../models/User');
 const createNotification = async (data) => {
   try {
     const notification = await Notification.createNotification(data);
+    // Emit real-time notification via socket.io
+    if (data.recipient) {
+      emitToUser(String(data.recipient), 'notification', {
+        _id: notification._id,
+        type: notification.type,
+        title: notification.title,
+        message: notification.message,
+        createdAt: notification.createdAt,
+        isRead: false,
+      });
+      // Also send browser push notification
+      sendPushToUser(data.recipient, {
+        title: notification.title,
+        body: notification.message,
+        url: (notification.metadata && notification.metadata.link) || '/',
+      }).catch(err => logger.error('Push notification error:', err));
+    }
     return notification;
   } catch (error) {
-    console.error('Error creating notification:', error);
+    logger.error('Error creating notification:', error);
     throw error;
   }
 };
@@ -54,7 +74,7 @@ const getMyNotifications = async (req, res) => {
       total: notifications.length
     });
   } catch (error) {
-    console.error('Error fetching notifications:', error);
+    logger.error('Error fetching notifications:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to fetch notifications',
@@ -82,7 +102,7 @@ const getUnreadCount = async (req, res) => {
       unreadCount
     });
   } catch (error) {
-    console.error('Error fetching unread count:', error);
+    logger.error('Error fetching unread count:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to fetch unread count',
@@ -121,7 +141,7 @@ const markAsRead = async (req, res) => {
       data: notification
     });
   } catch (error) {
-    console.error('Error marking notification as read:', error);
+    logger.error('Error marking notification as read:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to mark notification as read',
@@ -155,7 +175,7 @@ const markAllAsRead = async (req, res) => {
       modifiedCount: result.modifiedCount
     });
   } catch (error) {
-    console.error('Error marking all notifications as read:', error);
+    logger.error('Error marking all notifications as read:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to mark all notifications as read',
@@ -193,7 +213,7 @@ const deleteNotification = async (req, res) => {
       message: 'Notification deleted'
     });
   } catch (error) {
-    console.error('Error deleting notification:', error);
+    logger.error('Error deleting notification:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to delete notification',
@@ -226,7 +246,7 @@ const clearAllNotifications = async (req, res) => {
       modifiedCount: result.modifiedCount
     });
   } catch (error) {
-    console.error('Error clearing notifications:', error);
+    logger.error('Error clearing notifications:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to clear notifications',
@@ -265,7 +285,7 @@ const markActionTaken = async (req, res) => {
       data: notification
     });
   } catch (error) {
-    console.error('Error marking action taken:', error);
+    logger.error('Error marking action taken:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to mark action taken',

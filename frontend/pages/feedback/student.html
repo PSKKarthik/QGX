@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Class Feedback — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <link rel="stylesheet" href="../../css/components/form.css">
+  <style>
+    /* ── hero card ────────────────────────────────────────── */
+    .feedback-shell {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, 520px) 1fr;
+      gap: var(--sp-6);
+    }
+    .feedback-main { grid-column: 2; }
+
+    /* ── step indicator ───────────────────────────────────── */
+    .step-bar {
+      display: flex; align-items: center; gap: 0;
+      margin-bottom: var(--sp-7);
+    }
+    .step-node {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--text-xs); font-weight: var(--weight-semibold);
+      color: var(--text-tertiary); background: var(--bg-surface);
+      transition: background var(--dur-normal), border-color var(--dur-normal), color var(--dur-normal);
+    }
+    .step-node.active { border-color: var(--accent); background: var(--accent); color: white; }
+    .step-node.done   { border-color: var(--success); background: var(--success); color: white; }
+    .step-node.done::after {
+      content: ''; display: block; width: 10px; height: 6px;
+      border-left: 2px solid white; border-bottom: 2px solid white;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+    .step-connector { flex: 1; height: 2px; background: var(--border-subtle); transition: background var(--dur-normal); }
+    .step-connector.done { background: var(--success); }
+    .step-label { font-size: 10px; color: var(--text-tertiary); white-space: nowrap; }
+
+    /* ── step panels ──────────────────────────────────────── */
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+
+    /* ── class selector ───────────────────────────────────── */
+    .class-card {
+      padding: var(--sp-4) var(--sp-5);
+      background: var(--bg-surface); border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-default); cursor: pointer;
+      display: flex; align-items: center; gap: var(--sp-3);
+      transition: border-color var(--dur-fast), background var(--dur-fast);
+    }
+    .class-card:hover { border-color: var(--accent-border); background: var(--bg-overlay); }
+    .class-card.selected { border-color: var(--accent); background: var(--bg-overlay); }
+    .class-icon {
+      width: 40px; height: 40px; border-radius: var(--radius-default);
+      background: var(--accent-subtle); border: 1px solid var(--accent-border);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      color: var(--accent-text);
+    }
+    .class-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; }
+    .class-info h4 { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-primary); }
+    .class-info p  { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 2px; }
+    .class-check {
+      margin-left: auto; width: 20px; height: 20px; border-radius: 50%;
+      background: transparent; border: 2px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      color: white; transition: background var(--dur-fast), border-color var(--dur-fast);
+    }
+    .class-card.selected .class-check { background: var(--accent); border-color: var(--accent); }
+    .class-card.selected .class-check::after {
+      content: ''; display: block; width: 8px; height: 5px;
+      border-left: 2px solid white; border-bottom: 2px solid white;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+
+    /* ── star rating ──────────────────────────────────────── */
+    .star-row {
+      display: flex; gap: 8px; justify-content: center; margin: var(--sp-5) 0;
+    }
+    .star-btn {
+      background: transparent; border: none; cursor: pointer; padding: 4px;
+      color: var(--bg-overlay); transition: color var(--dur-fast) var(--ease-out), transform 150ms var(--ease-spring);
+    }
+    .star-btn svg { width: 36px; height: 36px; }
+    .star-btn:hover,
+    .star-btn.lit,
+    .star-btn.hover-lit { color: #F59E0B; }
+    .star-btn:hover { transform: scale(1.2); }
+    .star-btn:active { transform: scale(0.9); }
+    .star-label { text-align: center; font-size: var(--text-sm); color: var(--text-tertiary); min-height: 20px; transition: color var(--dur-fast); }
+
+    /* ── aspect ratings ───────────────────────────────────── */
+    .aspects-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4);
+      margin-bottom: var(--sp-5);
+    }
+    .aspect-row { display: flex; flex-direction: column; gap: 6px; }
+    .aspect-label { font-size: var(--text-sm); color: var(--text-secondary); font-weight: var(--weight-medium); }
+    .aspect-stars { display: flex; gap: 4px; }
+    .aspect-star {
+      background: transparent; border: none; cursor: pointer;
+      color: var(--bg-overlay); transition: color var(--dur-fast);
+    }
+    .aspect-star svg { width: 18px; height: 18px; }
+    .aspect-star.lit { color: #F59E0B; }
+
+    /* ── char counter ─────────────────────────────────────── */
+    .textarea-wrap { position: relative; }
+    .char-counter {
+      position: absolute; bottom: 10px; right: 12px;
+      font-size: 11px; color: var(--text-tertiary); pointer-events: none;
+    }
+    .char-counter.warn { color: var(--warning-text); }
+    .char-counter.over { color: var(--error-text); }
+
+    /* ── previous feedback ────────────────────────────────── */
+    .prev-feedback-card {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-default); padding: var(--sp-5);
+      margin-top: var(--sp-5);
+    }
+    .prev-stars { display: flex; gap: 3px; margin-bottom: var(--sp-2); }
+    .prev-star { color: #F59E0B; }
+    .prev-comment { font-size: var(--text-sm); color: var(--text-secondary); font-style: italic; }
+    .prev-date { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 8px; }
+
+    /* ── success state ────────────────────────────────────── */
+    .success-state {
+      text-align: center; padding: var(--sp-12) var(--sp-4);
+      display: flex; flex-direction: column; align-items: center; gap: var(--sp-4);
+    }
+    .success-icon {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: var(--success-subtle); border: 2px solid var(--success);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--success-text); font-size: 32px;
+      animation: badge-pop 0.4s var(--ease-spring);
+    }
+    @keyframes badge-pop { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
+    </div>
+    <nav class="sidebar-nav" role="navigation">
+      <div class="nav-section-label">Main</div>
+      <a href="../dashboard/student.html" class="nav-item"><span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-item-label">Dashboard</span></a>
+      <a href="../courses/enrolled.html" class="nav-item"><span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span class="nav-item-label">Courses</span></a>
+      <a href="../timetable/student.html" class="nav-item"><span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span class="nav-item-label">Timetable</span></a>
+      <a href="student.html" class="nav-item active"><span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="nav-item-label">Feedback</span></a>
+      <div class="nav-section-label">Account</div>
+      <a href="../profile/index.html" class="nav-item"><span class="nav-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-item-label">Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <a class="sidebar-user" href="../profile/index.html">
+        <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">…</div>
+          <div class="sidebar-user-role">Student</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" role="presentation"></div>
+
+  <div class="main-area" id="main-area">
+    <header class="topbar" role="banner">
+      <button class="sidebar-toggle icon-btn" aria-label="Toggle sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">Class Feedback</span>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="logout-btn" aria-label="Sign out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content" role="main">
+      <div class="content-container">
+        <div class="feedback-shell">
+          <div class="feedback-main">
+            <h1 style="font-size:var(--text-lg);font-weight:var(--weight-semibold);margin-bottom:var(--sp-2)">Share Your Feedback</h1>
+            <p style="font-size:var(--text-sm);color:var(--text-tertiary);margin-bottom:var(--sp-6)">Your feedback helps teachers improve. It's anonymous to admin reviews.</p>
+
+            <!-- Step bar -->
+            <div class="step-bar" id="step-bar">
+              <div class="step-node active" id="step-1-node">1</div>
+              <div class="step-connector" id="conn-1"></div>
+              <div class="step-node" id="step-2-node">2</div>
+              <div class="step-connector" id="conn-2"></div>
+              <div class="step-node" id="step-3-node">3</div>
+            </div>
+
+            <!-- Step 1: Select class -->
+            <div class="step-panel active" id="step-1">
+              <h3 style="font-size:var(--text-base);font-weight:var(--weight-semibold);margin-bottom:var(--sp-4)">Select a class</h3>
+              <div style="display:flex;flex-direction:column;gap:var(--sp-3)" id="class-list">
+                <div style="color:var(--text-tertiary);font-size:var(--text-sm);text-align:center;padding:var(--sp-8)">Loading classes…</div>
+              </div>
+              <div style="margin-top:var(--sp-5);text-align:right">
+                <button class="btn btn-primary" id="step1-next" disabled>Next</button>
+              </div>
+            </div>
+
+            <!-- Step 2: Rating -->
+            <div class="step-panel" id="step-2">
+              <h3 style="font-size:var(--text-base);font-weight:var(--weight-semibold);margin-bottom:var(--sp-2);text-align:center" id="selected-class-name">Rating</h3>
+              <p style="text-align:center;font-size:var(--text-sm);color:var(--text-tertiary);margin-bottom:var(--sp-2)">Overall experience</p>
+              <!-- Star selector -->
+              <div class="star-row" id="star-row">
+                ${[1,2,3,4,5].map(n => `<button class="star-btn" data-val="${n}" aria-label="${n} star${n>1?'s':''}">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>`).join('')}
+              </div>
+              <div class="star-label" id="star-label">Click a star to rate</div>
+
+              <!-- Aspect ratings -->
+              <div class="aspects-grid" style="margin-top:var(--sp-6)">
+                ${[['explanation','Explanation'],['content','Content quality'],['pace','Pace'],['examples','Examples']].map(([k, label]) => `
+                <div class="aspect-row">
+                  <span class="aspect-label">${label}</span>
+                  <div class="aspect-stars" data-aspect="${k}">
+                    ${[1,2,3,4,5].map(n => `<button class="aspect-star" data-val="${n}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`).join('')}
+                  </div>
+                </div>`).join('')}
+              </div>
+
+              <div style="display:flex;justify-content:space-between;margin-top:var(--sp-5)">
+                <button class="btn btn-ghost" id="step2-back">Back</button>
+                <button class="btn btn-primary" id="step2-next" disabled>Next</button>
+              </div>
+            </div>
+
+            <!-- Step 3: Comment -->
+            <div class="step-panel" id="step-3">
+              <h3 style="font-size:var(--text-base);font-weight:var(--weight-semibold);margin-bottom:var(--sp-4)">Write a comment <span style="font-size:var(--text-xs);color:var(--text-tertiary);font-weight:var(--weight-normal)">(optional)</span></h3>
+              <div class="textarea-wrap">
+                <textarea class="form-textarea" id="comment-input" placeholder="Share what went well, what could be improved, or any other thoughts…" style="min-height:140px;padding-bottom:28px" maxlength="1000"></textarea>
+                <span class="char-counter" id="char-counter">0 / 1000</span>
+              </div>
+              <p style="font-size:var(--text-xs);color:var(--text-tertiary);margin-top:var(--sp-2)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:3px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Feedback shown to teachers without your name
+              </p>
+              <div style="display:flex;justify-content:space-between;margin-top:var(--sp-5)">
+                <button class="btn btn-ghost" id="step3-back">Back</button>
+                <button class="btn btn-primary" id="submit-btn">Submit Feedback</button>
+              </div>
+            </div>
+
+            <!-- Step 4: success -->
+            <div class="step-panel" id="step-4">
+              <div class="success-state">
+                <div class="success-icon">✓</div>
+                <h3 style="font-size:var(--text-lg);font-weight:var(--weight-semibold)">Thank you!</h3>
+                <p style="font-size:var(--text-sm);color:var(--text-tertiary);max-width:280px">Your feedback has been submitted. It helps us continuously improve the learning experience.</p>
+                <button class="btn btn-primary" onclick="location.reload()">Submit another</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+requireAuth('student');
+const user = getUser();
+document.getElementById('sidebar-avatar').textContent = initials(user?.fullName || user?.name || '?');
+document.getElementById('sidebar-name').textContent   = user?.fullName || user?.name || 'Student';
+initSidebar();
+document.getElementById('logout-btn').addEventListener('click', () => {
+  confirmDialog({ title: 'Sign Out', message: 'Are you sure?', type: 'warning', confirmLabel: 'Sign out', onConfirm: logout });
+});
+
+// ── State ─────────────────────────────────────────────────────
+let selectedEntry = null;
+let overallRating = 0;
+const aspectRatings = { explanation: 0, content: 0, pace: 0, examples: 0 };
+const STAR_LABELS = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+
+// ── Step navigation ──────────────────────────────────────────
+function goStep(n) {
+  document.querySelectorAll('.step-panel').forEach((p, i) => p.classList.toggle('active', i + 1 === n));
+  [1,2,3].forEach(i => {
+    document.getElementById(`step-${i}-node`).classList.toggle('done', i < n);
+    document.getElementById(`step-${i}-node`).classList.toggle('active', i === n);
+    if (i < 3) document.getElementById(`conn-${i}`).classList.toggle('done', i < n);
+  });
+}
+
+// ── Step 1: Load classes ──────────────────────────────────────
+async function loadClasses() {
+  try {
+    const data = await apiCall(`/timetable/student/${user._id || user.id}`);
+    const entries = Array.isArray(data) ? data : (data?.entries || data?.timetable || []);
+    if (!entries.length) {
+      document.getElementById('class-list').innerHTML = `<div style="text-align:center;color:var(--text-tertiary);font-size:var(--text-sm);padding:var(--sp-8)">No classes found. Attend a class first.</div>`;
+      return;
+    }
+    document.getElementById('class-list').innerHTML = entries.slice(0, 10).map(e => `
+      <div class="class-card" data-id="${e._id}">
+        <div class="class-icon"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+        <div class="class-info">
+          <h4>${escapeHtml(e.subject || e.title || 'Class')}</h4>
+          <p>${escapeHtml(e.teacher?.name || 'Teacher')} · ${e.date ? formatDate(e.date) : e.day || ''}</p>
+        </div>
+        <div class="class-check"></div>
+      </div>`).join('');
+
+    document.querySelectorAll('.class-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.class-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedEntry = card.dataset.id;
+        document.getElementById('step1-next').disabled = false;
+      });
+    });
+  } catch (err) {
+    document.getElementById('class-list').innerHTML = `<div style="color:var(--error-text);text-align:center;padding:var(--sp-5);font-size:var(--text-sm)">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+document.getElementById('step1-next').addEventListener('click', async () => {
+  // Check if already submitted
+  try {
+    const prev = await apiCall(`/feedback/my/${selectedEntry}`);
+    if (prev?.submitted || prev?.rating) {
+      const className = document.querySelector('.class-card.selected h4')?.textContent || 'this class';
+      document.getElementById('class-list').innerHTML += `<div class="prev-feedback-card anim-page-in">
+        <p style="font-size:var(--text-xs);color:var(--text-tertiary);margin-bottom:4px">Your previous feedback for ${escapeHtml(className)}</p>
+        <div class="prev-stars">${Array(prev.rating).fill('<span class="prev-star">★</span>').join('')}${Array(5-prev.rating).fill('<span style="color:var(--bg-overlay)">★</span>').join('')}</div>
+        ${prev.comment ? `<div class="prev-comment">"${escapeHtml(prev.comment)}"</div>` : ''}
+        <div class="prev-date">Submitted ${formatDate(prev.createdAt)}</div>
+      </div>`;
+      toast('You already submitted feedback for this class', 'info');
+      return;
+    }
+  } catch { /* not submitted or API unsupported */ }
+
+  const name = document.querySelector('.class-card.selected h4')?.textContent || 'Class';
+  document.getElementById('selected-class-name').textContent = name;
+  goStep(2);
+});
+
+// ── Step 2: Stars ─────────────────────────────────────────────
+const starRow = document.getElementById('star-row');
+const starLabel = document.getElementById('star-label');
+
+starRow.addEventListener('mouseover', e => {
+  const btn = e.target.closest('.star-btn');
+  if (!btn) return;
+  const v = +btn.dataset.val;
+  starRow.querySelectorAll('.star-btn').forEach((b, i) => b.classList.toggle('hover-lit', i < v));
+  starLabel.textContent = STAR_LABELS[v];
+});
+starRow.addEventListener('mouseout', () => {
+  starRow.querySelectorAll('.star-btn').forEach(b => b.classList.remove('hover-lit'));
+  starLabel.textContent = overallRating ? STAR_LABELS[overallRating] : 'Click a star to rate';
+});
+starRow.addEventListener('click', e => {
+  const btn = e.target.closest('.star-btn');
+  if (!btn) return;
+  overallRating = +btn.dataset.val;
+  starRow.querySelectorAll('.star-btn').forEach((b, i) => b.classList.toggle('lit', i < overallRating));
+  starLabel.textContent = STAR_LABELS[overallRating];
+  document.getElementById('step2-next').disabled = false;
+});
+
+// Aspect stars
+document.querySelectorAll('.aspect-stars').forEach(group => {
+  const aspect = group.dataset.aspect;
+  group.addEventListener('click', e => {
+    const btn = e.target.closest('.aspect-star');
+    if (!btn) return;
+    const v = +btn.dataset.val;
+    aspectRatings[aspect] = v;
+    group.querySelectorAll('.aspect-star').forEach((b, i) => b.classList.toggle('lit', i < v));
+  });
+  group.addEventListener('mouseover', e => {
+    const btn = e.target.closest('.aspect-star');
+    if (!btn) return;
+    const v = +btn.dataset.val;
+    group.querySelectorAll('.aspect-star').forEach((b, i) => b.style.color = i < v ? '#F59E0B' : '');
+  });
+  group.addEventListener('mouseout', () => {
+    group.querySelectorAll('.aspect-star').forEach((b, i) => b.style.color = '');
+  });
+});
+
+document.getElementById('step2-back').addEventListener('click', () => goStep(1));
+document.getElementById('step2-next').addEventListener('click', () => goStep(3));
+
+// ── Step 3: Comment ───────────────────────────────────────────
+const commentInput = document.getElementById('comment-input');
+const charCounter  = document.getElementById('char-counter');
+commentInput.addEventListener('input', function() {
+  const len = this.value.length;
+  charCounter.textContent = `${len} / 1000`;
+  charCounter.className = 'char-counter' + (len > 900 ? ' warn' : '') + (len >= 1000 ? ' over' : '');
+});
+
+document.getElementById('step3-back').addEventListener('click', () => goStep(2));
+
+document.getElementById('submit-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+  try {
+    await apiCall('/feedback/submit', 'POST', {
+      entryId: selectedEntry,
+      rating: overallRating,
+      comment: commentInput.value.trim() || undefined,
+      aspects: Object.fromEntries(Object.entries(aspectRatings).filter(([,v]) => v > 0)),
+    });
+    goStep(4);
+    document.getElementById('step-1-node').classList.remove('active');
+    document.getElementById('step-2-node').classList.remove('active');
+    document.getElementById('step-3-node').classList.add('done');
+  } catch (err) {
+    toast(err.message, 'error');
+    btn.disabled = false; btn.textContent = 'Submit Feedback';
+  }
+});
+
+loadClasses();
+</script>
+</body>
+</html>

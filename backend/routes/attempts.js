@@ -11,10 +11,16 @@ const {
   logFullscreenExit,
   submitTest,
   reviewTest,
-  getMyAttempts
+  getMyAttempts,
+  getAllMyAttempts,
+  uploadWebcamPhoto,
+  downloadCertificate
 } = require('../controllers/attemptController');
 
 // ==================== STUDENT ROUTES ====================
+
+// Get all my attempts across all tests
+router.get('/my-attempts', authGuard, roleGuard('student'), getAllMyAttempts);
 
 // Start test attempt
 router.post('/tests/:testId/start', authGuard, roleGuard('student'), startAttempt);
@@ -32,11 +38,17 @@ router.post('/:attemptId/ghost-answer', authGuard, roleGuard('student'), submitG
 router.post('/:attemptId/log-tab-switch', authGuard, roleGuard('student'), logTabSwitch);
 router.post('/:attemptId/log-fullscreen-exit', authGuard, roleGuard('student'), logFullscreenExit);
 
+// Upload webcam photo
+router.post('/:attemptId/webcam-photo', authGuard, roleGuard('student'), uploadWebcamPhoto);
+
 // Submit test (finalize)
 router.post('/:attemptId/submit', authGuard, roleGuard('student'), submitTest);
 
 // Review test results
 router.get('/:attemptId/review', authGuard, roleGuard('student'), reviewTest);
+
+// Download completion certificate (passing attempts only)
+router.get('/:attemptId/certificate', authGuard, roleGuard('student'), downloadCertificate);
 
 // Get all my attempts for a test
 router.get('/tests/:testId/my-attempts', authGuard, roleGuard('student'), getMyAttempts);

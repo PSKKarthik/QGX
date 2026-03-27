@@ -1,4 +1,5 @@
 const Test = require('../models/Test');
+const logger = require('../config/logger');
 const Question = require('../models/Question');
 const Attempt = require('../models/Attempt');
 const User = require('../models/User');
@@ -88,7 +89,51 @@ exports.createTest = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Create test error:', error);
+    logger.error('Create test error:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// ===================== GET ALL TESTS (ADMIN) =====================
+exports.getAllTestsAdmin = async (req, res) => {
+  try {
+    const { status, search, page = 1, limit = 20 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    const query = { isDeleted: false };
+    if (status && status !== 'all') query.status = status;
+    if (search) {
+      query.$or = [
+        { testName: { $regex: search, $options: 'i' } },
+        { testId: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const [tests, total] = await Promise.all([
+      Test.find(query)
+        .populate('courseId', 'courseName courseCode')
+        .populate('teacherId', 'name fullName email')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit))
+        .lean(),
+      Test.countDocuments(query)
+    ]);
+
+    const enrichedTests = tests.map(t => ({
+      ...t,
+      questionCount: t.questions ? t.questions.length : 0,
+      totalAttempts: t.stats?.totalAttempts || 0
+    }));
+
+    res.json({
+      tests: enrichedTests,
+      total,
+      page: parseInt(page),
+      totalPages: Math.ceil(total / parseInt(limit))
+    });
+  } catch (error) {
+    logger.error('Get all tests admin error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -117,10 +162,17 @@ exports.getTeacherTests = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    res.json({ tests });
+    // Add computed fields that frontend expects
+    const enrichedTests = tests.map(t => ({
+      ...t,
+      questionCount: t.questions ? t.questions.length : 0,
+      totalAttempts: t.stats?.totalAttempts || 0
+    }));
+
+    res.json({ tests: enrichedTests });
 
   } catch (error) {
-    console.error('Get teacher tests error:', error);
+    logger.error('Get teacher tests error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -143,26 +195,31 @@ exports.getTestById = async (req, res) => {
       query.testId = id;
     }
 
-    const test = await Test.findOne(query)
+    // First get the Mongoose document (NOT lean) so methods work
+    const testDoc = await Test.findOne(query)
       .populate('courseId', 'courseName courseCode')
-      .populate('questions')
-      .lean();
+      .populate('questions');
 
-    if (!test) {
+    if (!testDoc) {
       return res.status(404).json({ message: 'Test not found' });
     }
 
     // Authorization check
-    if (userRole === 'teacher' && test.teacherId.toString() !== userId.toString()) {
+    if (userRole === 'teacher' && testDoc.teacherId.toString() !== userId.toString()) {
       return res.status(403).json({ message: 'Not authorized to view this test' });
     }
+
+    // Convert to plain object for response
+    const test = testDoc.toObject();
+    // Add computed fields
+    test.questionCount = test.questions ? test.questions.length : 0;
 
     // For students, check visibility and hide sensitive info
     if (userRole === 'student') {
       const student = await User.findById(userId);
       
-      // Check if student can access
-      if (!test.canStudentAccess || !test.canStudentAccess(student.qgxId, student.batch)) {
+      // Check if student can access using the Mongoose model method
+      if (!testDoc.canStudentAccess(student.qgxId, student.batch)) {
         return res.status(403).json({ message: 'Test not available to you' });
       }
 
@@ -183,7 +240,7 @@ exports.getTestById = async (req, res) => {
     res.json({ test });
 
   } catch (error) {
-    console.error('Get test error:', error);
+    logger.error('Get test error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -222,7 +279,7 @@ exports.updateTest = async (req, res) => {
     const allowedUpdates = [
       'testName', 'description', 'duration', 'totalMarks', 'difficulty',
       'maxAttempts', 'xpSettings', 'antiCheat', 'negativeMarking',
-      'revealAnswers', 'revealExplanations', 'visibility'
+      'revealAnswers', 'revealExplanations', 'visibility', 'status'
     ];
 
     allowedUpdates.forEach(field => {
@@ -239,7 +296,7 @@ exports.updateTest = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Update test error:', error);
+    logger.error('Update test error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -274,7 +331,7 @@ exports.deleteTest = async (req, res) => {
     res.json({ message: 'Test deleted successfully' });
 
   } catch (error) {
-    console.error('Delete test error:', error);
+    logger.error('Delete test error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -299,6 +356,19 @@ exports.activateTest = async (req, res) => {
     const test = await Test.findOne(query);
 
     if (!test) {
+      // Try to find the test without teacherId filter to see if it exists
+      const anyTest = await Test.findOne({ 
+        $or: mongoose.Types.ObjectId.isValid(id) && id.length === 24 
+          ? [{ _id: id }, { testId: id }] 
+          : [{ testId: id }]
+      });
+      
+      if (anyTest) {
+        return res.status(403).json({ 
+          message: 'Access denied. You can only activate tests that you created.' 
+        });
+      }
+      
       return res.status(404).json({ message: 'Test not found' });
     }
 
@@ -309,10 +379,23 @@ exports.activateTest = async (req, res) => {
       });
     }
 
-    // Validation: Must have visibility settings
-    if (!test.visibility.batch && test.visibility.taggedIds.length === 0) {
+    // Validation: Must have visibility settings based on scope
+    if (!test.visibility || !test.visibility.scope) {
       return res.status(400).json({ 
-        message: 'Please set visibility (batch or tagged students)' 
+        message: 'Please set visibility scope' 
+      });
+    }
+
+    // Check scope-specific requirements
+    if (test.visibility.scope === 'batch' && !test.visibility.batch) {
+      return res.status(400).json({ 
+        message: 'Please set batch for batch visibility' 
+      });
+    }
+
+    if (test.visibility.scope === 'individual' && (!test.visibility.taggedIds || test.visibility.taggedIds.length === 0)) {
+      return res.status(400).json({ 
+        message: 'Please tag at least one student for individual visibility' 
       });
     }
 
@@ -321,7 +404,17 @@ exports.activateTest = async (req, res) => {
     test.availableTill = availableTill ? new Date(availableTill) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // Default 7 days
 
     test.status = 'active';
-    await test.save();
+    
+    try {
+      await test.save();
+    } catch (saveError) {
+      logger.error('Failed to activate test:', saveError);
+      return res.status(500).json({ 
+        message: 'Failed to save test status', 
+        error: saveError.message,
+        validationErrors: saveError.errors
+      });
+    }
 
     res.json({
       message: 'Test activated successfully',
@@ -329,7 +422,7 @@ exports.activateTest = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Activate test error:', error);
+    logger.error('activateTest error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -356,14 +449,32 @@ exports.deactivateTest = async (req, res) => {
       return res.status(404).json({ message: 'Test not found' });
     }
 
+    const oldStatus = test.status;
     test.status = 'inactive';
-    await test.save();
+    
+    try {
+      await test.save();
+    } catch (saveError) {
+      logger.error('Failed to deactivate test:', saveError);
+      return res.status(500).json({ 
+        message: 'Failed to save test status', 
+        error: saveError.message,
+        validationErrors: saveError.errors
+      });
+    }
 
-    res.json({ message: 'Test deactivated successfully' });
+    res.json({ 
+      message: 'Test deactivated successfully',
+      test: test.toObject()
+    });
 
   } catch (error) {
-    console.error('Deactivate test error:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    logger.error('deactivateTest error:', error);
+    res.status(500).json({ 
+      message: 'Server error', 
+      error: error.message,
+      details: error.toString()
+    });
   }
 };
 
@@ -386,12 +497,29 @@ exports.getAvailableTests = async (req, res) => {
       availableFrom: { $lte: now },
       availableTill: { $gte: now },
       $or: [
-        { 'visibility.batch': student.batch },
-        { 'visibility.taggedIds': student.qgxId }
+        // Batch visibility
+        { 
+          'visibility.scope': 'batch',
+          'visibility.batch': student.batch 
+        },
+        // Individual visibility (tagged students)
+        { 
+          'visibility.scope': 'individual',
+          'visibility.taggedIds': student.qgxId 
+        },
+        // Course visibility (all course students)
+        { 
+          'visibility.scope': 'course',
+          'visibility.courseStudents': true 
+        },
+        // Open visibility (anyone can access)
+        {
+          'visibility.scope': 'open'
+        }
       ]
     })
       .populate('courseId', 'courseName courseCode')
-      .select('-questions -ghostQuestions') // Don't send questions yet
+      .select('-ghostQuestions') // Keep questions for counting, strip ghostQuestions
       .lean();
 
     // Check which tests student has already attempted
@@ -401,13 +529,16 @@ exports.getAvailableTests = async (req, res) => {
       testId: { $in: testIds }
     }).select('testId attemptNumber submittedAt totalScore');
 
-    // Map attempts to tests
+    // Map attempts to tests, add questionCount, strip questions array
     const testsWithAttempts = tests.map(test => {
       const studentAttempts = attempts.filter(a => a.testId.toString() === test._id.toString());
+      const questionCount = test.questions ? test.questions.length : 0;
+      const { questions, ...testWithoutQuestions } = test;
       return {
-        ...test,
+        ...testWithoutQuestions,
+        questionCount,
         attemptsTaken: studentAttempts.length,
-        canAttempt: studentAttempts.length < test.maxAttempts,
+        canAttempt: studentAttempts.length < (test.maxAttempts || 1),
         lastAttempt: studentAttempts.length > 0 ? 
           studentAttempts.sort((a, b) => b.submittedAt - a.submittedAt)[0] : null
       };
@@ -416,7 +547,7 @@ exports.getAvailableTests = async (req, res) => {
     res.json({ tests: testsWithAttempts });
 
   } catch (error) {
-    console.error('Get available tests error:', error);
+    logger.error('Get available tests error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -425,13 +556,16 @@ exports.getAvailableTests = async (req, res) => {
 exports.checkTestCode = async (req, res) => {
   try {
     const { testCode } = req.body;
+    const studentId = req.user.id;
+    const student = await User.findById(studentId);
+    if (!student) return res.status(404).json({ message: 'Student not found' });
 
     const test = await Test.findOne({ 
       testId: testCode.toUpperCase(),
       status: 'active',
       isDeleted: false 
     })
-      .select('testId testName duration totalMarks xpSettings availableFrom availableTill')
+      .select('testId testName duration totalMarks xpSettings availableFrom availableTill visibility')
       .lean();
 
     if (!test) {
@@ -443,13 +577,35 @@ exports.checkTestCode = async (req, res) => {
       return res.status(400).json({ message: 'Test is not available at this time' });
     }
 
+    // Check if student has access based on visibility
+    let hasAccess = false;
+    
+    if (test.visibility.scope === 'batch') {
+      hasAccess = test.visibility.batch === student.batch;
+    } else if (test.visibility.scope === 'individual') {
+      hasAccess = test.visibility.taggedIds?.includes(student.qgxId);
+    } else if (test.visibility.scope === 'course') {
+      hasAccess = test.visibility.courseStudents === true;
+    } else if (test.visibility.scope === 'open') {
+      hasAccess = true;
+    }
+
+    if (!hasAccess) {
+      return res.status(403).json({ 
+        message: 'You do not have access to this test. Please contact your teacher.' 
+      });
+    }
+
+    // Remove visibility from response
+    delete test.visibility;
+
     res.json({ 
       message: 'Test found',
       test 
     });
 
   } catch (error) {
-    console.error('Check test code error:', error);
+    logger.error('checkTestCode error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -520,7 +676,90 @@ exports.getTestStats = async (req, res) => {
     res.json({ stats });
 
   } catch (error) {
-    console.error('Get test stats error:', error);
+    logger.error('Get test stats error:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// ===================== GET ACTIVE STUDENTS =====================
+exports.getActiveStudents = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const teacherId = req.user.id;
+
+    // Build query - check if id is a valid ObjectId
+    const mongoose = require('mongoose');
+    let query = { teacherId, isDeleted: false };
+    
+    if (mongoose.Types.ObjectId.isValid(id) && id.length === 24) {
+      query.$or = [{ _id: id }, { testId: id }];
+    } else {
+      query.testId = id;
+    }
+
+    const test = await Test.findOne(query);
+
+    if (!test) {
+      return res.status(404).json({ message: 'Test not found' });
+    }
+
+    // Get all active attempts (not submitted yet)
+    const activeAttempts = await Attempt.find({
+      testId: test._id,
+      submittedAt: { $exists: false },
+      status: 'in-progress'
+    })
+      .populate('studentId', 'fullName qgxId email profilePic')
+      .sort({ startTime: -1 })
+      .lean();
+
+    // Calculate time remaining and progress for each attempt
+    const activeStudents = activeAttempts.map(attempt => {
+      const startTime = new Date(attempt.startTime);
+      const currentTime = new Date();
+      const elapsedMinutes = Math.floor((currentTime - startTime) / (1000 * 60));
+      const timeRemaining = Math.max(test.duration - elapsedMinutes, 0);
+      
+      const answeredQuestions = attempt.answers ? attempt.answers.length : 0;
+      const totalQuestions = test.questionCount || 0;
+      const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
+
+      return {
+        attemptId: attempt._id,
+        student: {
+          id: attempt.studentId._id,
+          name: attempt.studentId.fullName,
+          qgxId: attempt.studentId.qgxId,
+          email: attempt.studentId.email,
+          profilePic: attempt.studentId.profilePic
+        },
+        startTime: attempt.startTime,
+        timeElapsed: elapsedMinutes,
+        timeRemaining,
+        progress,
+        answeredQuestions,
+        totalQuestions,
+        tabSwitches: attempt.tabSwitchCount || 0,
+        fullscreenExits: attempt.fullscreenExitCount || 0,
+        antiCheatScore: 100 - (attempt.cheatScore || 0),
+        cheatLevel: attempt.cheatLevel || 'none'
+      };
+    });
+
+    res.json({ 
+      test: {
+        id: test._id,
+        testId: test.testId,
+        title: test.testName,
+        duration: test.duration,
+        questionCount: test.questionCount
+      },
+      activeCount: activeStudents.length,
+      activeStudents 
+    });
+
+  } catch (error) {
+    logger.error('Get active students error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

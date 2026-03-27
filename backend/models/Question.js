@@ -3,8 +3,7 @@ const mongoose = require('mongoose');
 const questionSchema = new mongoose.Schema({
   questionId: {
     type: String,
-    required: true,
-    unique: true
+    required: true
   },
   testId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -29,18 +28,11 @@ const questionSchema = new mongoose.Schema({
     default: ''
   },
   
-  // MCQ/MSQ Options
-  options: {
-    A: String,
-    B: String,
-    C: String,
-    D: String,
-    E: String,
-    F: String
-  },
+  // MCQ/MSQ Options (stored as array for flexibility)
+  options: [String],
   
   // Correct Answers
-  correctAnswer: mongoose.Schema.Types.Mixed, // String for MCQ/TF, Array for MSQ, Array for blanks
+  correctAnswer: mongoose.Schema.Types.Mixed, // Number for MCQ index, Array of Numbers for MSQ indices, Boolean for TF, Array for blanks
   
   // Fill in the Blanks
   blanksAnswers: [{
@@ -59,6 +51,26 @@ const questionSchema = new mongoose.Schema({
       expectedOutput: String,
       isHidden: Boolean
     }]
+  },
+  
+  // Short/Long Answer Questions
+  sampleAnswer: {
+    type: String,
+    default: ''
+  },
+  maxLength: {
+    type: Number,
+    default: null // Character limit
+  },
+  
+  // Image Upload Questions
+  expectedAnswer: {
+    type: String,
+    default: ''
+  },
+  maxFileSize: {
+    type: Number,
+    default: 5 // MB
   },
   
   // Marks & Difficulty
@@ -134,14 +146,16 @@ const questionSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Indexes (questionId already indexed via unique: true)
+// Indexes
+questionSchema.index({ testId: 1, questionId: 1 }, { unique: true }); // Each test has unique question IDs
 questionSchema.index({ testId: 1, order: 1 });
 questionSchema.index({ type: 1 });
 
 // Method to check if answer is correct
 questionSchema.methods.checkAnswer = function(studentAnswer) {
   if (this.type === 'mcq' || this.type === 'tf') {
-    return studentAnswer === this.correctAnswer;
+    const isCorrect = studentAnswer === this.correctAnswer;
+    return { isCorrect, score: isCorrect ? this.marks : 0, requiresManualGrading: false };
   }
   
   if (this.type === 'msq') {

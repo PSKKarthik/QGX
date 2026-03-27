@@ -104,6 +104,10 @@ const assignmentSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  batch: {
+    type: String,
+    default: '',
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -117,5 +121,10 @@ const assignmentSchema = new mongoose.Schema({
     default: false,
   },
 });
+
+// Indexes for common query patterns
+assignmentSchema.index({ teacher: 1, isDeleted: 1, createdAt: -1 }); // teacher listing
+assignmentSchema.index({ course: 1, status: 1, isDeleted: 1 });       // student listing by course
+assignmentSchema.index({ institution: 1, batch: 1, isDeleted: 1 });   // admin / batch view
 
 module.exports = mongoose.model('Assignment', assignmentSchema);

@@ -1,8 +1,9 @@
 const Submission = require('../models/Submission');
+const logger = require('../config/logger');
 const Assignment = require('../models/Assignment');
 const User = require('../models/User');
 const { calculateXP } = require('./xpController');
-const { checkAndAwardBadges, awardTopOfClassBadge } = require('./badgeController');
+const { checkBadges } = require('./badgeController');
 
 // ===================== SUBMIT ASSIGNMENT =====================
 exports.submit = async (req, res) => {
@@ -89,7 +90,7 @@ exports.submit = async (req, res) => {
 
     res.status(201).json({ message: 'Assignment submitted!', submission });
   } catch (error) {
-    console.error('Submit Assignment Error:', error);
+    logger.error('Submit Assignment Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -114,7 +115,8 @@ exports.getSubmissions = async (req, res) => {
       .sort({ submittedAt: -1 })
       .skip(skip)
       .limit(limit)
-      .populate('student', 'fullName qgxId');
+      .populate('student', 'fullName qgxId')
+      .lean();
 
     res.json({
       submissions,
@@ -123,7 +125,7 @@ exports.getSubmissions = async (req, res) => {
       totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
-    console.error('Get Submissions Error:', error);
+    logger.error('Get Submissions Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -185,10 +187,8 @@ exports.gradeSubmission = async (req, res) => {
 
     await student.save();
 
-    // Check and award badges
-    await checkAndAwardBadges(submission.student);
-    // Check top-of-class badge (across all students)
-    await awardTopOfClassBadge();
+    // Check and award badges (non-blocking)
+    checkBadges(submission.student.toString()).catch(e => logger.error('Badge check error (submission):', e));
 
     submission.status = 'graded';
     submission.gradedAt = new Date();
@@ -201,7 +201,7 @@ exports.gradeSubmission = async (req, res) => {
       xpAwarded: xpBreakdown.total,
     });
   } catch (error) {
-    console.error('Grade Submission Error:', error);
+    logger.error('Grade Submission Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -231,7 +231,7 @@ exports.requestResubmission = async (req, res) => {
 
     res.json({ message: 'Resubmission requested.', submission });
   } catch (error) {
-    console.error('Request Resubmission Error:', error);
+    logger.error('Request Resubmission Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -252,7 +252,7 @@ exports.getStudentSubmission = async (req, res) => {
 
     res.json({ submission });
   } catch (error) {
-    console.error('Get Student Submission Error:', error);
+    logger.error('Get Student Submission Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -267,7 +267,7 @@ exports.getStudentSubmissions = async (req, res) => {
 
     res.json({ submissions });
   } catch (error) {
-    console.error('Get Student Submissions Error:', error);
+    logger.error('Get Student Submissions Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };

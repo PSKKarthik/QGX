@@ -1,0 +1,20 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QGX</title>
+</head>
+<body>
+<script src="/frontend/js/core.js"></script>
+<script>
+(function() {
+  if (!isLoggedIn()) { window.location.replace('/frontend/pages/auth/login.html'); return; }
+  var u = getUser();
+  if (u && u.role === 'teacher') window.location.replace('/frontend/pages/dashboard/teacher.html');
+  else if (u && u.role === 'admin')   window.location.replace('/frontend/pages/dashboard/admin.html');
+  else window.location.replace('/frontend/pages/dashboard/student.html');
+})();
+</script>
+</body>
+</html>

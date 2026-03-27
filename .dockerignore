@@ -1,0 +1,29 @@
+# Dependencies
+node_modules
+*/node_modules
+
+# Git
+.git
+.gitignore
+
+# Environment files (secrets must come from real env at runtime)
+.env
+backend/.env
+*.env
+
+# Test artifacts
+backend/coverage
+backend/tests
+jest.config.js
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode
+.idea

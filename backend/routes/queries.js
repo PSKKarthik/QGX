@@ -1,13 +1,20 @@
 const express = require('express');
 const router = express.Router();
+const { body } = require('express-validator');
 const { authGuard, roleGuard } = require('../middleware/auth');
+const validate = require('../middleware/validate');
 const qc = require('../controllers/queryController');
+
+const queryValidation = [
+  body('title').trim().notEmpty().withMessage('Title is required').isLength({ max: 300 }).withMessage('Title cannot exceed 300 characters'),
+  body('content').trim().notEmpty().withMessage('Content is required').isLength({ max: 10000 }).withMessage('Content cannot exceed 10000 characters'),
+];
 
 // All routes require auth
 router.use(authGuard);
 
 // ==================== QUERY ROUTES ====================
-router.post('/', qc.postQuery);
+router.post('/', queryValidation, validate, qc.postQuery);
 router.get('/public', qc.getPublicForums);
 router.get('/admin/posts', roleGuard('admin'), qc.getAdminForumPosts);
 router.get('/bookmarks', qc.getUserBookmarks);

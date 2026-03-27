@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const logger = require('../config/logger');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
@@ -6,13 +7,7 @@ const AdminSettings = require('../models/AdminSettings');
 const { generateQGXId } = require('../utils/idGenerator');
 const { sendEmail } = require('../config/mailer');
 const cache = require('../utils/cache');
-
-// Known institutions for trust score
-const KNOWN_INSTITUTIONS = [
-  'Aditya Engineering College (AEC)',
-  'Aditya College of Engineering & Technology (ACET)',
-  'SNS School',
-];
+const { getKnownInstitutions, isKnownInstitution } = require('../config/institutions');
 
 // Default rejection reasons
 const REJECTION_REASONS = [
@@ -25,18 +20,18 @@ const REJECTION_REASONS = [
 ];
 
 // Helper: write audit log
-async function writeAudit(action, targetUser, reason, details) {
+async function writeAudit(action, targetUser, reason, details, performedBy) {
   try {
     await AuditLog.create({
       action,
       targetUserId: targetUser?._id || targetUser?.id,
       targetQgxId: targetUser?.qgxId || 'N/A',
-      performedBy: 'skk',
+      performedBy: performedBy || process.env.ADMIN_USERNAME || 'admin',
       reason: reason || undefined,
       details: details || undefined,
     });
   } catch (err) {
-    console.error('Audit log write failed:', err.message);
+    logger.error('Audit log write failed:', err.message);
   }
 }
 
@@ -81,7 +76,7 @@ exports.verifyPin = async (req, res) => {
 
     res.json({ message: 'PIN verified.', pinToken });
   } catch (error) {
-    console.error('Verify PIN Error:', error);
+    logger.error('Verify PIN Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -111,7 +106,7 @@ exports.changePin = async (req, res) => {
 
     res.json({ message: 'PIN changed successfully.' });
   } catch (error) {
-    console.error('Change PIN Error:', error);
+    logger.error('Change PIN Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -124,7 +119,7 @@ exports.getPendingUsers = async (req, res) => {
       isEmailVerified: true,
       isApproved: false,
       isDeleted: { $ne: true },
-    }).select('-password -emailOtp -phoneOtp -resetPin').sort({ createdAt: -1 });
+    }).select('-password -emailOtp -phoneOtp -resetPin').sort({ createdAt: -1 }).limit(200);
 
     // Add trust score to each user
     const usersWithTrust = users.map(u => {
@@ -132,15 +127,15 @@ exports.getPendingUsers = async (req, res) => {
       let trustScore = 0;
       if (user.isEmailVerified) trustScore += 40;
       if (user.isPhoneVerified) trustScore += 40;
-      if (KNOWN_INSTITUTIONS.includes(user.institution)) trustScore += 20;
+      if (isKnownInstitution(user.institution)) trustScore += 20;
       user.trustScore = trustScore;
-      user.isKnownInstitution = KNOWN_INSTITUTIONS.includes(user.institution);
+      user.isKnownInstitution = isKnownInstitution(user.institution);
       return user;
     });
 
     res.json({ users: usersWithTrust, rejectionReasons: REJECTION_REASONS });
   } catch (error) {
-    console.error('Get Pending Error:', error);
+    logger.error('Get Pending Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -171,11 +166,11 @@ exports.authorizeUser = async (req, res) => {
        <p>Your account has been authorized by the admin.</p>
        <p>Your QGX ID: <strong style="font-size: 20px; color: #7c3aed;">${user.qgxId}</strong></p>
        <p>You can now login to the portal.</p>`
-    ).catch(err => console.error('Approve email failed:', err.message));
+    ).catch(err => logger.error('Approve email failed:', err.message));
 
     res.json({ message: `${user.qgxId} authorized!`, user });
   } catch (error) {
-    console.error('Authorize Error:', error);
+    logger.error('Authorize Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -202,11 +197,11 @@ exports.discardUser = async (req, res) => {
        <p>Unfortunately, your QGX registration was not approved.</p>
        <p><strong>Reason:</strong> ${reason || 'Not specified'}</p>
        <p>If you believe this is an error, please contact the admin.</p>`
-    ).catch(err => console.error('Reject email failed:', err.message));
+    ).catch(err => logger.error('Reject email failed:', err.message));
 
     res.json({ message: `${user.qgxId} discarded.` });
   } catch (error) {
-    console.error('Discard Error:', error);
+    logger.error('Discard Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -311,7 +306,7 @@ exports.getAllUsers = async (req, res) => {
       institutions,
     });
   } catch (error) {
-    console.error('Get All Users Error:', error);
+    logger.error('Get All Users Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -351,6 +346,7 @@ exports.createUser = async (req, res) => {
       isPhoneVerified: true,
       isApproved: true,
       status: 'active',
+      mustChangePassword: true,
     });
 
     await writeAudit('USER_CREATED', user, null, { adminOverride: true });
@@ -364,7 +360,7 @@ exports.createUser = async (req, res) => {
        <p>Your QGX ID: <strong style="font-size: 20px; color: #7c3aed;">${qgxId}</strong></p>
        <p>Your temporary password: <strong>${actualPassword}</strong></p>
        <p>Please login and change your password.</p>`
-    ).catch(err => console.error('Create user email failed:', err.message));
+    ).catch(err => logger.error('Create user email failed:', err.message));
 
     res.status(201).json({
       message: `User ${qgxId} created!`,
@@ -383,7 +379,7 @@ exports.createUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Create User Error:', error);
+    logger.error('Create User Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -399,7 +395,7 @@ exports.getUser = async (req, res) => {
     }
     res.json({ user });
   } catch (error) {
-    console.error('Get User Error:', error);
+    logger.error('Get User Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -443,7 +439,7 @@ exports.updateUser = async (req, res) => {
 
     res.json({ message: `${user.qgxId} updated.`, user });
   } catch (error) {
-    console.error('Update User Error:', error);
+    logger.error('Update User Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -469,7 +465,7 @@ exports.deleteUser = async (req, res) => {
 
     res.json({ message: `${user.qgxId} moved to bin.` });
   } catch (error) {
-    console.error('Delete User Error:', error);
+    logger.error('Delete User Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -499,11 +495,11 @@ exports.restoreUser = async (req, res) => {
       `<h2>Welcome back, ${user.fullName}!</h2>
        <p>Your QGX account has been restored by the admin.</p>
        <p>You can now login with your QGX ID: <strong>${user.qgxId}</strong></p>`
-    ).catch(err => console.error('Restore email failed:', err.message));
+    ).catch(err => logger.error('Restore email failed:', err.message));
 
     res.json({ message: `${user.qgxId} restored.`, user });
   } catch (error) {
-    console.error('Restore User Error:', error);
+    logger.error('Restore User Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -515,7 +511,7 @@ exports.permanentDelete = async (req, res) => {
     const { id } = req.params;
     const { confirmQgxId } = req.body;
 
-    const user = await User.findById(id);
+    const user = await User.findById(id).select('_id qgxId fullName email role');
     if (!user) {
       return res.status(404).json({ message: 'User not found.' });
     }
@@ -529,7 +525,7 @@ exports.permanentDelete = async (req, res) => {
 
     res.json({ message: `${user.qgxId} permanently deleted.` });
   } catch (error) {
-    console.error('Permanent Delete Error:', error);
+    logger.error('Permanent Delete Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -558,7 +554,7 @@ exports.resetUserPassword = async (req, res) => {
 
     res.json({ message: `Password reset for ${user.qgxId}.` });
   } catch (error) {
-    console.error('Reset Password Error:', error);
+    logger.error('Reset Password Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -578,7 +574,8 @@ exports.getAuditLogs = async (req, res) => {
     const logs = await AuditLog.find(query)
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(parseInt(limit))
+      .lean();
 
     res.json({
       logs,
@@ -587,7 +584,7 @@ exports.getAuditLogs = async (req, res) => {
       totalPages: Math.ceil(total / parseInt(limit)),
     });
   } catch (error) {
-    console.error('Get Audit Logs Error:', error);
+    logger.error('Get Audit Logs Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -603,7 +600,7 @@ exports.getSettings = async (req, res) => {
     });
     res.json({ settings: result });
   } catch (error) {
-    console.error('Get Settings Error:', error);
+    logger.error('Get Settings Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -623,7 +620,7 @@ exports.togglePin = async (req, res) => {
 
     res.json({ message: `${user.qgxId} ${user.isPinned ? 'pinned' : 'unpinned'}.`, isPinned: user.isPinned });
   } catch (error) {
-    console.error('Toggle Pin Error:', error);
+    logger.error('Toggle Pin Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -677,7 +674,7 @@ exports.bulkAction = async (req, res) => {
         return res.status(400).json({ message: 'Invalid action.' });
     }
   } catch (error) {
-    console.error('Bulk Action Error:', error);
+    logger.error('Bulk Action Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -738,7 +735,7 @@ exports.getDashboardStats = async (req, res) => {
 
     res.json(response);
   } catch (error) {
-    console.error('Dashboard Stats Error:', error);
+    logger.error('Dashboard Stats Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -793,7 +790,7 @@ exports.adjustXP = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Adjust XP Error:', error);
+    logger.error('Adjust XP Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -856,7 +853,7 @@ exports.awardBonusXP = async (req, res) => {
       data: results
     });
   } catch (error) {
-    console.error('Award Bonus XP Error:', error);
+    logger.error('Award Bonus XP Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -905,7 +902,7 @@ exports.setXP = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Set XP Error:', error);
+    logger.error('Set XP Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -946,7 +943,7 @@ exports.getXPLeaderboard = async (req, res) => {
 
     res.json(response);
   } catch (error) {
-    console.error('Get XP Leaderboard Error:', error);
+    logger.error('Get XP Leaderboard Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -957,7 +954,7 @@ exports.getXPAuditLog = async (req, res) => {
     const { userId } = req.params;
     const { limit = 50 } = req.query;
 
-    const user = await User.findById(userId);
+    const user = await User.findById(userId).select('_id qgxId fullName xp');
     if (!user) {
       return res.status(404).json({ message: 'User not found.' });
     }
@@ -979,7 +976,7 @@ exports.getXPAuditLog = async (req, res) => {
       logs
     });
   } catch (error) {
-    console.error('Get XP Audit Log Error:', error);
+    logger.error('Get XP Audit Log Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -1028,7 +1025,162 @@ exports.getXPDistribution = async (req, res) => {
 
     res.json({ distribution: result });
   } catch (error) {
-    console.error('Get XP Distribution Error:', error);
+    logger.error('Get XP Distribution Error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// ===================== BULK IMPORT STUDENTS (CSV) =====================
+
+function parseCSV(buffer) {
+  const text = buffer.toString('utf-8').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = text.split('\n').filter(l => l.trim());
+  if (lines.length < 2) return [];
+
+  // Parse a single CSV line respecting quoted fields
+  const parseLine = (line) => {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+        else { inQuotes = !inQuotes; }
+      } else if (ch === ',' && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  };
+
+  const headers = parseLine(lines[0]).map(h => h.toLowerCase().replace(/\s+/g, ''));
+  return lines.slice(1).map(line => {
+    const values = parseLine(line);
+    const row = {};
+    headers.forEach((h, i) => { row[h] = values[i] || ''; });
+    return row;
+  });
+}
+
+exports.importStudentsCSV = async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ message: 'CSV file is required.' });
+
+    const rows = parseCSV(req.file.buffer);
+    if (rows.length === 0) return res.status(400).json({ message: 'CSV is empty or has no data rows.' });
+
+    const created = [];
+    const skipped = [];
+    const errors = [];
+
+    for (const row of rows) {
+      const fullName = row['fullname'] || row['name'] || '';
+      const email = (row['email'] || '').toLowerCase();
+      const phone = row['phone'] || row['mobile'] || row['phonenumber'] || '';
+      const institution = row['institution'] || row['college'] || row['school'] || '';
+      const role = row['role'] || 'student';
+
+      if (!fullName || !email || !phone || !institution) {
+        errors.push({ email: email || '(blank)', reason: 'Missing required field (fullName, email, phone, institution).' });
+        continue;
+      }
+
+      if (!['student', 'teacher'].includes(role)) {
+        errors.push({ email, reason: `Invalid role "${role}". Must be student or teacher.` });
+        continue;
+      }
+
+      const existing = await User.findOne({ $or: [{ email }, { phone }] });
+      if (existing) {
+        skipped.push({ email, reason: existing.email === email ? 'Email already registered.' : 'Phone already registered.' });
+        continue;
+      }
+
+      try {
+        const qgxId = await generateQGXId(role);
+        const tempPassword = 'QGX@' + Math.random().toString(36).slice(-6).toUpperCase();
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(tempPassword, salt);
+
+        const user = await User.create({
+          qgxId, fullName, email, phone,
+          password: hashedPassword, role, institution,
+          isEmailVerified: true, isPhoneVerified: true,
+          isApproved: true, status: 'active',
+          mustChangePassword: true,
+        });
+
+        await writeAudit('USER_CREATED', user, null, { source: 'csv_import' });
+
+        sendEmail(
+          email,
+          'QGX Portal - Account Created',
+          `<h2>Welcome to QGX, ${fullName}!</h2>
+           <p>Your account has been created via bulk import.</p>
+           <p>Your QGX ID: <strong style="font-size:20px;color:#7c3aed;">${qgxId}</strong></p>
+           <p>Your temporary password: <strong>${tempPassword}</strong></p>
+           <p>Please login and change your password immediately.</p>`
+        ).catch(e => logger.error(`CSV import email failed for ${email}:`, e.message));
+
+        created.push({ email, qgxId, fullName, role });
+      } catch (err) {
+        errors.push({ email, reason: err.message });
+      }
+    }
+
+    res.status(201).json({
+      message: `Import complete. Created: ${created.length}, Skipped: ${skipped.length}, Errors: ${errors.length}.`,
+      created,
+      skipped,
+      errors,
+    });
+  } catch (error) {
+    logger.error('Import Students CSV Error:', error);
+    res.status(500).json({ message: 'Server error.', error: error.message });
+  }
+};
+
+// ===================== RESEND CREDENTIALS =====================
+
+exports.resendCredentials = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (!user.email) {
+      return res.status(400).json({ message: 'User has no email address on file.' });
+    }
+
+    // Generate a new temporary password
+    const tempPassword = 'QGX@' + Math.random().toString(36).slice(-6).toUpperCase();
+    const salt = await bcrypt.genSalt(10);
+    user.password = await bcrypt.hash(tempPassword, salt);
+    await user.save();
+
+    await writeAudit('CREDENTIALS_RESENT', user, null, { performedBy: 'admin' });
+
+    await sendEmail(
+      user.email,
+      'QGX Portal - Your Login Credentials',
+      `<h2>Hi ${user.fullName},</h2>
+       <p>Your QGX login credentials have been reset by an administrator.</p>
+       <p><strong>QGX ID:</strong> <span style="font-size:20px;color:#7c3aed;">${user.qgxId}</span></p>
+       <p><strong>New temporary password:</strong> <code style="font-size:18px;background:#f1f5f9;padding:4px 8px;border-radius:4px;">${tempPassword}</code></p>
+       <p>Please log in and change your password as soon as possible.</p>`
+    );
+
+    res.json({ message: `Credentials sent to ${user.email}.` });
+  } catch (error) {
+    logger.error('Resend Credentials Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };

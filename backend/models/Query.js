@@ -36,6 +36,7 @@ const querySchema = new mongoose.Schema({
   }],
   bookmarkedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   xpAwardedToAsker: { type: Boolean, default: false },
+  xpAwardedAt10Likes: { type: Boolean, default: false },
 }, { timestamps: true });
 
 // Performance indexes for query forum

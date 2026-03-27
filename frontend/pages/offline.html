@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>You're Offline · QGX</title>
+  <style>
+    :root {
+      --bg-base: #0A0A0F; --bg-surface: #18181F; --bg-overlay: #1E1E28;
+      --text-primary: #F3F4F6; --text-secondary: #9CA3AF; --text-tertiary: #6B7280;
+      --accent: #7C3AED; --accent-subtle: rgba(124,58,237,0.12);
+      --border-subtle: rgba(255,255,255,0.07);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; background: var(--bg-base); color: var(--text-primary);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .page {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 28px; padding: 40px 24px; text-align: center; max-width: 360px;
+    }
+
+    /* ── Signal / WiFi animation ── */
+    .signal-art {
+      position: relative; width: 110px; height: 90px;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .signal-icon svg { display: block; }
+    .signal-arc {
+      position: absolute; border-radius: 50%;
+      border: 2px solid transparent; border-top-color: var(--accent);
+      animation: signal-pulse 1.8s ease-out infinite;
+      opacity: 0;
+    }
+    .signal-arc:nth-child(1) { width: 36px; height: 36px; bottom: 22px; left: 50%; transform: translateX(-50%); animation-delay: 0s; }
+    .signal-arc:nth-child(2) { width: 60px; height: 60px; bottom: 12px; left: 50%; transform: translateX(-50%); animation-delay: 0.3s; }
+    .signal-arc:nth-child(3) { width: 84px; height: 84px; bottom: 2px;  left: 50%; transform: translateX(-50%); animation-delay: 0.6s; }
+    .signal-dot {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      width: 8px; height: 8px; background: var(--accent); border-radius: 50%;
+      animation: dot-beat 1.8s ease-in-out infinite;
+    }
+    /* Diagonal slash for "no signal" */
+    .signal-slash {
+      position: absolute; inset: 0; pointer-events: none;
+    }
+    .signal-slash svg { width: 100%; height: 100%; }
+
+    @keyframes signal-pulse {
+      0%   { opacity: 0.8; transform: translateX(-50%) scale(0.7); }
+      70%  { opacity: 0.15; }
+      100% { opacity: 0; transform: translateX(-50%) scale(1); }
+    }
+    @keyframes dot-beat {
+      0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
+      50%      { opacity: 0.3; transform: translateX(-50%) scale(0.6); }
+    }
+
+    h1 { font-size: 22px; font-weight: 700; }
+    p  { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+    .retry-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 24px; border-radius: 8px;
+      background: var(--accent); color: #fff;
+      border: none; cursor: pointer; font-size: 14px; font-weight: 600;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .retry-btn:hover  { opacity: 0.88; }
+    .retry-btn:active { transform: scale(0.97); }
+
+    .tip {
+      font-size: 12px; color: var(--text-tertiary);
+      border-top: 1px solid var(--border-subtle); padding-top: 20px; width: 100%;
+    }
+    .status-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: #EF4444; margin-right: 6px; vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Signal animation -->
+    <div class="signal-art" aria-hidden="true">
+      <div class="signal-arc"></div>
+      <div class="signal-arc"></div>
+      <div class="signal-arc"></div>
+      <div class="signal-dot"></div>
+      <!-- SVG slash overlay -->
+      <div class="signal-slash">
+        <svg viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+          <line x1="85" y1="8" x2="25" y2="82" stroke="#EF4444" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+        </svg>
+      </div>
+    </div>
+
+    <div>
+      <h1>You're offline</h1>
+      <p>It looks like your internet connection dropped. Check your network and try again.</p>
+    </div>
+
+    <button class="retry-btn" onclick="location.reload()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+      Try again
+    </button>
+
+    <p class="tip"><span class="status-dot"></span>Connection status: offline</p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Announcements — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <style>
+    .icon-btn {
+      width:32px;height:32px;border:none;background:none;
+      border-radius:var(--radius-default);display:flex;align-items:center;
+      justify-content:center;color:var(--text-secondary);cursor:pointer;
+      transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+    }
+    .icon-btn:hover{background:var(--border-subtle);color:var(--text-primary);}
+    .icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+
+    /* ── Urgent banner ─────────────────────── */
+    .urgent-banner {
+      background:#fef2f2;border:1px solid #fecaca;border-radius:var(--radius-default);
+      padding:var(--sp-4);margin-bottom:var(--sp-5);display:none;
+    }
+    .urgent-banner.show{display:block;}
+    .urgent-banner-header{
+      display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3);
+    }
+    .urgent-banner-header svg{width:18px;height:18px;stroke:#dc2626;fill:none;stroke-width:2;}
+    .urgent-banner-header span{font-size:var(--text-sm);font-weight:var(--weight-semibold);color:#dc2626;}
+    .urgent-item {
+      background:#fff;border:1px solid #fecaca;border-radius:var(--radius-default);
+      padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-2);
+      display:flex;align-items:flex-start;gap:var(--sp-3);
+    }
+    .urgent-item:last-child{margin-bottom:0;}
+    .urgent-item-body{flex:1;}
+    .urgent-item-title{font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--text-primary);}
+    .urgent-item-content{font-size:var(--text-xs);color:var(--text-secondary);margin-top:2px;line-height:1.5;}
+    .urgent-item-meta{font-size:10px;color:var(--text-tertiary);margin-top:var(--sp-1);}
+
+    /* ── Filter bar ────────────────────────── */
+    .filter-bar{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-5);}
+    .filter-btn{
+      padding:6px 14px;font-size:var(--text-xs);font-weight:var(--weight-medium);
+      border-radius:var(--radius-pill);border:1px solid var(--border-subtle);
+      background:var(--bg-surface);color:var(--text-secondary);cursor:pointer;
+      transition:all var(--dur-fast) var(--ease-out);
+    }
+    .filter-btn:hover{border-color:var(--accent-border);color:var(--text-primary);}
+    .filter-btn.active{background:var(--accent-subtle);border-color:var(--accent-border);color:var(--accent-text);}
+
+    /* ── Page header ───────────────────────── */
+    .page-header{
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+      gap:var(--sp-3);margin-bottom:var(--sp-5);
+    }
+    .page-title{font-size:var(--text-xl);font-weight:var(--weight-semibold);color:var(--text-primary);letter-spacing:var(--tracking-tight);}
+    .page-subtitle{font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;}
+
+    /* ── Announcement card ──────────────────── */
+    .ann-card {
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);padding:var(--sp-5);
+      transition:border-color var(--dur-fast) var(--ease-out);
+      cursor:pointer;
+    }
+    .ann-card:hover{border-color:var(--accent-border);}
+    .ann-card.unread{border-left:3px solid var(--accent);}
+    .ann-card.priority-urgent{border-left:3px solid var(--error);}
+    .ann-card.priority-important{border-left:3px solid var(--warning);}
+
+    .ann-card-header{display:flex;align-items:flex-start;gap:var(--sp-3);margin-bottom:var(--sp-3);}
+    .ann-avatar{
+      width:36px;height:36px;border-radius:50%;background:var(--accent-subtle);
+      display:flex;align-items:center;justify-content:center;
+      font-size:var(--text-xs);font-weight:var(--weight-bold);color:var(--accent-text);
+      flex-shrink:0;
+    }
+    .ann-avatar.admin-role{background:#fef3c7;color:#92400e;}
+    .ann-header-text{flex:1;min-width:0;}
+    .ann-title{font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--text-primary);line-height:1.3;}
+    .ann-meta{font-size:var(--text-xs);color:var(--text-tertiary);margin-top:2px;}
+    .ann-badges{display:flex;align-items:center;gap:var(--sp-1);flex-shrink:0;}
+
+    .ann-content{font-size:var(--text-sm);color:var(--text-secondary);line-height:1.7;white-space:pre-wrap;}
+    .ann-content.truncated{
+      display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+    }
+    .ann-read-more{
+      font-size:var(--text-xs);color:var(--accent-text);background:none;border:none;
+      cursor:pointer;padding:0;margin-top:var(--sp-2);display:inline;
+    }
+    .ann-read-more:hover{text-decoration:underline;}
+
+    .ann-footer{
+      display:flex;align-items:center;justify-content:space-between;
+      margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--border-subtle);
+    }
+    .ann-ack-btn{display:flex;align-items:center;gap:6px;}
+
+    /* ── Priority badges ────────────────────── */
+    .badge-urgent{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;}
+    .badge-important{background:#fefce8;color:#a16207;border:1px solid #fef08a;}
+    .badge-normal{background:var(--bg-overlay);color:var(--text-secondary);border:1px solid var(--border-subtle);}
+
+    .ann-list{display:flex;flex-direction:column;gap:var(--sp-3);}
+
+    /* ── Empty state ────────────────────────── */
+    .empty-state{
+      display:flex;flex-direction:column;align-items:center;text-align:center;
+      padding:var(--sp-10) var(--sp-4);gap:var(--sp-3);
+    }
+    .empty-state svg{width:48px;height:48px;stroke:var(--text-tertiary);fill:none;stroke-width:1.2;}
+    .empty-state h3{font-size:var(--text-base);font-weight:var(--weight-medium);color:var(--text-secondary);}
+    .empty-state p{font-size:var(--text-sm);color:var(--text-tertiary);}
+
+    /* ── Skeleton ───────────────────────────── */
+    .ann-skeleton{
+      background:var(--bg-surface);border:1px solid var(--border-subtle);
+      border-radius:var(--radius-xl);padding:var(--sp-5);
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">Q</div>
+      <span class="sidebar-brand-name">QGX</span>
+    </div>
+    <nav class="sidebar-nav" role="navigation">
+      <div class="nav-section">
+        <a href="../dashboard/student.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </a>
+        <a href="../courses/enrolled.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          My Courses
+        </a>
+        <a href="../assignments/student.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Assignments
+        </a>
+        <a href="../tests/student-tests.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Tests
+        </a>
+        <a href="../timetable/student.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Timetable
+        </a>
+        <a href="../leaderboard/leaderboard.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          Leaderboard
+        </a>
+        <a href="../progress/student.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Progress
+        </a>
+        <a href="../forum/index.html" class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          Forum
+        </a>
+        <a href="student.html" class="nav-item active">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          Announcements
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="../profile/index.html" class="nav-item" id="sidebar-user">
+        <div class="sidebar-avatar" id="sidebar-avatar">U</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-user-name">Loading...</div>
+          <div class="sidebar-user-role">Student</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="main-area">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="topbar-menu" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.75"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title">Announcements</span>
+      <div style="margin-left:auto;display:flex;gap:var(--sp-2);">
+        <button class="btn btn-ghost btn-sm" id="mark-all-btn" onclick="markAllSeen()" style="display:none;">
+          Mark all as read
+        </button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main class="main-content">
+      <div class="content-container">
+
+        <!-- Urgent acknowledgement banner -->
+        <div class="urgent-banner" id="urgent-banner">
+          <div class="urgent-banner-header">
+            <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Action Required — Urgent announcements need your acknowledgement</span>
+          </div>
+          <div id="urgent-list"></div>
+        </div>
+
+        <!-- Page header -->
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Announcements</h1>
+            <p class="page-subtitle" id="page-subtitle">Loading...</p>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
+          <button class="filter-btn" data-filter="unread" onclick="setFilter('unread', this)">Unread</button>
+          <button class="filter-btn" data-filter="urgent" onclick="setFilter('urgent', this)">🚨 Urgent</button>
+          <button class="filter-btn" data-filter="important" onclick="setFilter('important', this)">⚠️ Important</button>
+        </div>
+
+        <!-- Skeleton loading state -->
+        <div id="skeleton-container">
+          <div class="ann-skeleton" style="margin-bottom:var(--sp-3);">
+            <div style="display:flex;gap:var(--sp-3);margin-bottom:var(--sp-3);">
+              <div class="skeleton" style="width:36px;height:36px;border-radius:50%;flex-shrink:0;"></div>
+              <div style="flex:1;"><div class="skeleton" style="height:16px;width:60%;margin-bottom:8px;"></div><div class="skeleton" style="height:12px;width:40%;"></div></div>
+            </div>
+            <div class="skeleton" style="height:12px;margin-bottom:6px;"></div>
+            <div class="skeleton" style="height:12px;width:80%;"></div>
+          </div>
+          <div class="ann-skeleton" style="margin-bottom:var(--sp-3);">
+            <div style="display:flex;gap:var(--sp-3);margin-bottom:var(--sp-3);">
+              <div class="skeleton" style="width:36px;height:36px;border-radius:50%;flex-shrink:0;"></div>
+              <div style="flex:1;"><div class="skeleton" style="height:16px;width:70%;margin-bottom:8px;"></div><div class="skeleton" style="height:12px;width:35%;"></div></div>
+            </div>
+            <div class="skeleton" style="height:12px;margin-bottom:6px;"></div>
+            <div class="skeleton" style="height:12px;width:90%;"></div>
+          </div>
+        </div>
+
+        <div class="ann-list" id="ann-list" style="display:none;"></div>
+
+        <div class="empty-state" id="empty-state" style="display:none;">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <h3 id="empty-title">No announcements</h3>
+          <p id="empty-msg">You're all caught up!</p>
+        </div>
+
+        <!-- Load more -->
+        <div style="display:flex;justify-content:center;margin-top:var(--sp-5);" id="load-more-wrap" style="display:none;">
+          <button class="btn btn-ghost" id="load-more-btn" onclick="loadMore()">Load more</button>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+requireAuth(['student']);
+const user = getUser();
+
+initSidebar();
+const avatarEl = document.getElementById('sidebar-avatar');
+const nameEl   = document.getElementById('sidebar-user-name');
+if (user) {
+  if (avatarEl) avatarEl.textContent = initials(user.fullName || user.name || 'U');
+  if (nameEl)   nameEl.textContent   = user.fullName || user.name || 'Student';
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let allAnnouncements = [];
+let currentFilter    = 'all';
+let currentPage      = 1;
+let totalPages       = 1;
+
+// ── Load page ─────────────────────────────────────────────────────────────────
+async function loadPage() {
+  try {
+    const [annRes, pendingRes] = await Promise.all([
+      apiCall('/announcements?page=1&limit=20'),
+      apiCall('/announcements/pending-acknowledge'),
+    ]);
+
+    allAnnouncements = annRes.announcements || [];
+    totalPages = annRes.totalPages || 1;
+    currentPage = 1;
+
+    renderUrgentBanner(pendingRes.announcements || []);
+    renderList();
+
+    const unreadCount = allAnnouncements.filter(a => !a.seenByMe).length;
+    document.getElementById('page-subtitle').textContent = `${allAnnouncements.length} announcements · ${unreadCount} unread`;
+    if (unreadCount > 0) {
+      document.getElementById('mark-all-btn').style.display = '';
+    }
+
+    document.getElementById('skeleton-container').style.display = 'none';
+    document.getElementById('ann-list').style.display = 'flex';
+
+    // Mark all as seen (background) — they've been viewed now
+    allAnnouncements.filter(a => !a.seenByMe).forEach(a => {
+      apiCall(`/announcements/${a._id}/seen`, 'PATCH').catch(() => {});
+      a.seenByMe = true;
+    });
+
+    if (totalPages > 1) {
+      document.getElementById('load-more-wrap').style.display = 'flex';
+    }
+  } catch (err) {
+    toast('Failed to load announcements.', 'error');
+    document.getElementById('skeleton-container').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'flex';
+    document.getElementById('empty-title').textContent = 'Could not load announcements';
+    document.getElementById('empty-msg').textContent = 'Please try refreshing the page.';
+    console.error(err);
+  }
+}
+
+// ── Urgent banner ─────────────────────────────────────────────────────────────
+function renderUrgentBanner(pending) {
+  if (!pending.length) return;
+  const banner = document.getElementById('urgent-banner');
+  const list   = document.getElementById('urgent-list');
+  banner.classList.add('show');
+  list.innerHTML = pending.map(a => `
+    <div class="urgent-item" id="urgent-${a._id}">
+      <div style="flex-shrink:0;margin-top:2px;">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="#dc2626" fill="none" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="urgent-item-body">
+        <div class="urgent-item-title">${escapeHtml(a.title)}</div>
+        <div class="urgent-item-content">${escapeHtml(a.content)}</div>
+        <div class="urgent-item-meta">By ${escapeHtml(a.createdByName)} · ${formatRelative(a.createdAt)}</div>
+      </div>
+      <button class="btn btn-sm" style="background:#dc2626;color:#fff;border:none;flex-shrink:0;"
+        onclick="acknowledgeAnn('${a._id}')">Acknowledge</button>
+    </div>
+  `).join('');
+}
+
+// ── Filter ────────────────────────────────────────────────────────────────────
+window.setFilter = function(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+};
+
+function getFiltered() {
+  switch (currentFilter) {
+    case 'unread':    return allAnnouncements.filter(a => !a.seenByMe);
+    case 'urgent':    return allAnnouncements.filter(a => a.priority === 'urgent');
+    case 'important': return allAnnouncements.filter(a => a.priority === 'important');
+    default:          return allAnnouncements;
+  }
+}
+
+function renderList() {
+  const list    = document.getElementById('ann-list');
+  const empty   = document.getElementById('empty-state');
+  const filtered = getFiltered();
+
+  if (!filtered.length) {
+    list.innerHTML = '';
+    empty.style.display = 'flex';
+    const msgs = {
+      all: ['No announcements yet', "You'll see announcements from your teachers and admin here."],
+      unread: ['All caught up!', 'No unread announcements.'],
+      urgent: ['No urgent announcements', 'No urgent notices right now.'],
+      important: ['No important announcements', 'Nothing marked as important.'],
+    };
+    const [title, msg] = msgs[currentFilter] || msgs.all;
+    document.getElementById('empty-title').textContent = title;
+    document.getElementById('empty-msg').textContent   = msg;
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.innerHTML = filtered.map(a => buildAnnCard(a)).join('');
+}
+
+function buildAnnCard(a) {
+  const priorityClass = a.priority !== 'normal' ? `priority-${a.priority}` : '';
+  const unreadClass   = !a.seenByMe ? 'unread' : '';
+  const priorityBadge = a.priority === 'urgent'
+    ? `<span class="badge badge-urgent" style="font-size:10px;">🚨 Urgent</span>`
+    : a.priority === 'important'
+      ? `<span class="badge badge-important" style="font-size:10px;">⚠️ Important</span>`
+      : '';
+  const roleClass = a.createdByRole === 'admin' ? 'admin-role' : '';
+  const avatarText = initials(a.createdByName || 'A');
+  const ackBtn = a.requiresAcknowledgement && !a.acknowledgedByMe
+    ? `<button class="btn btn-sm" style="background:#dc2626;color:#fff;border:none;" onclick="acknowledgeAnn('${a._id}')">Acknowledge</button>`
+    : a.requiresAcknowledgement && a.acknowledgedByMe
+      ? `<span style="font-size:var(--text-xs);color:var(--success);font-weight:var(--weight-medium);">✓ Acknowledged</span>`
+      : '';
+
+  return `
+  <div class="ann-card ${priorityClass} ${unreadClass}" id="ann-${a._id}">
+    <div class="ann-card-header">
+      <div class="ann-avatar ${roleClass}">${avatarText}</div>
+      <div class="ann-header-text">
+        <div class="ann-title">${escapeHtml(a.title)}</div>
+        <div class="ann-meta">${escapeHtml(a.createdByName)} · ${formatRelative(a.createdAt)}</div>
+      </div>
+      <div class="ann-badges">
+        ${priorityBadge}
+        ${!a.seenByMe ? `<span class="badge badge-accent" style="font-size:10px;">New</span>` : ''}
+      </div>
+    </div>
+    <div class="ann-content truncated" id="ann-content-${a._id}">${escapeHtml(a.content)}</div>
+    ${a.content.length > 200 ? `<button class="ann-read-more" onclick="toggleExpand('${a._id}')">Read more</button>` : ''}
+    ${ackBtn || a.seenByMe ? `
+    <div class="ann-footer">
+      <span style="font-size:var(--text-xs);color:var(--text-tertiary);">${formatDate(a.createdAt)}</span>
+      ${ackBtn}
+    </div>` : ''}
+  </div>`;
+}
+
+// ── Toggle expand ──────────────────────────────────────────────────────────────
+window.toggleExpand = function(id) {
+  const contentEl = document.getElementById(`ann-content-${id}`);
+  const btn       = contentEl.nextElementSibling;
+  if (contentEl.classList.contains('truncated')) {
+    contentEl.classList.remove('truncated');
+    if (btn) btn.textContent = 'Show less';
+  } else {
+    contentEl.classList.add('truncated');
+    if (btn) btn.textContent = 'Read more';
+  }
+};
+
+// ── Acknowledge ───────────────────────────────────────────────────────────────
+window.acknowledgeAnn = async function(id) {
+  try {
+    await apiCall(`/announcements/${id}/acknowledge`, 'PATCH');
+    // Remove from urgent banner
+    const urgentEl = document.getElementById(`urgent-${id}`);
+    if (urgentEl) {
+      urgentEl.remove();
+      const remaining = document.querySelectorAll('[id^="urgent-"]').length;
+      if (!remaining) document.getElementById('urgent-banner').classList.remove('show');
+    }
+    // Update card
+    const card = document.getElementById(`ann-${id}`);
+    if (card) {
+      const btn = card.querySelector('button[style*="dc2626"]');
+      if (btn) {
+        btn.outerHTML = `<span style="font-size:var(--text-xs);color:var(--success);font-weight:var(--weight-medium);">✓ Acknowledged</span>`;
+      }
+    }
+    // Update local state
+    const ann = allAnnouncements.find(a => a._id === id);
+    if (ann) ann.acknowledgedByMe = true;
+    toast('Acknowledged.', 'success');
+  } catch (err) {
+    toast(err.message || 'Failed to acknowledge.', 'error');
+  }
+};
+
+// ── Mark all seen ──────────────────────────────────────────────────────────────
+window.markAllSeen = async function() {
+  const unseen = allAnnouncements.filter(a => !a.seenByMe);
+  await Promise.all(unseen.map(a => apiCall(`/announcements/${a._id}/seen`, 'PATCH').catch(() => {})));
+  unseen.forEach(a => { a.seenByMe = true; });
+  document.getElementById('mark-all-btn').style.display = 'none';
+  document.getElementById('page-subtitle').textContent = `${allAnnouncements.length} announcements · 0 unread`;
+  toast('All marked as read.', 'success');
+  renderList();
+};
+
+// ── Load more ─────────────────────────────────────────────────────────────────
+window.loadMore = async function() {
+  if (currentPage >= totalPages) return;
+  const btn = document.getElementById('load-more-btn');
+  btn.textContent = 'Loading...';
+  btn.disabled = true;
+  try {
+    const res = await apiCall(`/announcements?page=${currentPage + 1}&limit=20`);
+    const newAnns = res.announcements || [];
+    allAnnouncements = [...allAnnouncements, ...newAnns];
+    currentPage++;
+    totalPages = res.totalPages || totalPages;
+    renderList();
+    if (currentPage >= totalPages) {
+      document.getElementById('load-more-wrap').style.display = 'none';
+    }
+  } catch (err) {
+    toast('Failed to load more.', 'error');
+  } finally {
+    btn.textContent = 'Load more';
+    btn.disabled = false;
+  }
+};
+
+loadPage();
+</script>
+</body>
+</html>

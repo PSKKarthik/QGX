@@ -1,4 +1,5 @@
 const Attendance = require('../models/Attendance');
+const logger = require('../config/logger');
 const TimetableEntry = require('../models/TimetableEntry');
 const User = require('../models/User');
 const { checkAttendanceWindow, generateAttendanceId } = require('../utils/timetableUtils');
@@ -87,9 +88,9 @@ exports.markOnlineAttendance = async (req, res) => {
             }
           });
         }
-        console.log(`✓ Sent ${newBadges.length} badge notifications`);
+        logger.info(`✓ Sent ${newBadges.length} badge notifications`);
       } catch (notifError) {
-        console.error('Error sending badge notifications:', notifError);
+        logger.error('Error sending badge notifications:', notifError);
       }
     }
 
@@ -101,7 +102,7 @@ exports.markOnlineAttendance = async (req, res) => {
       newBadges
     });
   } catch (error) {
-    console.error('Mark online attendance error:', error);
+    logger.error('Mark online attendance error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -196,9 +197,9 @@ exports.verifyCode = async (req, res) => {
             }
           });
         }
-        console.log(`✓ Sent ${newBadges.length} badge notifications`);
+        logger.info(`✓ Sent ${newBadges.length} badge notifications`);
       } catch (notifError) {
-        console.error('Error sending badge notifications:', notifError);
+        logger.error('Error sending badge notifications:', notifError);
       }
     }
 
@@ -209,7 +210,7 @@ exports.verifyCode = async (req, res) => {
       newBadges
     });
   } catch (error) {
-    console.error('Verify code error:', error);
+    logger.error('Verify code error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -245,7 +246,7 @@ exports.getEntryAttendance = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Get entry attendance error:', error);
+    logger.error('Get entry attendance error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -277,7 +278,7 @@ exports.getStudentAttendance = async (req, res) => {
 
     res.json({ attendances: enriched });
   } catch (error) {
-    console.error('Get student attendance error:', error);
+    logger.error('Get student attendance error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -321,7 +322,7 @@ exports.getStudentStats = async (req, res) => {
 
     res.json({ stats });
   } catch (error) {
-    console.error('Get student stats error:', error);
+    logger.error('Get student stats error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -372,7 +373,7 @@ exports.getTeacherReport = async (req, res) => {
 
     res.json({ report });
   } catch (error) {
-    console.error('Get teacher report error:', error);
+    logger.error('Get teacher report error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -406,7 +407,7 @@ exports.getCourseReport = async (req, res) => {
 
     res.json({ report });
   } catch (error) {
-    console.error('Get course report error:', error);
+    logger.error('Get course report error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -472,7 +473,7 @@ exports.getPlatformStats = async (req, res) => {
       lowAttendanceStudents
     });
   } catch (error) {
-    console.error('Get platform stats error:', error);
+    logger.error('Get platform stats error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -493,14 +494,24 @@ exports.notifyAbsentees = async (req, res) => {
     const attendedIds = attendances.map(a => a.studentId.toString());
     const absentees = students.filter(s => !attendedIds.includes(s._id.toString()));
 
-    // TODO: Send notification/email to absentees
+    const { createNotification } = require('./notificationController');
+    await Promise.all(absentees.map(s =>
+      createNotification({
+        type: 'absence_alert',
+        priority: 'medium',
+        recipient: s._id,
+        title: 'Missed Class',
+        message: `You were marked absent for the class on ${entry.date ? new Date(entry.date).toLocaleDateString() : 'today'}. Check your timetable for upcoming classes.`,
+        metadata: { entryId: entry._id, link: '/pages/dashboard/student.html?section=timetable' },
+      })
+    ));
 
     res.json({
       message: `Notification sent to ${absentees.length} absentees`,
       count: absentees.length
     });
   } catch (error) {
-    console.error('Notify absentees error:', error);
+    logger.error('Notify absentees error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -609,9 +620,9 @@ async function updateStudentStreak(studentId, attendanceDate) {
             }
           });
         }
-        console.log(`✓ Sent ${newMilestones.length} milestone notifications`);
+        logger.info(`✓ Sent ${newMilestones.length} milestone notifications`);
       } catch (notifError) {
-        console.error('Error sending milestone notifications:', notifError);
+        logger.error('Error sending milestone notifications:', notifError);
       }
     }
 
@@ -623,7 +634,94 @@ async function updateStudentStreak(studentId, attendanceDate) {
       bonusXPAwarded
     };
   } catch (error) {
-    console.error('Update streak error:', error);
+    logger.error('Update streak error:', error);
     return null;
   }
 }
+
+// ===================== EXPORT ATTENDANCE REPORT AS PDF =====================
+exports.exportAttendancePDF = async (req, res) => {
+  try {
+    const studentId = req.user.id;
+    const student = await User.findById(studentId);
+    if (!student) return res.status(404).json({ message: 'Student not found' });
+
+    // Fetch attendance records
+    const attendances = await Attendance.find({ studentId }).sort({ markedAt: -1 });
+
+    const entryIds = attendances.map(a => a.entryId);
+    const entries = await TimetableEntry.find({ entryId: { $in: entryIds } })
+      .populate('courseId', 'courseName courseCode');
+
+    const entryMap = {};
+    entries.forEach(e => { entryMap[e.entryId] = e; });
+
+    const PDFDocument = require('pdfkit');
+    const doc = new PDFDocument({ margin: 50, size: 'A4' });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="attendance-report-${student.qgxId || studentId}.pdf"`);
+    doc.pipe(res);
+
+    // Header
+    doc.fontSize(22).font('Helvetica-Bold').text('QGX Learning Management System', { align: 'center' });
+    doc.fontSize(16).font('Helvetica').text('Attendance Report', { align: 'center' });
+    doc.moveDown(0.5);
+    doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+    doc.moveDown(0.5);
+
+    // Student details
+    doc.fontSize(11).font('Helvetica-Bold').text('Student: ', { continued: true }).font('Helvetica').text(student.fullName || 'N/A');
+    doc.font('Helvetica-Bold').text('Student ID: ', { continued: true }).font('Helvetica').text(student.qgxId || studentId);
+    doc.font('Helvetica-Bold').text('Report Date: ', { continued: true }).font('Helvetica').text(new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }));
+    doc.font('Helvetica-Bold').text('Total Classes Attended: ', { continued: true }).font('Helvetica').text(String(attendances.length));
+    doc.moveDown(0.8);
+    doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+    doc.moveDown(0.5);
+
+    // Table header
+    const colX = [50, 110, 230, 330, 400, 470];
+    doc.fontSize(9).font('Helvetica-Bold');
+    doc.text('#', colX[0], doc.y, { width: 55 });
+    doc.text('Date', colX[1], doc.y - doc.currentLineHeight(), { width: 115 });
+    doc.text('Course', colX[2], doc.y - doc.currentLineHeight(), { width: 95 });
+    doc.text('Type', colX[3], doc.y - doc.currentLineHeight(), { width: 65 });
+    doc.text('Method', colX[4], doc.y - doc.currentLineHeight(), { width: 65 });
+    doc.text('Late', colX[5], doc.y - doc.currentLineHeight(), { width: 45 });
+    doc.moveDown(0.3);
+    doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+    doc.moveDown(0.3);
+
+    // Table rows
+    doc.fontSize(9).font('Helvetica');
+    attendances.forEach((att, i) => {
+      const entry = entryMap[att.entryId];
+      const course = entry?.courseId?.courseName || entry?.topic || 'N/A';
+      const dateStr = att.markedAt ? new Date(att.markedAt).toLocaleDateString('en-IN') : 'N/A';
+      const rowY = doc.y;
+
+      doc.text(String(i + 1), colX[0], rowY, { width: 55 });
+      doc.text(dateStr, colX[1], rowY, { width: 115 });
+      doc.text(course.length > 18 ? course.slice(0, 17) + '…' : course, colX[2], rowY, { width: 95 });
+      doc.text(att.type || 'N/A', colX[3], rowY, { width: 65 });
+      doc.text(att.method || 'N/A', colX[4], rowY, { width: 65 });
+      doc.text(att.isLate ? `Yes (${att.lateJoinMinutes || 0}m)` : 'No', colX[5], rowY, { width: 45 });
+      doc.moveDown(0.4);
+
+      // Page break guard
+      if (doc.y > 750) {
+        doc.addPage();
+        doc.moveDown(0.5);
+      }
+    });
+
+    doc.moveDown(1);
+    doc.fontSize(9).font('Helvetica-Oblique').fillColor('gray')
+      .text('Generated by QGX Learning Management System', { align: 'center' });
+
+    doc.end();
+  } catch (error) {
+    logger.error('Attendance PDF export error:', error);
+    if (!res.headersSent) res.status(500).json({ message: 'Failed to generate PDF', error: error.message });
+  }
+};

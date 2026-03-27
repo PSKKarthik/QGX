@@ -55,8 +55,9 @@ function calculateDuration(startTime, endTime) {
   
   const startTotalMins = startHour * 60 + startMin;
   const endTotalMins = endHour * 60 + endMin;
-  
-  return endTotalMins - startTotalMins;
+
+  const duration = endTotalMins - startTotalMins;
+  return duration < 0 ? duration + 1440 : duration;
 }
 
 /**

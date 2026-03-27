@@ -29,10 +29,10 @@ router.patch('/read-all', markAllAsRead);
 // Mark action taken
 router.patch('/:id/action', markActionTaken);
 
+// Clear all notifications — must be before /:id or Express will match 'clear-all' as an id
+router.delete('/clear-all', clearAllNotifications);
+
 // Delete notification
 router.delete('/:id', deleteNotification);
-
-// Clear all notifications
-router.delete('/clear-all', clearAllNotifications);
 
 module.exports = router;

@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const logger = require('../config/logger');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { generateQGXId } = require('../utils/idGenerator');
@@ -36,7 +37,7 @@ exports.sendPhoneOtp = async (req, res) => {
 
     res.json({ message: 'Phone OTP sent to your email.', otpToken });
   } catch (error) {
-    console.error('Send Phone OTP Error:', error);
+    logger.error('Send Phone OTP Error:', error);
     res.status(500).json({ message: 'Server error sending OTP.' });
   }
 };
@@ -65,7 +66,7 @@ exports.verifyPhoneOtp = async (req, res) => {
     if (error.name === 'TokenExpiredError') {
       return res.status(400).json({ message: 'OTP expired. Request a new one.' });
     }
-    console.error('Verify Phone OTP Error:', error);
+    logger.error('Verify Phone OTP Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -103,7 +104,7 @@ exports.register = async (req, res) => {
     const qgxId = await generateQGXId(role);
 
     // Hash password
-    const salt = await bcrypt.genSalt(10);
+    const salt = await bcrypt.genSalt(12);
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // Generate email OTP
@@ -142,7 +143,7 @@ exports.register = async (req, res) => {
       userId: user._id,
     });
   } catch (error) {
-    console.error('Register Error:', error);
+    logger.error('Register Error:', error);
     res.status(500).json({ message: 'Server error during registration.' });
   }
 };
@@ -186,7 +187,7 @@ exports.verifyEmailOtp = async (req, res) => {
 
     res.json({ message: 'Email verified successfully!' });
   } catch (error) {
-    console.error('Verify OTP Error:', error);
+    logger.error('Verify OTP Error:', error);
     res.status(500).json({ message: 'Server error during verification.' });
   }
 };
@@ -224,7 +225,7 @@ exports.resendEmailOtp = async (req, res) => {
 
     res.json({ message: 'New OTP sent to your email.' });
   } catch (error) {
-    console.error('Resend OTP Error:', error);
+    logger.error('Resend OTP Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -262,6 +263,14 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: 'Your account is pending admin approval.' });
     }
 
+    // Check if account is disabled
+    if (user.isDeleted) {
+      return res.status(400).json({ message: 'Invalid credentials.' });
+    }
+    if (user.status === 'suspended') {
+      return res.status(403).json({ message: 'Your account has been suspended. Please contact admin.' });
+    }
+
     // Check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
@@ -275,9 +284,19 @@ exports.login = async (req, res) => {
       { expiresIn: '7d' }
     );
 
+    // Set httpOnly cookie (primary auth transport)
+    res.cookie('qgx_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    // Update last login timestamp
+    await User.updateOne({ _id: user._id }, { lastLogin: new Date() });
+
     res.json({
       message: 'Login successful!',
-      token,
       user: {
         id: user._id,
         qgxId: user.qgxId,
@@ -286,10 +305,11 @@ exports.login = async (req, res) => {
         role: user.role,
         institution: user.institution,
         xp: user.xp,
+        mustChangePassword: user.mustChangePassword || false,
       },
     });
   } catch (error) {
-    console.error('Login Error:', error);
+    logger.error('Login Error:', error);
     res.status(500).json({ message: 'Server error during login.' });
   }
 };
@@ -300,10 +320,24 @@ exports.adminLogin = async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    if (
-      username !== process.env.ADMIN_USERNAME ||
-      password !== process.env.ADMIN_PASSWORD
-    ) {
+    if (!username || !password) {
+      return res.status(400).json({ message: 'Invalid admin credentials.' });
+    }
+
+    // Username check (constant-time safe via early return only on mismatch)
+    if (username !== process.env.ADMIN_USERNAME) {
+      return res.status(400).json({ message: 'Invalid admin credentials.' });
+    }
+
+    // Password check — must use bcrypt hash stored in ADMIN_PASSWORD_HASH
+    const hash = process.env.ADMIN_PASSWORD_HASH;
+    if (!hash) {
+      logger.error('[SECURITY] ADMIN_PASSWORD_HASH is not set. Run scripts/hash-admin-password.js to generate it.');
+      return res.status(500).json({ message: 'Admin login is not configured.' });
+    }
+
+    const isMatch = await bcrypt.compare(password, hash);
+    if (!isMatch) {
       return res.status(400).json({ message: 'Invalid admin credentials.' });
     }
 
@@ -313,9 +347,16 @@ exports.adminLogin = async (req, res) => {
       { expiresIn: '7d' }
     );
 
+    // Set httpOnly cookie (primary auth transport)
+    res.cookie('qgx_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
     res.json({
       message: 'Admin login successful!',
-      token,
       user: {
         id: 'admin',
         qgxId: 'ADMIN',
@@ -324,7 +365,7 @@ exports.adminLogin = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Admin Login Error:', error);
+    logger.error('Admin Login Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -356,7 +397,7 @@ exports.forgotPassword = async (req, res) => {
     });
 
     if (!user) {
-      return res.status(404).json({ message: 'No account found with that info.' });
+      return res.status(200).json({ message: 'If an account with that info exists, a reset PIN has been sent to the registered email.' });
     }
 
     const pin = generateOTP();
@@ -384,7 +425,7 @@ exports.forgotPassword = async (req, res) => {
       userId: user._id,
     });
   } catch (error) {
-    console.error('Forgot Password Error:', error);
+    logger.error('Forgot Password Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -426,7 +467,7 @@ exports.verifyResetPin = async (req, res) => {
 
     res.json({ message: 'PIN verified!', resetToken });
   } catch (error) {
-    console.error('Verify PIN Error:', error);
+    logger.error('Verify PIN Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -451,14 +492,14 @@ exports.resetPassword = async (req, res) => {
       return res.status(404).json({ message: 'User not found.' });
     }
 
-    const salt = await bcrypt.genSalt(10);
+    const salt = await bcrypt.genSalt(12);
     user.password = await bcrypt.hash(newPassword, salt);
     user.resetPin = undefined;
     await user.save();
 
     res.json({ message: 'Password reset successful! You can now login.' });
   } catch (error) {
-    console.error('Reset Password Error:', error);
+    logger.error('Reset Password Error:', error);
     res.status(500).json({ message: 'Server error or invalid token.' });
   }
 };
@@ -470,11 +511,12 @@ exports.getPendingUsers = async (req, res) => {
     const users = await User.find({
       isEmailVerified: true,
       isApproved: false,
+      isDeleted: false,
     }).select('-password -emailOtp -phoneOtp -resetPin');
 
     res.json({ users });
   } catch (error) {
-    console.error('Get Pending Error:', error);
+    logger.error('Get Pending Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -503,11 +545,11 @@ exports.approveUser = async (req, res) => {
        <p>Your QGX account has been approved by the admin.</p>
        <p>Your QGX ID: <strong>${user.qgxId}</strong></p>
        <p>You can now login to the portal.</p>`
-    ).catch(err => console.error('Approve email failed:', err.message));
+    ).catch(err => logger.error('Approve email failed:', err.message));
 
     res.json({ message: `User ${user.qgxId} approved!`, user });
   } catch (error) {
-    console.error('Approve Error:', error);
+    logger.error('Approve Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -525,7 +567,7 @@ exports.rejectUser = async (req, res) => {
 
     res.json({ message: `User ${user.qgxId} rejected and removed.` });
   } catch (error) {
-    console.error('Reject Error:', error);
+    logger.error('Reject Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -554,7 +596,7 @@ exports.getMe = async (req, res) => {
 
     res.json({ user });
   } catch (error) {
-    console.error('GetMe Error:', error);
+    logger.error('GetMe Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -597,7 +639,7 @@ exports.updateProfile = async (req, res) => {
 
     res.json({ message: 'Profile updated.', user: updated });
   } catch (error) {
-    console.error('UpdateProfile Error:', error);
+    logger.error('UpdateProfile Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -631,11 +673,23 @@ exports.changePassword = async (req, res) => {
     }
 
     user.password = await bcrypt.hash(newPassword, 12);
+    user.mustChangePassword = false;
     await user.save();
 
     res.json({ message: 'Password changed successfully.' });
   } catch (error) {
-    console.error('ChangePassword Error:', error);
+    logger.error('ChangePassword Error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
+};
+
+// ===================== LOGOUT =====================
+
+exports.logout = (req, res) => {
+  res.clearCookie('qgx_token', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+  });
+  res.json({ message: 'Logged out successfully.' });
 };

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forum — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/card.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <link rel="stylesheet" href="../../css/components/skeleton.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <link rel="stylesheet" href="../../css/components/modal.css">
+  <style>
+    .icon-btn{width:32px;height:32px;border:none;background:none;border-radius:var(--radius-default);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);cursor:pointer;position:relative;transition:background var(--dur-fast),color var(--dur-fast);}
+    .icon-btn:hover{background:var(--border-subtle);color:var(--text-primary);}
+    .icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+    .notif-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:var(--radius-pill);background:var(--error);border:1.5px solid var(--bg-raised);}
+    .page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);margin-bottom:var(--sp-6);}
+    .page-title{font-size:var(--text-xl);font-weight:var(--weight-semibold);color:var(--text-primary);letter-spacing:var(--tracking-tight);}
+    .filter-bar{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4);}
+    .filter-btn{padding:6px 12px;font-size:var(--text-xs);font-weight:var(--weight-medium);border:1px solid var(--border-subtle);border-radius:var(--radius-pill);background:none;color:var(--text-secondary);cursor:pointer;transition:all var(--dur-fast);}
+    .filter-btn:hover{border-color:var(--accent-border);color:var(--accent-text);}
+    .filter-btn.active{background:var(--accent-subtle);border-color:var(--accent-border);color:var(--accent-text);}
+    .search-wrap{flex:1;min-width:180px;max-width:300px;position:relative;}
+    .search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--text-tertiary);fill:none;stroke-width:2;pointer-events:none;}
+    .search-input{width:100%;padding:7px 10px 7px 32px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-default);color:var(--text-primary);font-size:var(--text-sm);outline:none;transition:border-color var(--dur-fast);}
+    .search-input:focus{border-color:var(--accent-border);}
+    /* Thread list */
+    .thread-list{display:flex;flex-direction:column;gap:var(--sp-3);}
+    .thread-card{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:var(--sp-4) var(--sp-5);display:flex;align-items:flex-start;gap:var(--sp-4);cursor:pointer;transition:border-color var(--dur-fast),background var(--dur-fast);text-decoration:none;}
+    .thread-card:hover{border-color:var(--accent-border);background:var(--bg-overlay);}
+    .thread-avatar{width:36px;height:36px;border-radius:var(--radius-pill);background:var(--accent-subtle);display:flex;align-items:center;justify-content:center;font-size:var(--text-xs);font-weight:600;color:var(--accent-text);flex-shrink:0;}
+    .thread-body{flex:1;min-width:0;}
+    .thread-title{font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--text-primary);margin-bottom:var(--sp-1);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+    .thread-excerpt{font-size:var(--text-sm);color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:var(--sp-2);}
+    .thread-meta{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--text-xs);color:var(--text-tertiary);flex-wrap:wrap;}
+    .thread-meta svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;}
+    .thread-meta span{display:flex;align-items:center;gap:3px;}
+    .thread-tags{display:flex;gap:var(--sp-1);flex-wrap:wrap;}
+    .thread-tag{padding:1px 8px;background:var(--bg-overlay);color:var(--text-secondary);border-radius:var(--radius-pill);font-size:10px;font-weight:500;}
+    .thread-stats{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);min-width:52px;text-align:center;}
+    .thread-stat-val{font-size:var(--text-sm);font-weight:600;color:var(--text-primary);}
+    .thread-stat-lbl{font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.06em;}
+    .pinned-chip{background:var(--warning-subtle);color:var(--warning-text);padding:1px 8px;border-radius:var(--radius-pill);font-size:10px;font-weight:600;display:inline-flex;align-items:center;gap:3px;}
+    .answered-chip{background:var(--success-subtle);color:var(--success-text);padding:1px 8px;border-radius:var(--radius-pill);font-size:10px;font-weight:600;}
+    .empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:64px 16px;gap:var(--sp-3);}
+    .empty-state svg{width:48px;height:48px;stroke:var(--text-tertiary);fill:none;stroke-width:1.25;}
+    .empty-state h3{font-size:var(--text-md);font-weight:600;color:var(--text-secondary);}
+    .empty-state p{font-size:var(--text-sm);color:var(--text-tertiary);}
+    /* Post modal */
+    .form-group{margin-bottom:var(--sp-4);}
+    .form-label{display:block;font-size:var(--text-sm);font-weight:500;color:var(--text-secondary);margin-bottom:var(--sp-2);}
+    .form-input,.form-textarea{width:100%;padding:8px 12px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-default);color:var(--text-primary);font-size:var(--text-sm);outline:none;transition:border-color var(--dur-fast);}
+    .form-input:focus,.form-textarea:focus{border-color:var(--accent-border);}
+    .form-textarea{resize:vertical;min-height:120px;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="sidebar-brand-mark">Q</div><span class="sidebar-brand-name">QGX</span></div>
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <!-- Populated by JS based on role -->
+    </nav>
+    <div class="sidebar-footer">
+      <a class="sidebar-user" href="../profile/index.html">
+        <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+        <div class="sidebar-user-info"><div class="sidebar-user-name" id="sidebar-name">Loading…</div><div class="sidebar-user-role" id="sidebar-role">—</div></div>
+      </a>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" role="presentation"></div>
+  <div class="main-area" id="main-area">
+    <header class="topbar">
+      <button class="sidebar-toggle icon-btn" aria-label="Toggle sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <span class="topbar-title">Forum</span>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" id="post-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Ask Question</button>
+        <button class="icon-btn" id="logout-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+      </div>
+    </header>
+    <main class="main-content">
+      <div class="content-container">
+        <div class="page-header reveal">
+          <div><h1 class="page-title">Forum</h1><p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px" id="threads-count">Loading…</p></div>
+        </div>
+        <div class="filter-bar reveal">
+          <div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-input" id="search" placeholder="Search questions…"></div>
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="unanswered">Unanswered</button>
+          <button class="filter-btn" data-filter="answered">Answered</button>
+          <button class="filter-btn" data-filter="pinned">Pinned</button>
+          <button class="filter-btn" data-filter="mine">Mine</button>
+        </div>
+        <div class="thread-list reveal" id="thread-list">
+          <div class="card"><div class="skeleton skeleton-value mb-2"></div><div class="skeleton skeleton-label"></div></div>
+          <div class="card"><div class="skeleton skeleton-value mb-2"></div><div class="skeleton skeleton-label"></div></div>
+          <div class="card"><div class="skeleton skeleton-value mb-2"></div><div class="skeleton skeleton-label"></div></div>
+        </div>
+        <div id="pagination-wrap" class="mt-4"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Ask Question Modal -->
+<div class="modal-backdrop" id="post-modal-backdrop"></div>
+<div class="modal" id="post-modal" role="dialog" aria-modal="true" aria-labelledby="post-modal-title">
+  <div class="modal-header"><h2 class="modal-title" id="post-modal-title">Ask a Question</h2><button class="icon-btn modal-close" onclick="closeModal('post-modal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="modal-body">
+    <form id="post-form">
+      <div class="form-group"><label class="form-label">Title *</label><input class="form-input" name="title" required maxlength="200" placeholder="What's your question? Be specific."></div>
+      <div class="form-group"><label class="form-label">Details</label><textarea class="form-textarea" name="body" placeholder="Describe your question in detail…" style="min-height:160px"></textarea></div>
+      <div class="form-group"><label class="form-label">Tags (comma separated)</label><input class="form-input" name="tags" placeholder="e.g. math, chapter-5"></div>
+    </form>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('post-modal')">Cancel</button><button class="btn btn-primary" id="submit-post-btn">Post Question</button></div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../../js/core.js"></script>
+<script>
+'use strict';
+requireAuth();
+const user = getUser();
+const role = user?.role || 'student';
+
+// Build sidebar based on role
+(function buildSidebar() {
+  document.getElementById('sidebar-avatar').textContent = initials(user?.fullName || '?');
+  document.getElementById('sidebar-name').textContent   = user?.fullName || '—';
+  document.getElementById('sidebar-role').textContent   = role.charAt(0).toUpperCase() + role.slice(1);
+  const dashHref = `../dashboard/${role}.html`;
+  const nav = document.getElementById('sidebar-nav');
+  nav.innerHTML = `
+    <div class="nav-section-label">Main</div>
+    <a href="${dashHref}" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-item-label">Dashboard</span></a>
+    <a href="index.html" class="nav-item active"><span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="nav-item-label">Forum</span></a>
+    <a href="../profile/index.html" class="nav-item"><span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-item-label">Profile</span></a>
+  `;
+})();
+
+document.getElementById('logout-btn').addEventListener('click', () => confirmDialog({ title:'Sign Out', message:'Are you sure?', type:'warning', confirmLabel:'Sign out', onConfirm:logout }));
+
+let allThreads = [], currentFilter = 'all', currentPage = 1;
+const PER_PAGE = 20;
+
+async function load() {
+  try {
+    const d = await apiCall('/queries');
+    allThreads = Array.isArray(d) ? d : (d?.queries || d?.posts || []);
+    render();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function render() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  let list = [...allThreads];
+
+  // Pinned first
+  list.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+
+  if (currentFilter === 'unanswered') list = list.filter(t => !(t.answers?.length) && !t.bestAnswer);
+  if (currentFilter === 'answered')   list = list.filter(t => t.bestAnswer || (t.answers?.length > 0));
+  if (currentFilter === 'pinned')     list = list.filter(t => t.isPinned);
+  if (currentFilter === 'mine')       list = list.filter(t => t.author?._id === user?._id || t.author === user?._id);
+  if (q) list = list.filter(t => (t.title||'').toLowerCase().includes(q) || (t.body||'').toLowerCase().includes(q) || (t.tags||[]).some(tag => tag.toLowerCase().includes(q)));
+
+  document.getElementById('threads-count').textContent = `${list.length} thread${list.length !== 1 ? 's' : ''}`;
+
+  const total = list.length;
+  const pages = Math.ceil(total / PER_PAGE);
+  if (currentPage > pages) currentPage = 1;
+  const pageList = list.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+  const el = document.getElementById('thread-list');
+  if (!pageList.length) {
+    el.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><h3>No threads found</h3><p>Be the first to ask a question!</p></div>`;
+    document.getElementById('pagination-wrap').innerHTML = '';
+    return;
+  }
+
+  el.innerHTML = pageList.map(t => {
+    const authorName = t.author?.fullName || t.author?.username || 'Anonymous';
+    const ago = formatRelative(t.createdAt);
+    const answers = t.answers?.length || 0;
+    const likes = (t.likes?.length || t.likesCount || 0);
+    const tags = (t.tags || []).slice(0, 3).map(tag => `<span class="thread-tag">${escapeHtml(tag)}</span>`).join('');
+    const chips = [
+      t.isPinned ? `<span class="pinned-chip">📌 Pinned</span>` : '',
+      t.bestAnswer ? `<span class="answered-chip">✓ Answered</span>` : '',
+    ].filter(Boolean).join('');
+    return `<a class="thread-card reveal" href="../query-detail.html?id=${escapeHtml(t._id)}">
+      <div class="thread-avatar">${escapeHtml(initials(authorName))}</div>
+      <div class="thread-body">
+        <div style="display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:4px">${chips}</div>
+        <div class="thread-title">${escapeHtml(t.title || t.question || '')}</div>
+        ${t.body ? `<div class="thread-excerpt">${escapeHtml(t.body)}</div>` : ''}
+        <div class="thread-meta">
+          <span>${escapeHtml(authorName)}</span>
+          <span>${ago}</span>
+          ${tags ? `<div class="thread-tags">${tags}</div>` : ''}
+        </div>
+      </div>
+      <div class="thread-stats">
+        <div><div class="thread-stat-val">${answers}</div><div class="thread-stat-lbl">Answers</div></div>
+        <div><div class="thread-stat-val">${likes}</div><div class="thread-stat-lbl">Likes</div></div>
+      </div>
+    </a>`;
+  }).join('');
+
+  renderPagination(document.getElementById('pagination-wrap'), { page: currentPage, totalPages: pages, onPageChange: p => { currentPage = p; render(); window.scrollTo(0,0); } });
+  initReveal();
+}
+
+document.getElementById('post-btn').addEventListener('click', () => openModal('post-modal'));
+document.getElementById('submit-post-btn').addEventListener('click', async () => {
+  const form = document.getElementById('post-form');
+  if (!form.reportValidity()) return;
+  const data = formData(form);
+  const tags = (data.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+  try {
+    document.getElementById('submit-post-btn').disabled = true;
+    await apiCall('/queries', 'POST', { title: data.title, body: data.body, tags });
+    closeModal('post-modal');
+    form.reset();
+    toast('Question posted!', 'success');
+    await load();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { document.getElementById('submit-post-btn').disabled = false; }
+});
+
+document.querySelectorAll('.filter-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  currentFilter = b.dataset.filter;
+  currentPage = 1;
+  render();
+}));
+document.getElementById('search').addEventListener('input', () => { currentPage = 1; render(); });
+
+load();
+</script>
+</body>
+</html>

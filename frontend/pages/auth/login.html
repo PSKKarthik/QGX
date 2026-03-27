@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — QGX</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/typography.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/components/button.css">
+  <link rel="stylesheet" href="../../css/components/form.css">
+  <link rel="stylesheet" href="../../css/components/toast.css">
+  <link rel="stylesheet" href="../../css/components/badge.css">
+  <style>
+    body { background: var(--bg-base); }
+
+    .auth-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .auth-bg::before {
+      content: '';
+      position: absolute;
+      top: -25%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.09) 0%, transparent 65%);
+    }
+
+    .auth-main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--sp-6) var(--sp-4);
+    }
+
+    .auth-wrap {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      animation: page-in var(--dur-deliberate) var(--ease-spring) both;
+    }
+
+    .auth-back {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-1);
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color var(--dur-fast) var(--ease-out);
+      align-self: flex-start;
+    }
+    .auth-back:hover { color: var(--text-secondary); }
+
+    .auth-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-8);
+      box-shadow: var(--shadow-floating);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-7);
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: var(--radius-default);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: var(--weight-semibold);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: var(--text-md);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .auth-header {
+      margin-bottom: var(--sp-6);
+    }
+    .auth-role-row {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-2);
+    }
+    .auth-title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+    .auth-sub {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      line-height: var(--leading-normal);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+    }
+
+    .pw-wrap {
+      position: relative;
+    }
+    .pw-wrap .form-input {
+      padding-right: 40px;
+    }
+    .pw-toggle {
+      position: absolute;
+      right: var(--sp-3);
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: var(--sp-1);
+      border-radius: var(--radius-sm);
+      transition: color var(--dur-fast) var(--ease-out);
+    }
+    .pw-toggle:hover { color: var(--text-secondary); }
+
+    .auth-links {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: var(--sp-1);
+    }
+    .auth-link {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color var(--dur-fast) var(--ease-out);
+    }
+    .auth-link:hover { color: var(--accent-text); }
+
+    .auth-footer-row {
+      text-align: center;
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+    }
+    .auth-footer-row a {
+      color: var(--accent-text);
+      text-decoration: none;
+      font-weight: var(--weight-medium);
+    }
+    .auth-footer-row a:hover { text-decoration: underline; }
+
+    @media (max-width: 480px) {
+      .auth-card { padding: var(--sp-6); }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-bg" aria-hidden="true"></div>
+
+  <main class="auth-main">
+    <div class="auth-wrap">
+      <a href="role-select.html" class="auth-back" id="back-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Choose role
+      </a>
+
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="brand-mark" aria-hidden="true">Q</div>
+          <span class="brand-name">QGX</span>
+        </div>
+
+        <div class="auth-header">
+          <div class="auth-role-row">
+            <h1 class="auth-title">Sign in</h1>
+            <span id="role-chip" class="role-chip role-chip-student" style="display:none"></span>
+          </div>
+          <p class="auth-sub">Welcome back. Enter your credentials to continue.</p>
+        </div>
+
+        <form class="auth-form" id="login-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="identifier" id="identifier-label">Email or Student ID</label>
+            <div class="form-field">
+              <input
+                type="text"
+                id="identifier"
+                name="identifier"
+                class="form-input"
+                placeholder="you@email.com"
+                autocomplete="username"
+                required
+              >
+            </div>
+            <span class="form-error" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="form-field pw-wrap">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                class="form-input"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                required
+              >
+              <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Toggle password visibility">
+                <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+            <span class="form-error" role="alert"></span>
+          </div>
+
+          <div class="auth-links">
+            <span></span>
+            <a href="forgot-password.html" class="auth-link">Forgot password?</a>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
+            Sign In
+          </button>
+        </form>
+      </div>
+
+      <p class="auth-footer-row" id="register-link-row">
+        New to QGX?
+        <a href="register.html" id="register-link">Create an account</a>
+      </p>
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+  <script src="../../js/core.js"></script>
+  <script>
+    'use strict';
+
+    // ── Read role from URL ─────────────────────────────────────
+    const params      = new URLSearchParams(location.search);
+    const role        = params.get('role') || 'student';
+    const ROLE_LABELS = { student: 'Student', teacher: 'Teacher', admin: 'Admin' };
+
+    // ── Adapt UI for role ──────────────────────────────────────
+    function initRoleUI() {
+      const chip = document.getElementById('role-chip');
+      const idLabel = document.getElementById('identifier-label');
+      const idInput = document.getElementById('identifier');
+      const regRow  = document.getElementById('register-link-row');
+
+      if (role && ROLE_LABELS[role]) {
+        chip.textContent = ROLE_LABELS[role];
+        chip.className = `role-chip role-chip-${role}`;
+        chip.style.display = '';
+      }
+
+      if (role === 'admin') {
+        idLabel.textContent = 'Username';
+        idInput.placeholder  = 'admin_username';
+        idInput.autocomplete = 'username';
+        regRow.style.display = 'none';
+      } else if (role === 'teacher') {
+        idLabel.textContent  = 'Email';
+        idInput.placeholder  = 'you@email.com';
+        idInput.type         = 'email';
+        idInput.autocomplete = 'email';
+      } else {
+        idLabel.textContent  = 'Email or Student ID';
+        idInput.placeholder  = 'you@email.com';
+      }
+    }
+
+    // ── Password toggle ────────────────────────────────────────
+    document.getElementById('pw-toggle').addEventListener('click', () => {
+      const pw  = document.getElementById('password');
+      const eye = document.getElementById('eye-icon');
+      const vis = pw.type === 'text';
+      pw.type   = vis ? 'password' : 'text';
+      eye.innerHTML = vis
+        ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
+        : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    });
+
+    // ── Form submit ────────────────────────────────────────────
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const identifierVal = document.getElementById('identifier').value.trim();
+      const passwordVal   = document.getElementById('password').value;
+      const btn           = document.getElementById('submit-btn');
+
+      // Basic validation
+      if (!identifierVal) {
+        setFieldError(document.getElementById('identifier'), 'This field is required.');
+        return;
+      }
+      if (!passwordVal) {
+        setFieldError(document.getElementById('password'), 'Password is required.');
+        return;
+      }
+
+      btn.classList.add('loading');
+      btn.disabled = true;
+
+      try {
+        const endpoint = role === 'admin' ? '/auth/admin-login' : '/auth/login';
+        const body     = role === 'admin'
+          ? { username: identifierVal, password: passwordVal }
+          : { identifier: identifierVal, password: passwordVal };
+
+        const data = await apiCall(endpoint, 'POST', body, { skipAuth: true });
+
+        saveAuth(data.token, data.user);
+
+        // Redirect based on role from response
+        const dest = {
+          student: '../dashboard/student.html',
+          teacher: '../dashboard/teacher.html',
+          admin:   '../dashboard/admin.html',
+        }[data.user?.role] || '../dashboard/student.html';
+
+        window.location.replace(dest);
+      } catch (err) {
+        if (err.data?.needsVerification && err.data?.userId) {
+          toast('Please verify your email first.', 'info');
+          setTimeout(() => {
+            window.location.href = `verify-otp.html?userId=${encodeURIComponent(err.data.userId)}&email=${encodeURIComponent(identifierVal)}`;
+          }, 1000);
+        } else {
+          toast(err.message, 'error');
+        }
+      } finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+      }
+    });
+
+    // ── Clear errors on input ──────────────────────────────────
+    document.querySelectorAll('.form-input').forEach(input => {
+      input.addEventListener('input', () => clearFieldError(input));
+    });
+
+    // ── Propagate role to register link ───────────────────────
+    const regLink = document.getElementById('register-link');
+    if (regLink && role !== 'admin') {
+      regLink.href = `register.html?role=${role}`;
+    }
+
+    // ── Init ───────────────────────────────────────────────────
+    initRoleUI();
+
+    if (isLoggedIn()) {
+      const u = getUser();
+      const dest = { student: '../dashboard/student.html', teacher: '../dashboard/teacher.html', admin: '../dashboard/admin.html' }[u?.role];
+      if (dest) window.location.replace(dest);
+    }
+  </script>
+</body>
+</html>
